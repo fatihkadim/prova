@@ -69,6 +69,26 @@ describe("prompt üreticiler", () => {
       expect(p).toContain(s);
     }
   });
+  it("uzun senaryo: karakter aklındaki soruları sırayla sorar, erken bitirmez", () => {
+    const p = buildCharacterSystemPrompt(baba);
+    expect(baba.durationMin).toBe(10);
+    expect(baba.character!.questions!.length).toBeGreaterThanOrEqual(5);
+    for (const q of baba.character!.questions!) expect(p).toContain(q);
+    for (const h of baba.character!.hiddenInfo) expect(p).toContain(h);
+    expect(p).toContain("Konuşmayı erken bitirme");
+    expect(p).toContain("11 dakikayı aştıysa");
+  });
+  it("Sahne mülakatçısı bütün takip sorularını sırayla sorar", () => {
+    const p = buildInterviewerSystemPrompt(star);
+    expect(star.followUps!.length).toBeGreaterThanOrEqual(3);
+    star.followUps!.forEach((q, i) => expect(p).toContain(`${i + 1}. ${q}`));
+    expect(p).toContain("Takip soruları bitmeden konuşmayı kapatma");
+  });
+  it("bütün senaryolar eskisinin iki katı süreli", () => {
+    expect(Object.fromEntries(SCENARIOS.map((s) => [s.id, s.durationMin]))).toEqual({
+      "zk-kritik-baba": 10, "zk-ofkeli-ogul": 8, "sahne-tanit": 6, "sahne-star": 8,
+    });
+  });
   it("Sahne senaryosunda mülakatçı prompt'u kullanılır", () => {
     expect(buildCharacterSystemPrompt(star)).toBe(buildInterviewerSystemPrompt(star));
     expect(buildInterviewerSystemPrompt(star)).toContain(star.question!);

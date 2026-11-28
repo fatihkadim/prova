@@ -3,7 +3,7 @@
   "mode": "zor-konusma",
   "title": "Yoğun bakımdaki baba",
   "difficulty": "endiseli",
-  "durationMin": 5,
+  "durationMin": 10,
   "brief": "Mehmet Bey (68) iki gün önce ağır zatürreyle yattı. Bu gece durumu kötüleşti ve solunum makinesine bağlandı. Kızı Elif bekleme salonunda. Ona durumun ciddi olduğunu ve önümüzdeki 48 saatin kritik olduğunu anlatmanız gerekiyor.",
   "learnerRole": "Dahiliye yoğun bakımında hemşiresiniz. Doktor ameliyatta; aile bilgi bekliyor.",
   "framework": "SPIKES",
@@ -20,7 +20,18 @@
     "hiddenInfo": [
       "Annesi 2 yıl önce aynı hastanede vefat etti; hastane koridorları ona o günleri hatırlatıyor.",
       "Kardeşi yurt dışında, uçak bileti alıp almamaya karar veremiyor; senden bunun için bir işaret bekliyor.",
-      "Babasına son gün sert bir şey söyledi (ilaçlarını içmediği için kızdı) ve şimdi suçluluk duyuyor."
+      "Babasına son gün sert bir şey söyledi (ilaçlarını içmediği için kızdı) ve şimdi suçluluk duyuyor.",
+      "Babasının şeker hastalığı var ve son aylarda ilaçlarını düzensiz kullanıyordu; durumun bundan kötüleşip kötüleşmediğini merak ediyor ama sormaya korkuyor.",
+      "5 yaşındaki oğlu her pazar dedesiyle parka gidiyor; çocuk dedesini soruyor ve Elif ona ne diyeceğini bilmiyor.",
+      "Bu gece hastanede kalmak istiyor ama yarın sabah okulda veli toplantısı var; izin isteyip istememeye karar veremiyor."
+    ],
+    "questions": [
+      "Babam şu an acı çekiyor mu?",
+      "Onu görebilir miyim? Ne zaman?",
+      "Makineden ne zaman çıkacak, uyanacak mı?",
+      "Doktorla ne zaman konuşabilirim?",
+      "Kardeşime ne diyeyim, hemen gelmesi gerekiyor mu?",
+      "Ben şimdi ne yapmalıyım, burada bekleyebilir miyim?"
     ],
     "triggers": {
       "onJargon": "Kafan karışır ve biraz sinirlenirsin: \"Ne demek entübe? Türkçe söyler misiniz?\" mood −15.",
@@ -30,5 +41,5 @@
     },
     "voice": { "provider": "freya", "voiceId": "leyla" }
   },
-  "medicalFacts": "Hasta: Mehmet Bey, 68. Tanı: ağır toplum kökenli pnömoni (zatürre). İki gün önce servise yattı. Bu gece oksijen düzeyi düştü, yoğun bakıma alındı ve solunum makinesine (mekanik ventilatör) bağlandı; uyutuluyor. Antibiyotik tedavisi sürüyor. Önümüzdeki 48 saat kritik. Sorumlu doktor şu an ameliyatta, saat 17:00'de aileyle görüşecek. Ziyaret kısa süreli ve doktor onayıyla mümkün."
+  "medicalFacts": "Hasta: Mehmet Bey, 68. Tanı: ağır toplum kökenli pnömoni (zatürre). İki gün önce servise yattı. Bu gece oksijen düzeyi düştü, yoğun bakıma alındı ve solunum makinesine (mekanik ventilatör) bağlandı; uyutuluyor. Antibiyotik tedavisi sürüyor. Önümüzdeki 48 saat kritik. Sorumlu doktor şu an ameliyatta, saat 17:00'de aileyle görüşecek. Ziyaret kısa süreli ve doktor onayıyla mümkün. Bilinen tip 2 diyabeti var; kan şekeri yoğun bakımda saatlik takip ediliyor. Ağrı kesici ve uyku ilacı veriliyor; acı çekmesi beklenmiyor. Makineden ne zaman ayrılacağı tedaviye yanıta bağlı; kesin süre verilemez. Aile bekleme salonunda kalabilir; gece refakat odası yok, ama yoğun bakım hemşire bankosunun telefon numarası verilebilir. Durumda değişiklik olursa aile hemen aranır."
 }
