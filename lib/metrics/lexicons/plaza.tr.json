@@ -1,0 +1,311 @@
+{
+  "_not": "Plaza dili: Türkçe konuşmaya karışan İngilizce iş kelimeleri. 'stems' küçük harfli köklerdir; son kelime önek olarak eşleşir (setle → setleyelim, setledim). Ses tanıma bazen kelimeyi duyduğu gibi yazar (fidbek, dedlayn); onlar da listede.",
+  "items": [
+    {
+      "term": "feedback",
+      "stems": [
+        "feedback",
+        "fidbek",
+        "fidback"
+      ],
+      "alt": "geri bildirim"
+    },
+    {
+      "term": "deadline",
+      "stems": [
+        "deadline",
+        "dedlayn",
+        "dedlain"
+      ],
+      "alt": "teslim tarihi, son gün"
+    },
+    {
+      "term": "meeting",
+      "stems": [
+        "meeting"
+      ],
+      "alt": "toplantı"
+    },
+    {
+      "term": "brief",
+      "stems": [
+        "brief",
+        "brif"
+      ],
+      "alt": "kısa bilgi, özet"
+    },
+    {
+      "term": "update",
+      "stems": [
+        "update",
+        "apdeyt",
+        "updatele",
+        "apdeytle"
+      ],
+      "alt": "güncelleme, güncellemek"
+    },
+    {
+      "term": "setlemek",
+      "stems": [
+        "setleye",
+        "setled",
+        "setlem",
+        "setlen",
+        "set et",
+        "set ed"
+      ],
+      "alt": "ayarlamak, planlamak"
+    },
+    {
+      "term": "call",
+      "stems": [
+        "call",
+        "callda"
+      ],
+      "alt": "görüşme, arama"
+    },
+    {
+      "term": "task",
+      "stems": [
+        "task"
+      ],
+      "alt": "görev, iş"
+    },
+    {
+      "term": "ASAP",
+      "stems": [
+        "asap",
+        "eysap"
+      ],
+      "alt": "en kısa sürede"
+    },
+    {
+      "term": "challenge",
+      "stems": [
+        "challenge",
+        "çelınç",
+        "challenging"
+      ],
+      "alt": "zorluk, zorlayıcı"
+    },
+    {
+      "term": "focus",
+      "stems": [
+        "focus",
+        "fokusla",
+        "focusla",
+        "fokuslan"
+      ],
+      "alt": "odaklanmak"
+    },
+    {
+      "term": "approve",
+      "stems": [
+        "approve",
+        "apruv"
+      ],
+      "alt": "onaylamak"
+    },
+    {
+      "term": "check etmek",
+      "stems": [
+        "check et",
+        "çek et",
+        "checkle",
+        "çekle",
+        "check ed",
+        "çek ed"
+      ],
+      "alt": "kontrol etmek"
+    },
+    {
+      "term": "follow etmek",
+      "stems": [
+        "follow et",
+        "followla",
+        "follow up",
+        "folov",
+        "follow ed"
+      ],
+      "alt": "takip etmek"
+    },
+    {
+      "term": "share etmek",
+      "stems": [
+        "share et",
+        "shareleyeyim",
+        "sharele",
+        "şer et",
+        "share ed",
+        "şer ed"
+      ],
+      "alt": "paylaşmak"
+    },
+    {
+      "term": "skill",
+      "stems": [
+        "skill",
+        "skil"
+      ],
+      "alt": "beceri, yetkinlik"
+    },
+    {
+      "term": "network",
+      "stems": [
+        "network",
+        "netvörk"
+      ],
+      "alt": "çevre, ilişki ağı"
+    },
+    {
+      "term": "insight",
+      "stems": [
+        "insight",
+        "insayt"
+      ],
+      "alt": "içgörü"
+    },
+    {
+      "term": "target",
+      "stems": [
+        "target",
+        "targetla"
+      ],
+      "alt": "hedef"
+    },
+    {
+      "term": "timeline",
+      "stems": [
+        "timeline",
+        "taymlayn"
+      ],
+      "alt": "zaman çizelgesi, takvim"
+    },
+    {
+      "term": "priority",
+      "stems": [
+        "priority",
+        "prioritize",
+        "prayoriti"
+      ],
+      "alt": "öncelik, önceliklendirmek"
+    },
+    {
+      "term": "highlight",
+      "stems": [
+        "highlight",
+        "haylayt"
+      ],
+      "alt": "öne çıkarmak"
+    },
+    {
+      "term": "kick-off",
+      "stems": [
+        "kick off",
+        "kickoff",
+        "kikof"
+      ],
+      "alt": "başlangıç toplantısı"
+    },
+    {
+      "term": "sync",
+      "stems": [
+        "sync",
+        "sink ol",
+        "senk ol"
+      ],
+      "alt": "bilgi alışverişi, eşgüdüm"
+    },
+    {
+      "term": "involve olmak",
+      "stems": [
+        "involve",
+        "envolv"
+      ],
+      "alt": "dahil olmak, yer almak"
+    },
+    {
+      "term": "aksiyon almak",
+      "stems": [
+        "aksiyon al",
+        "action al",
+        "aksiyonlar al"
+      ],
+      "alt": "harekete geçmek, adım atmak"
+    },
+    {
+      "term": "efor",
+      "stems": [
+        "efor"
+      ],
+      "alt": "emek, çaba"
+    },
+    {
+      "term": "spesifik",
+      "stems": [
+        "spesifik",
+        "specific"
+      ],
+      "alt": "belirli, özel"
+    },
+    {
+      "term": "okeylemek",
+      "stems": [
+        "okeyle",
+        "okeyled"
+      ],
+      "alt": "onaylamak"
+    },
+    {
+      "term": "business",
+      "stems": [
+        "business",
+        "biznis"
+      ],
+      "alt": "iş"
+    },
+    {
+      "term": "manage etmek",
+      "stems": [
+        "manage et",
+        "manage ed"
+      ],
+      "alt": "yönetmek"
+    },
+    {
+      "term": "handle etmek",
+      "stems": [
+        "handle et",
+        "hendıl",
+        "handle ed"
+      ],
+      "alt": "halletmek, üstlenmek"
+    },
+    {
+      "term": "case",
+      "stems": [
+        "case"
+      ],
+      "alt": "vaka, örnek, durum"
+    },
+    {
+      "term": "team",
+      "stems": [
+        "team lead",
+        "teamde",
+        "teamle",
+        "teamimiz",
+        "teaminde"
+      ],
+      "alt": "ekip"
+    },
+    {
+      "term": "outsource",
+      "stems": [
+        "outsource",
+        "autsors"
+      ],
+      "alt": "dış kaynak kullanmak"
+    }
+  ]
+}

@@ -10,6 +10,20 @@ import { TTSProviderError, type TTSName, type TTSProvider, type TTSRequest } fro
 const REGISTRY: Record<TTSName, TTSProvider> = { freya: freyaTTS, elevenlabs: elevenlabsTTS, openai: openaiTTS, mock: mockTTS };
 const CHAIN: TTSName[] = ["freya", "elevenlabs", "openai"];
 
+/**
+ * Kredisi/kotası biten sağlayıcı bir süre atlanır: her turda önce onu deneyip hata almak sesi ~1 sn geciktiriyordu.
+ * Yalnızca bakiye/kota/yetki hataları (401/402/403/429 ya da gövdede "credit"/"quota") sayılır; ağ hatası sayılmaz.
+ */
+export const EXHAUSTED_SKIP_MS = 10 * 60_000;
+const exhaustedUntil = new Map<TTSName, number>();
+export function isExhaustedError(e: unknown): boolean {
+  if (!(e instanceof TTSProviderError)) return false;
+  return [401, 402, 403, 429].includes(e.status ?? 0) || /credit|quota|insufficient/i.test(e.message);
+}
+export function resetTtsHealthForTests() {
+  exhaustedUntil.clear();
+}
+
 /** Tercih edilen sağlayıcı başta olacak şekilde zincir. mock seçiliyse yalnızca mock. */
 export function providerOrder(preferred: TTSName): TTSName[] {
   if (preferred === "mock") return ["mock"];
@@ -71,6 +85,12 @@ export async function synthesizeWithFallback(
       tried.push({ provider: name, error: "yapılandırılmamış" });
       continue;
     }
+    // Son sağlayıcı her zaman denenir (hepsi "bitti" işaretliyse bile ses tamamen kesilmesin).
+    const isLast = name === opts.order[opts.order.length - 1];
+    if (!isLast && (exhaustedUntil.get(name) ?? 0) > Date.now()) {
+      tried.push({ provider: name, error: "kredi/kota bitti (geçici olarak atlandı)" });
+      continue;
+    }
     try {
       const stream = await withTimeout(
         (signal) => p.synthesize({ ...req, voiceId: opts.voiceByProvider?.[name] }, signal),
@@ -78,6 +98,10 @@ export async function synthesizeWithFallback(
       );
       return { provider: name, contentType: p.contentType, stream, tried };
     } catch (e) {
+      if (isExhaustedError(e)) {
+        if (!exhaustedUntil.has(name) || (exhaustedUntil.get(name) ?? 0) < Date.now()) console.warn(`[tts] ${name} kredi/kota hatası; ${EXHAUSTED_SKIP_MS / 60_000} dk atlanacak: ${(e as Error).message.slice(0, 160)}`);
+        exhaustedUntil.set(name, Date.now() + EXHAUSTED_SKIP_MS);
+      }
       tried.push({ provider: name, error: e instanceof TTSProviderError || e instanceof Error ? e.message : String(e) });
     }
   }

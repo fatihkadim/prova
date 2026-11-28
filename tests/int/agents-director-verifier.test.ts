@@ -1,6 +1,7 @@
 // INT-AJAN-1/2 — yönetmen ajanı ve kanıt denetçisi.
 // Tek tek: npx vitest run --project int -t "INT-AJAN"
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { consentCookie } from "./viewer";
 import { POST as directorPOST } from "@/app/api/director/route";
 import { POST as characterPOST } from "@/app/api/character/route";
 import { setLLMProviderForTests, type LLMProvider, type LLMRequest } from "@/lib/llm/client";
@@ -9,7 +10,10 @@ import { runEvaluation } from "@/lib/evaluate";
 import { getScenario } from "@/lib/scenarios";
 import type { DialogueLine, Direction, Metrics } from "@/lib/types";
 
-const post = (url: string, body: unknown) => new Request(`http://test${url}`, { method: "POST", body: JSON.stringify(body) });
+// Ajan uçları ücretli: açık rıza vermiş bir cihaz gibi istek atılır (lib/guard.ts paidGate).
+let cookie = "";
+beforeAll(async () => { cookie = await consentCookie(); });
+const post = (url: string, body: unknown) => new Request(`http://test${url}`, { method: "POST", headers: { cookie }, body: JSON.stringify(body) });
 
 /** Amaca (purpose) göre cevap veren sahte sağlayıcı; her çağrıyı kaydeder. */
 function byPurpose(handlers: Partial<Record<LLMRequest["purpose"], (req: LLMRequest, n: number) => string>>) {

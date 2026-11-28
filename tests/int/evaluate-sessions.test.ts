@@ -4,6 +4,8 @@ import { DELETE, GET, PATCH, POST } from "@/app/api/sessions/route";
 import { setLLMProviderForTests } from "@/lib/llm/client";
 import type { Evaluation, Session } from "@/lib/types";
 import { consentCookie, INSTRUCTOR_COOKIE } from "./viewer";
+import { sealEvaluation } from "@/lib/privacy/seal";
+import { maskLines } from "@/lib/privacy/mask";
 
 afterEach(() => setLLMProviderForTests(null));
 
@@ -13,7 +15,10 @@ const dialogue = [
   { speaker: "user", text: "Bunu duymak çok zor, biliyorum.", t: 9000 },
 ];
 const metrics = { measured: false, speakingTimeSec: 0, wpm: 0, longPauses: { count: 0, items: [] }, fillers: { total: 0, perMin: 0, byWord: {}, at: [] }, moodCurve: [] };
-const evalReq = (body: unknown) => new Request("http://test/api/evaluate", { method: "POST", body: JSON.stringify(body) });
+// Değerlendirme ucu ücretli: açık rıza vermiş bir cihaz gibi istek atılır (lib/guard.ts paidGate).
+let evalCookie = "";
+beforeAll(async () => { evalCookie = await consentCookie(); });
+const evalReq = (body: unknown) => new Request("http://test/api/evaluate", { method: "POST", headers: { cookie: evalCookie }, body: JSON.stringify(body) });
 
 describe("/api/evaluate", () => {
   it("mock değerlendirici gerçek alıntılarla 6 adım döndürür; kanıtlar doğrulanmış", async () => {
@@ -54,8 +59,13 @@ describe("/api/sessions", () => {
   });
   const req = (url: string, init: RequestInit & { cookie?: string } = {}) =>
     new Request(url, { ...init, headers: init.cookie ? { cookie: init.cookie } : {} });
-  const create = async (body: unknown = sessionBody, cookie = me) =>
-    (await (await POST(req("http://test", { method: "POST", body: JSON.stringify(body), cookie }))).json()) as Session;
+  // Gerçek akışta mührü /api/evaluate verir; burada sunucuyla aynı şekilde (maskeli konuşma üzerinden) hesaplanır.
+  const withSeal = (body: Record<string, unknown>) => ({
+    ...body,
+    seal: sealEvaluation(String(body.scenarioId), maskLines(body.dialogue as { text: string }[]), body.evaluation),
+  });
+  const create = async (body: Record<string, unknown> = sessionBody, cookie = me) =>
+    (await (await POST(req("http://test", { method: "POST", body: JSON.stringify(withSeal(body)), cookie }))).json()) as Session;
 
   it("POST kaydeder, GET ?id= okur, GET liste döndürür (sahibi)", async () => {
     const created = await create();

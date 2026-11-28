@@ -10,7 +10,7 @@ const HOUR = 3_600_000;
 
 export type GuardedFeature =
   | "character" | "evaluate" | "coach" | "director" | "tts" | "transcribe" | "realtime" | "antrenor"
-  | "session-save" | "consent" | "scenario-write";
+  | "session-save" | "consent" | "scenario-write" | "cv" | "scenario-generate";
 
 /** Saatlik sınırlar: cihaz başına ve tüm kullanıcılar için toplam. PAID_RATE_SCALE ile topluca ölçeklenir. */
 export const LIMITS: Record<GuardedFeature, { perDevice: number; global: number }> = {
@@ -25,6 +25,8 @@ export const LIMITS: Record<GuardedFeature, { perDevice: number; global: number 
   "session-save": { perDevice: 30, global: 600 },
   consent: { perDevice: 20, global: 1000 },
   "scenario-write": { perDevice: 60, global: 300 },
+  cv: { perDevice: 20, global: 400 },
+  "scenario-generate": { perDevice: 10, global: 200 },
 };
 
 function limitsFor(feature: GuardedFeature) {

@@ -5,13 +5,16 @@ import { viewerFromCookieHeader } from "@/lib/privacy/consent";
 import { CustomScenarioSchema } from "@/lib/scenarios/schema";
 import { rateLimit } from "@/lib/rate-limit";
 import { dryRunScenario } from "@/lib/agents/scenario";
+import { jsonBody } from "@/lib/guard";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   const viewer = viewerFromCookieHeader(req.headers.get("cookie"));
   if (viewer.role !== "egitmen") return NextResponse.json({ error: "Yalnızca eğitmen deneme konuşması yapabilir." }, { status: 403 });
-  const body = (await req.json().catch(() => null)) as { scenario?: unknown } | null;
+  const read = await jsonBody(req, 200_000);
+  if ("response" in read) return read.response;
+  const body = read.body as { scenario?: unknown } | null;
   const parsed = CustomScenarioSchema.safeParse(body?.scenario);
   if (!parsed.success) return NextResponse.json({ error: "Senaryo geçersiz.", issues: parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`) }, { status: 400 });
   const limit = rateLimit("senaryo-deneme", 30, 60 * 60_000);

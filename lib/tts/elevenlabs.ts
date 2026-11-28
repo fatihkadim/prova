@@ -12,7 +12,7 @@ export const elevenlabsTTS: TTSProvider = {
     const voice = req.voiceId || serverConfig.elevenlabsVoiceId();
     if (!voice) throw new TTSProviderError("elevenlabs", null, "ses kimliği yok (ELEVENLABS_VOICE_ID)");
     const res = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`,
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}/stream?output_format=mp3_44100_128`,
       {
         method: "POST",
         signal,
@@ -22,7 +22,11 @@ export const elevenlabsTTS: TTSProvider = {
     ).catch((e: unknown) => {
       throw new TTSProviderError("elevenlabs", null, e instanceof Error ? e.message : String(e));
     });
-    if (!res.ok || !res.body) throw new TTSProviderError("elevenlabs", res.status, `HTTP ${res.status}`);
+    if (!res.ok || !res.body) {
+      // Sebep (kota bitti, ses bu hesapta yok, anahtar yetkisi…) gövdede yazar; günlükte görünsün diye mesaja eklenir.
+      const detail = await res.text().then((t) => t.replace(/\s+/g, " ").slice(0, 200)).catch(() => "");
+      throw new TTSProviderError("elevenlabs", res.status, `HTTP ${res.status}${detail ? ` ${detail}` : ""}`);
+    }
     return res.body;
   },
 };

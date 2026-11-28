@@ -56,14 +56,17 @@ export const ScenarioSchema = z.object({
   counterparts: z.array(CounterpartSchema).optional(),
   framework: z.enum(["SPIKES", "STAR", "SUNUM", "SATIS"]),
   medicalFacts: z.string().optional(),
+  needsCv: z.boolean().optional(),
+  context: z.enum(["saglik", "is", "gundelik", "satis", "pazarlik", "mulakat"]).optional(),
 });
 
 // Eğitmen senaryosu: metinler karakter prompt'una girer. Uzunluklar sınırlanır, satır sonu dışındaki kontrol
 // karakterleri reddedilir; yalnızca karakterli modlar (Zor Konuşma, Satış) ve "egt-" kimliği.
 const text = (max: number, min = 1) => z.string().trim().min(min).max(max).refine((s) => !/[\u0000-\u0009\u000b-\u001f\u007f]/.test(s), "Geçersiz karakter");
 
-export const CustomScenarioSchema = ScenarioSchema.extend({
-  id: z.string().regex(/^egt-[a-z0-9-]{3,60}$/),
+const CustomCharacterScenarioSchema = ScenarioSchema.extend({
+  // egt-: eğitmen senaryosu (herkese görünür) · kul-: kullanıcının kendi senaryosu (yalnızca sahibine görünür)
+  id: z.string().regex(/^(egt|kul)-[a-z0-9-]{3,60}$/),
   mode: z.enum(["zor-konusma", "satis"]),
   framework: z.enum(["SPIKES", "SATIS"]),
   title: text(80),
@@ -86,10 +89,36 @@ export const CustomScenarioSchema = ScenarioSchema.extend({
     voice: VoiceSchema,
     avatar: z.string().regex(/^[a-z0-9-]+$/),
   }),
-  custom: z.object({ createdBy: z.string().max(60), createdAt: z.string().max(40) }),
+  custom: z.object({ createdBy: z.string().max(60), createdAt: z.string().max(40), owner: z.string().regex(/^[a-f0-9]{64}$/).optional() }),
   medicalFacts: text(1500).optional(),
   question: z.undefined().optional(),
   followUp: z.undefined().optional(),
   followUps: z.undefined().optional(),
   counterparts: z.undefined().optional(),
-}).refine((s) => (s.mode === "satis") === (s.framework === "SATIS"), { message: "Mod ile çerçeve uyuşmuyor", path: ["framework"] });
+  context: z.enum(["saglik", "is", "gundelik", "satis", "pazarlik"]).optional(),
+}).refine((s) => (s.mode === "satis") === (s.framework === "SATIS"), { message: "Mod ile çerçeve uyuşmuyor", path: ["framework"] })
+  .refine((s) => !s.context || (s.mode === "satis") === (s.context === "satis" || s.context === "pazarlik"), { message: "Mod ile bağlam uyuşmuyor", path: ["context"] })
+  // Kullanıcı senaryosunun sahibi olmak zorunda; eğitmen senaryosunun sahibi olamaz.
+  .refine((s) => s.id.startsWith("kul-") === !!s.custom.owner, { message: "Senaryo sahibi kimlikle uyuşmuyor", path: ["custom", "owner"] });
+
+/** Kullanıcının kendi mülakat senaryosu: karakter yok, tek mülakatçı (kadın ya da erkek), soru + takip soruları. */
+const CustomInterviewScenarioSchema = ScenarioSchema.extend({
+  id: z.string().regex(/^kul-[a-z0-9-]{3,60}$/),
+  mode: z.literal("sahne"),
+  framework: z.literal("STAR"),
+  context: z.literal("mulakat"),
+  title: text(80),
+  brief: text(900, 40),
+  learnerRole: text(300, 10),
+  durationMin: z.number().int().min(3).max(15),
+  question: text(300, 10),
+  followUps: z.array(text(240)).min(3).max(8),
+  counterparts: z.array(CounterpartSchema.extend({ name: text(40), relation: text(80) })).length(1),
+  character: z.undefined().optional(),
+  custom: z.object({ createdBy: z.string().max(60), createdAt: z.string().max(40), owner: z.string().regex(/^[a-f0-9]{64}$/) }),
+  medicalFacts: text(1500).optional(),
+  followUp: z.undefined().optional(),
+  needsCv: z.undefined().optional(),
+});
+
+export const CustomScenarioSchema = z.union([CustomCharacterScenarioSchema, CustomInterviewScenarioSchema]);

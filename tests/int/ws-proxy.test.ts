@@ -33,7 +33,7 @@ describe("Freya WS proxy", () => {
     await new Promise<void>((r) => upstream.close(() => r()));
   });
 
-  function connect(origin: string | undefined = ORIGIN): Promise<{ ws: WebSocket; messages: string[] }> {
+  function connect(origin: string | null = ORIGIN): Promise<{ ws: WebSocket; messages: string[] }> {
     return new Promise((resolve, reject) => {
       const ws = new WebSocket(`ws://127.0.0.1:${proxy.port}`, origin ? { origin } : {});
       const messages: string[] = [];
@@ -78,7 +78,8 @@ describe("Freya WS proxy", () => {
     const onConn = () => { upgrades++; };
     upstream.on("connection", onConn);
     await expect(connect("https://kotu-site.example")).rejects.toThrow(/403/);
-    await expect(connect(undefined)).rejects.toThrow(/403/);
+    // null: Origin başlığı hiç gönderilmez (undefined varsayılan ORIGIN'e düşerdi)
+    await expect(connect(null)).rejects.toThrow(/403/);
     upstream.off("connection", onConn);
     expect(upgrades).toBe(0);
     expect(received.length).toBe(before);

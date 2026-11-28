@@ -8,4 +8,6 @@ export function scenarioIdFor(baseId: string, counterpartId: CounterpartId): str
 
 /** Eğitmen senaryolarının kimlik öneki: hazır senaryolarla asla çakışmaz. */
 export const CUSTOM_PREFIX = "egt-";
-export const isCustomId = (id: string) => id.startsWith(CUSTOM_PREFIX);
+/** Kullanıcının kendi oluşturduğu (yalnızca kendisine görünen) senaryoların kimlik öneki. */
+export const USER_PREFIX = "kul-";
+export const isCustomId = (id: string) => id.startsWith(CUSTOM_PREFIX) || id.startsWith(USER_PREFIX);

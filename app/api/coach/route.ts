@@ -6,11 +6,13 @@ import { getScenario } from "@/lib/scenarios";
 import { EmotionSchema } from "@/lib/schemas";
 import { jsonBody, paidGate } from "@/lib/guard";
 import { maskLines } from "@/lib/privacy/mask";
-import { runCoach } from "@/lib/agents/coach";
+import { runCoachTurn } from "@/lib/agents/coach";
 
 const BodySchema = z.object({
   scenarioId: z.string().max(100),
   history: z.array(z.object({ speaker: z.enum(["user", "character"]), text: z.string().max(4000), t: z.number(), emotion: EmotionSchema.optional() })).max(400),
+  // Son verilen ipuçları: koç aynı şeyi tekrarlamasın.
+  previous: z.array(z.string().max(200)).max(5).optional(),
 });
 
 export async function POST(req: Request) {
@@ -23,6 +25,6 @@ export async function POST(req: Request) {
   const scenario = getScenario(parsed.data.scenarioId);
   if (!scenario) return NextResponse.json({ error: "Senaryo bulunamadı" }, { status: 404 });
   // Kişisel veriler dil modeline gitmeden maskelenir; koça yalnızca son satırlar gider.
-  const hint = await runCoach(scenario, maskLines(parsed.data.history.slice(-12)) as DialogueLine[]);
-  return NextResponse.json({ hint });
+  const turn = await runCoachTurn(scenario, maskLines(parsed.data.history.slice(-16)) as DialogueLine[], parsed.data.previous ?? []);
+  return NextResponse.json(turn);
 }
