@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/dev.mjs",
     "dev:mock": "node scripts/dev-mock.mjs",
-    "dev:all": "concurrently -n next,ws \"next dev\" \"npm:ws-proxy\"",
+    "dev:all": "concurrently -n next,ws \"node scripts/dev.mjs\" \"npm:ws-proxy\"",
     "ws-proxy": "node --env-file-if-exists=.env --import tsx server/ws-proxy.ts",
     "build": "next build",
     "start": "next start",

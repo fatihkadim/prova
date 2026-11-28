@@ -88,7 +88,8 @@ test.describe("izin kartı (önceden verilmiş izin yok)", () => {
     await page.getByTestId("perm-cam").click();
     await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "verildi");
     await page.getByTestId("start-voice").click();
-    await expect(page).toHaveURL(/giris=ses&kamera=1/);
+    // Dev sunucusu oturum sayfasını ilk açılışta derler (SessionRunner değiştiyse 5 sn'yi aşabiliyor); E2E-08 ile aynı pay.
+    await expect(page).toHaveURL(/giris=ses&kamera=1/, { timeout: 30_000 });
     await begin(page);
     await expect(page.getByTestId("camera-preview")).toBeVisible({ timeout: 15_000 });
     // Model internetten yüklenir: aktif olur ya da "ölçülemiyor" der; her iki durumda da oturum sürer.

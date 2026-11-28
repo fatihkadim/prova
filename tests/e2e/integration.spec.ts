@@ -10,6 +10,7 @@ test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur �
   await page.goto("/");
   await page.getByTestId("scenario-zk-kritik-baba").click();
   await expect(page.getByTestId("start-voice")).toBeEnabled(); // izinler config'de önceden verili
+  await page.getByTestId("perm-cam").click(); // kamera isteğe bağlı: kullanıcı açar
   await page.getByTestId("start-voice").click();
   // Dev sunucusu oturum sayfasını ilk açılışta derler; yönlendirme birkaç saniye sürebilir.
   await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=ses&kamera=1/, { timeout: 30_000 });
@@ -29,6 +30,8 @@ test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur �
 test("E2E-09 Sahne sesli prova + kamera: soru sesli sorulur → 1 tur → Bitir → STAR karnesi, ton ve göz teması", async ({ page }) => {
   const c = watchConsole(page);
   await page.goto("/case/sahne-star");
+  await page.getByTestId("perm-cam").click(); // kamera isteğe bağlı: kullanıcı açar
+  await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "verildi");
   await page.getByTestId("start-voice").click();
   await begin(page);
   // Sahne'de karakter soruyu oturum başında kendisi sorar
@@ -160,5 +163,39 @@ test("E2E-15 Konuşma biter → karnede transkript PDF ve Word olarak indirilir;
     expect(text).toContain("KONUŞMA TRANSKRİPTİ");
     expect(text).toMatch(/\[\d{2}:\d{2}\] Siz:/);
   }
+  c.expectNoErrors();
+});
+
+test("E2E-16 Bitir: süre hemen durur, karakter susar, tam ekran adım adım 'Karnen hazırlanıyor' görünür → karne", async ({ page }) => {
+  const c = watchConsole(page);
+  // Değerlendirmeyi 2 sn tut: bekleme ekranını ve donmuş süreyi gözlemleyebilmek için (deterministik)
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/api/evaluate", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/session/zk-kritik-baba?giris=ses&kamera=1");
+  await begin(page);
+  await speakMockTurns(page, 1);
+  await expect(page.getByTestId("timer")).not.toHaveText("⏱ 00:00");
+
+  await page.getByTestId("finish").click();
+  const overlay = page.getByTestId("finish-overlay");
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toHaveAttribute("data-step", "degerlendirme", { timeout: 15_000 });
+  await expect(page.getByTestId("finish-step-durdu")).toHaveAttribute("data-state", "bitti");
+  await expect(page.getByTestId("finish-step-yazi")).toHaveAttribute("data-state", "bitti");
+  await expect(page.getByTestId("finish-step-kayit")).toHaveAttribute("data-state", "bekliyor");
+
+  // Süre donmuş: değerlendirme beklerken 1.5 sn sonra da aynı
+  const frozen = await page.getByTestId("timer").innerText();
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId("timer")).toHaveText(frozen);
+  // Sayaç "⏱ 00:05 / 05:00" biçiminde; bekleme ekranı geçen süreyi (ilk mm:ss) gösterir
+  await expect(overlay).toContainText(`Konuşma süresi ${frozen.match(/\d{2}:\d{2}/)![0]}`);
+
+  release();
+  await expect(page).toHaveURL(/\/report\//, { timeout: 30_000 });
   c.expectNoErrors();
 });

@@ -1,18 +1,32 @@
 "use client";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { saveRole } from "@/lib/role";
+import { startNavProgress } from "@/lib/nav-progress";
+import { Opening } from "@/components/Opening";
 
 export default function GirisPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  // Hangi düğmeye basıldı: yeni sayfa açılana kadar o düğme "Açılıyor…" der
+  const [going, setGoing] = useState<"ogrenci" | "egitmen" | null>(null);
+  const [pending, startTransition] = useTransition();
+  const busy = pending && going !== null;
+
+  const go = (who: "ogrenci" | "egitmen", url: string) => {
+    setGoing(who);
+    startNavProgress();
+    startTransition(() => {
+      router.push(url);
+      router.refresh();
+    });
+  };
 
   const asStudent = () => {
     saveRole("ogrenci");
-    router.push("/");
-    router.refresh();
+    go("ogrenci", "/");
   };
 
   const asInstructor = (e: React.FormEvent) => {
@@ -22,8 +36,7 @@ export default function GirisPage() {
       return;
     }
     saveRole("egitmen", name);
-    router.push("/egitmen");
-    router.refresh();
+    go("egitmen", "/egitmen");
   };
 
   return (
@@ -37,8 +50,8 @@ export default function GirisPage() {
           <section className="card flex flex-col p-8" data-testid="role-student">
             <h2 className="text-2xl font-semibold">Kullanıcıyım</h2>
             <p className="mt-2 flex-1 text-muted">Senaryo seç, sesli ya da yazılı prova yap, karneni gör.</p>
-            <button type="button" className="btn-primary mt-6 self-start" onClick={asStudent} data-testid="enter-student">
-              Kullanıcı olarak gir
+            <button type="button" className="btn-primary mt-6 self-start" onClick={asStudent} disabled={busy} aria-busy={busy && going === "ogrenci"} data-testid="enter-student">
+              {busy && going === "ogrenci" ? <Opening /> : "Kullanıcı olarak gir"}
             </button>
           </section>
 
@@ -56,8 +69,8 @@ export default function GirisPage() {
               data-testid="instructor-name"
             />
             {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
-            <button type="submit" className="btn-outline mt-6 self-start" data-testid="enter-instructor">
-              Eğitmen olarak gir
+            <button type="submit" className="btn-outline mt-6 self-start" disabled={busy} aria-busy={busy && going === "egitmen"} data-testid="enter-instructor">
+              {busy && going === "egitmen" ? <Opening /> : "Eğitmen olarak gir"}
             </button>
           </form>
         </div>

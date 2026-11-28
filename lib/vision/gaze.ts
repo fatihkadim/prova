@@ -75,13 +75,11 @@ const MODEL_URL = process.env.NEXT_PUBLIC_FACE_MODEL_URL
 
 export interface GazeSampler { stop(): void }
 
-/** Video akışından ~10 Hz göz teması örnekleri üretir. Model yüklenemezse hata fırlatır (çağıran yakalar). */
-export async function startGazeSampler(video: HTMLVideoElement, onSample: (atCamera: boolean) => void, intervalMs = 100): Promise<GazeSampler> {
-  // MediaPipe'ın WASM'ı bilgi satırlarını ("INFO: Created TensorFlow Lite XNNPACK delegate…", "I0000 …")
-  // console.error'a yazıyor; Next dev arayüzü bunları "Console Error" sanıyor. Örnekleyici açıkken
-  // bu satırları console.debug'a yönlendir, gerçek hatalara dokunma.
+type Landmarker = import("@mediapipe/tasks-vision").FaceLandmarker;
+
+/** Modeli indirip hazırlar (~7 MB, ~2 sn). GPU olmazsa CPU'ya düşer. */
+async function createLandmarker(): Promise<Landmarker> {
   const restoreConsole = routeMediapipeInfoLogs();
-  let landmarker: import("@mediapipe/tasks-vision").FaceLandmarker;
   try {
     const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
     const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
@@ -91,11 +89,55 @@ export async function startGazeSampler(video: HTMLVideoElement, onSample: (atCam
       numFaces: 1,
       outputFacialTransformationMatrixes: true,
     });
-    landmarker = await create("GPU").catch(() => create("CPU"));
-  } catch (err) {
+    return await create("GPU").catch(() => create("CPU"));
+  } finally {
     restoreConsole();
-    throw err;
   }
+}
+
+// Önceden yüklenmiş tek model. Örnekleyici onu devralır (bir kez kullanılır; stop() kapatır).
+let preloaded: Promise<Landmarker> | null = null;
+
+/**
+ * Göz takibi modelini önceden yüklemeye başlar (ör. oturum ekranı açılınca / geri sayım sırasında),
+ * böylece konuşma başladığında kamera kartı "yükleniyor"da beklemez. Birden çok çağrı tek yükleme yapar.
+ */
+export function preloadFaceLandmarker(): Promise<unknown> {
+  if (!preloaded) {
+    preloaded = createLandmarker();
+    // Başarısız olursa unut: startGazeSampler baştan dener ve hatayı oradan bildirir.
+    preloaded.catch(() => (preloaded = null));
+  }
+  return preloaded.catch(() => undefined);
+}
+
+/** Kullanılmadan kalan önceden yüklenmiş modeli bırakır (oturum ekranından çıkarken). */
+export function disposePreloadedFaceLandmarker(): void {
+  const p = preloaded;
+  preloaded = null;
+  void p?.then((l) => l.close()).catch(() => undefined);
+}
+
+async function takeLandmarker(): Promise<Landmarker> {
+  const p = preloaded;
+  preloaded = null;
+  if (p) {
+    try {
+      return await p;
+    } catch {
+      /* önceden yükleme başarısızdı: yeniden dene */
+    }
+  }
+  return createLandmarker();
+}
+
+/** Video akışından ~10 Hz göz teması örnekleri üretir. Model yüklenemezse hata fırlatır (çağıran yakalar). */
+export async function startGazeSampler(video: HTMLVideoElement, onSample: (atCamera: boolean) => void, intervalMs = 100): Promise<GazeSampler> {
+  const landmarker = await takeLandmarker();
+  // MediaPipe'ın WASM'ı bilgi satırlarını ("INFO: Created TensorFlow Lite XNNPACK delegate…", "I0000 …")
+  // console.error'a yazıyor; Next dev arayüzü bunları "Console Error" sanıyor. Örnekleyici açıkken
+  // bu satırları console.debug'a yönlendir, gerçek hatalara dokunma.
+  const restoreConsole = routeMediapipeInfoLogs();
 
   let lastTs = -1;
   let stopped = false;

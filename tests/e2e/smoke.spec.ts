@@ -258,3 +258,33 @@ test("SMOKE-25 API transkript indirme: PDF ve Word dosyası döner, hatalı iste
   expect((await request.get("/api/sessions/demo/transcript?format=rtf")).status()).toBe(400);
   expect((await request.get("/api/sessions/20990101-000000-yokyok/transcript?format=pdf")).status()).toBe(404);
 });
+
+test("SMOKE-26 İzin kartı: kamera daha önce izinli olsa da kendiliğinden işaretlenmez; tıklayınca açılır, tekrar tıklayınca kapanır", async ({ page }) => {
+  const c = watchConsole(page);
+  await page.goto("/case/zk-kritik-baba"); // playwright.config.ts mikrofon + kamera iznini önceden veriyor
+  const mic = page.getByTestId("perm-mic");
+  const cam = page.getByTestId("perm-cam");
+  await expect(mic).toHaveAttribute("data-state", "verildi"); // mikrofon zorunlu: izinliyse işaretli gelir
+  await expect(cam).toHaveAttribute("data-state", "bekliyor");
+  await expect(cam).toContainText("Kapalı");
+  await expect(page.getByTestId("start-voice")).toBeEnabled();
+
+  await cam.click();
+  await expect(cam).toHaveAttribute("data-state", "verildi");
+  await expect(cam).toHaveAttribute("aria-pressed", "true");
+  await cam.click();
+  await expect(cam).toHaveAttribute("data-state", "bekliyor");
+
+  // Kamera kapalıyken Başla → kamerasız oturum
+  await page.getByTestId("start-voice").click();
+  await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=ses$/, { timeout: 30_000 });
+
+  // Açılırsa → kameralı oturum; sayfaya dönünce yine kapalı gelir
+  await page.goto("/case/zk-kritik-baba");
+  await expect(cam).toHaveAttribute("data-state", "bekliyor");
+  await cam.click();
+  await expect(cam).toHaveAttribute("data-state", "verildi");
+  await page.getByTestId("start-voice").click();
+  await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=ses&kamera=1$/, { timeout: 30_000 });
+  c.expectNoErrors();
+});

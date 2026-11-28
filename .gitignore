@@ -17,3 +17,6 @@ bench-out/
 # Ses seti: ekip üyelerinin gerçek sesi — herkese açık depoya girmez (paylaşım: Drive/WhatsApp)
 tests/fixtures/audio/*
 !tests/fixtures/audio/.gitkeep
+
+# Geçici derleme klasörleri (ölçüm/E2E): .next-e2e, .next-cold …
+.next-*/

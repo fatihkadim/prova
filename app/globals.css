@@ -449,6 +449,34 @@ h3 {
   transition: opacity 200ms ease-in-out;
 }
 
+/* Sayfa geçişi göstergesi (components/NavProgress.tsx): üstte hemen başlayan ince çubuk */
+.nav-progress {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 60;
+  height: 3px;
+  width: 92%;
+  background: var(--fg);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--fg) 60%, transparent);
+  transform-origin: left;
+  /* hızlı başlar, sona yaklaştıkça yavaşlar: bitmeden önce "takıldı" gibi durmaz */
+  animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0);
+  }
+  10% {
+    transform: scaleX(0.35);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.nav-notice {
+  animation: page-enter 250ms var(--ease-apple) backwards;
+}
+
 /* components/MotionGuard.tsx: makine yetişemiyorsa kürelerin süzülmesi durur (görünüm aynı kalır) */
 [data-motion="low"] .ambient .orb {
   animation-play-state: paused;
@@ -459,8 +487,13 @@ h3 {
   .reveal,
   .swap-in,
   .countdown-num,
+  .nav-notice,
   .ambient .orb {
     animation: none;
+  }
+  .nav-progress {
+    animation: none;
+    transform: scaleX(0.6);
   }
   .tilt {
     transform: none;
