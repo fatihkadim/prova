@@ -26,13 +26,12 @@ import { Countdown } from "./Countdown";
 import { FirstSpeaker } from "./FirstSpeaker";
 import { firstSpeaker } from "@/lib/labels";
 import { FinishOverlay, type FinishStep } from "./FinishOverlay";
-import { AutoListenToggle, ListeningIndicator, type LoopStatus } from "./ListeningIndicator";
-import { readAutoListen, useAutoListen, writeAutoListen } from "@/lib/auto-listen";
+import { ListeningIndicator, type LoopStatus } from "./ListeningIndicator";
+import { readAutoListen, readCoachPref } from "@/lib/auto-listen";
 import { interviewerOpening } from "@/lib/labels";
 import { readCvPlan, useCvPlan } from "@/lib/cv/store";
 import { TextModeChat } from "./TextModeChat";
 import { TopBar } from "./TopBar";
-import { CoachToggle } from "./CoachWhisper";
 import { CoachPanel } from "./CoachPanel";
 import { liveNudge, type LiveNudge } from "@/lib/agents/coach-live";
 import { CameraPreview, type CameraState } from "./CameraPreview";
@@ -136,7 +135,6 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   const [micProblem, setMicProblem] = useState<MicProblem | null>(null);
   /** Kullanıcıdan hiç konuşma gelmeden bitirildi: karne oluşturulmadı. */
   const [endedEmpty, setEndedEmpty] = useState(false);
-  const autoListen = useAutoListen();
   const [micOpen, setMicOpenState] = useState(true);
   /** Sesi henüz duyulmamış karakter satırı: ekranda gizli tutulur. */
   const [voicePending, setVoicePending] = useState<DialogueLine | null>(null);
@@ -307,13 +305,6 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     setMic(e, true);
     setStatus("dinliyor");
   }, [getEngine, setMic]);
-
-  const toggleAutoListen = useCallback((on: boolean) => {
-    writeAutoListen(on);
-    const e = engine.current;
-    // Açınca ve sıra kullanıcıdaysa hemen dinlemeye başla.
-    if (on && e && e.stt && !e.finished && !e.player.isPlaying && !e.micOpen) setMic(e, true);
-  }, [setMic]);
 
   const toggleCoach = useCallback((on: boolean) => {
     const e = getEngine();
@@ -607,6 +598,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   async function start() {
     const e = getEngine();
     setStarted(true);
+    toggleCoach(readCoachPref()); // Prova ayarları (vaka sayfası)
     if (inputMode === "voice") {
       try {
         e.stream = await getMicStream();
@@ -835,10 +827,8 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
           )}
           <EmotionLine points={curve} markers={markers} height={110} characterName={characterName} />
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <CoachToggle on={coachOn} onChange={toggleCoach} />
-            {inputMode === "voice" && <AutoListenToggle on={autoListen} onChange={toggleAutoListen} />}
             {directed && phase && (
-              <span className="chip" data-testid="director-phase" title="Yönetmen ajanı konuşmanın akışını izliyor">Sahne evresi · {PHASE_LABEL[phase]}</span>
+              <span className="chip" data-testid="director-phase" title="Yönetmen ajanı konuşmanın akışını izliyor">Konuşma evresi · {PHASE_LABEL[phase]}</span>
             )}
           </div>
           {coachOn && started && <CoachPanel framework={scenario.framework} hint={coachHint} progress={coachProgress} nudge={nudge} />}

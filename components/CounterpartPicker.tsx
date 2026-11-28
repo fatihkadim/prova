@@ -16,10 +16,9 @@ export function CounterpartPicker({ base, selectedId }: { base: Scenario; select
   if (options.length < 2) return null;
   const start = base.character?.startEmotion ?? "sakin";
   return (
-    <div className="card p-5" data-testid="counterpart-picker">
+    <div className="card p-4" data-testid="counterpart-picker">
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Karşınızdaki kişi</p>
-      <p className="mt-1 text-sm text-muted">Sesini ve cinsiyetini seçin; konuşma bu kişiyle başlar.</p>
-      <div className="mt-4 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Karşınızdaki kişi">
+      <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Karşınızdaki kişi">
         {options.map((o) => {
           const active = o.id === (variant?.selected ?? selectedId);
           const href = `/case/${scenarioIdFor(base.id, o.id)}`;
@@ -38,12 +37,13 @@ export function CounterpartPicker({ base, selectedId }: { base: Scenario; select
               role="radio"
               aria-checked={active}
               data-testid={`counterpart-${o.id}`}
-              className={`flex flex-col items-center rounded-2xl border p-3 text-center transition-colors ${active ? "border-fg bg-glass-strong" : "border-glass-border opacity-70 hover:opacity-100"}`}
+              className={`flex items-center gap-3 rounded-2xl border p-2 text-left transition-colors ${active ? "border-fg bg-glass-strong" : "border-glass-border opacity-70 hover:opacity-100"}`}
             >
-              <CharacterAvatar name={o.name} avatar={o.avatar} emotion={base.character ? start : "sakin"} alt={o.name} className="h-16 w-16 ring-1 ring-glass-border" />
-              <span className="mt-2 text-sm font-semibold">{o.name}{age ? `, ${age}` : ""}</span>
-              <span className="text-xs text-muted">{o.label}</span>
-              {active && <span className="mt-1 text-xs font-semibold" aria-hidden>✓ Seçili</span>}
+              <CharacterAvatar name={o.name} avatar={o.avatar} emotion={base.character ? start : "sakin"} alt={o.name} className="h-11 w-11 shrink-0 ring-1 ring-glass-border" />
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">{active ? "✓ " : ""}{o.name}{age ? `, ${age}` : ""}</span>
+                <span className="block text-xs text-muted">{o.label}</span>
+              </span>
             </Link>
           );
         })}

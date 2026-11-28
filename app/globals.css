@@ -835,3 +835,247 @@ h3 {
     transform: none;
   }
 }
+
+/* ───────────── Açılış: sekme simgesinin noktası ortada belirir, rengi büyüyüp ekranı kaplar, sonra büyümeye devam
+   ederken saydamlaşır ve site görünür. Sekme başına bir kez (app/layout.tsx splashScript); tıklamaları hiç engellemez.
+   Yalnızca transform ve opacity canlandırılır (ekran kartında çalışır): maske/clip-path her karede tüm ekranı yeniden
+   boyadığı için takılıyordu. ───────────── */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  background: var(--bg);
+  animation: splash-out 0.45s ease-out 1.05s forwards;
+}
+html[data-splash="off"] .splash { display: none; }
+/* Faviconun noktası (simgenin kenarı gösterilmez). */
+.splash-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 9999px;
+  background: var(--fg);
+  animation:
+    splash-dot-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    splash-dot-pulse 0.32s ease-in-out 0.4s,
+    splash-dot-hide 0.01s linear 0.98s forwards; /* renk ekranı kapladıktan sonra nokta kalmasın */
+}
+/* Noktanın rengi: büyük çizilip küçültülmüş başlar (büyürken kenarı bulanıklaşmasın); --splash-k = 28px / çap. */
+.splash-fill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300vmax;
+  height: 300vmax;
+  margin: -150vmax 0 0 -150vmax;
+  border-radius: 9999px;
+  background: var(--fg);
+  transform: scale(var(--splash-k, 0.01));
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: splash-fill 0.75s cubic-bezier(0.7, 0, 0.25, 1) 0.68s forwards;
+}
+@keyframes splash-dot-in {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes splash-dot-hide {
+  to { opacity: 0; }
+}
+@keyframes splash-dot-pulse {
+  50% { transform: scale(1.25); }
+}
+@keyframes splash-fill {
+  0% { opacity: 1; transform: scale(var(--splash-k, 0.01)); }
+  55% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes splash-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash { display: none; }
+}
+
+/* Çerez şeridi görünürken altta yapışık başlat düğmeleri şeridin üstünde kalır. */
+html[data-cookie-bar="1"] .sticky-start { bottom: 4.25rem; }
+
+/* ═════════════ Açık tema: "kâğıt" (deneme) ═════════════
+   Krem kâğıt zemin, 2px mürekkep kenarlar, gölgesiz-bulanıksız düz yüzeyler, normal kalınlıkta büyük serif başlıklar.
+   Esin: editoryal "krem gazete sayfası" stilleri; renk ve yazı tipi Prova'nın: kayısı vurgu, Newsreader (Türkçe harfler).
+   Koyu tema değişmez. */
+[data-theme="light"] {
+  --bg: #fbf7ec;
+  --fg: #1b1a17;
+  --surface: #f3eddc;
+  --surface-2: #e9e2cc;
+  --muted: #6f6a5e;
+  --line: #e2dac4;
+  --soft: #8d8778;
+  --glass: #fffcf3;
+  --glass-strong: #f4eedd;
+  --glass-border: #1b1a17;
+  --glass-edge: transparent;
+  --glass-shadow: none;
+  --spot: transparent;
+  --spot-edge: transparent;
+  --accent: #ffc9a6; /* kayısı: birincil eylem */
+  --accent-live: #ff7a4d; /* canlı durum: mikrofon dinliyor */
+}
+[data-theme="light"] .ambient { display: none; }
+[data-theme="light"] .glass,
+[data-theme="light"] .card,
+[data-theme="light"] .chip,
+[data-theme="light"] .btn-outline {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+[data-theme="light"] .card {
+  border-width: 2px;
+  border-radius: 2rem;
+}
+[data-theme="light"] .card::before,
+[data-theme="light"] .card::after { display: none; }
+[data-theme="light"] .glass { border-width: 1.5px; border-color: color-mix(in srgb, var(--fg) 85%, transparent); }
+[data-theme="light"] .chip { border: 1.5px solid var(--fg); background: var(--glass); }
+[data-theme="light"] .tilt { transform: none; }
+[data-theme="light"] .tilt:hover { transform: translateY(-3px); }
+
+/* Düğmeler: kayısı dolgu + 2px mürekkep kenar; ikincil krem + kenar. Parlama ve gölge yok. */
+[data-theme="light"] .btn-primary,
+[data-theme="light"] .btn-coral {
+  background: var(--accent);
+  color: var(--fg);
+  border: 2px solid var(--fg);
+  box-shadow: none;
+}
+[data-theme="light"] .btn-primary::after,
+[data-theme="light"] .btn-coral::after { display: none; }
+[data-theme="light"] .btn-primary:hover:not(:disabled),
+[data-theme="light"] .btn-coral:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 80%, var(--fg) 8%);
+  box-shadow: none;
+}
+[data-theme="light"] .btn-outline {
+  background: var(--glass);
+  border: 2px solid var(--fg);
+}
+
+/* Başlıklar: serif, normal kalınlık; boyutla güç verir. Degrade yok. */
+/* Başlık yazı tipi iki temada da aynı (serif, normal kalınlık): tema değişince yazı karakteri değişmesin. */
+h1,
+h2,
+.font-serif-display {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+h1 { letter-spacing: -0.035em; line-height: 0.95; }
+[data-theme="light"] .text-shine {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--fg);
+}
+
+/* Koyu oda: açık temada krem sayfanın içinde koyu bölüm (ör. ana sayfadaki "Kendi senaryonu oluştur"). */
+[data-theme="light"] .chamber-dark {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+[data-theme="light"] .chamber-dark .text-muted { color: color-mix(in srgb, var(--bg) 70%, transparent); }
+
+/* Dinleme dairesi dinlerken canlı renk. */
+[data-theme="light"] [data-testid="listen-button"].ring-8 { background: var(--accent-live); }
+[data-theme="light"] .chamber-dark .bg-coral { background: var(--accent); color: var(--fg); }
+/* Kendi senaryonu oluştur ve benzeri mercan (bg-coral) yuvarlaklar açık temada kayısı. */
+[data-theme="light"] .bg-coral.text-white { background: var(--accent); color: var(--fg); }
+
+/* ───────── Senaryo çemberi (components/ScenarioRing.tsx) ───────── */
+.ring-tile {
+  width: clamp(76px, 13%, 104px);
+  aspect-ratio: 1;
+  border-radius: 30%;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--fg) 85%, transparent);
+  background: var(--surface);
+  transform: translate(-50%, -50%) rotate(var(--tilt)) scale(var(--scale));
+  transition: transform 450ms var(--ease-spring), opacity 300ms, filter 300ms;
+  animation: ring-in 600ms var(--ease-spring) backwards;
+  animation-delay: var(--d);
+}
+.ring-tile[data-active="false"] {
+  opacity: 0.38;
+  filter: grayscale(0.7);
+}
+.ring-tile:hover,
+.ring-tile:focus-visible {
+  opacity: 1;
+  filter: none;
+  z-index: 2;
+  transform: translate(-50%, -50%) rotate(0deg) scale(1.12);
+}
+@keyframes ring-in {
+  from { opacity: 0; transform: translate(-50%, -50%) rotate(var(--tilt)) scale(0.4); }
+}
+.ring-center {
+  width: clamp(130px, 24%, 160px);
+  aspect-ratio: 1;
+  border-radius: 28%;
+  border: 2px solid color-mix(in srgb, var(--fg) 85%, transparent);
+  background: var(--glass);
+  transition: transform 350ms var(--ease-spring), background-color 200ms;
+}
+.ring-center:hover { transform: translate(-50%, -50%) scale(1.04); background: var(--glass-strong); }
+@media (prefers-reduced-motion: reduce) {
+  .ring-tile { animation: none; }
+}
+
+/* Senaryo çemberi: bir yüze basınca çember sola kayar, sağda bilgi paneli açılır. */
+.ring-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0fr;
+  align-items: start;
+  transition: grid-template-columns 550ms var(--ease-apple), gap 550ms var(--ease-apple);
+}
+.ring-stage.is-open {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  gap: 1.5rem;
+}
+.ring-panel {
+  min-width: 0;
+  overflow: hidden;
+  align-self: center;
+}
+.ring-panel-inner {
+  max-height: 620px;
+  animation: ring-panel-in 500ms var(--ease-apple) both;
+}
+@keyframes ring-panel-in {
+  from { opacity: 0; transform: translateX(40px); }
+}
+.ring-tile {
+  padding: 0;
+  cursor: pointer;
+}
+.ring-tile[data-selected="true"] {
+  opacity: 1;
+  filter: none;
+  z-index: 3;
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
+  transform: translate(-50%, -50%) rotate(0deg) scale(1.15);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring-stage { transition: none; }
+  .ring-panel-inner { animation: none; }
+}
+
+/* Mercan (koyu temada beyaz) yuvarlaklardaki "+" simgesi zeminle aynı renkte kalmasın. */
+[data-theme="dark"] .bg-coral.text-white { color: var(--bg); }

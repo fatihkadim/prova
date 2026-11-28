@@ -33,7 +33,7 @@ export function buildTrainerPrompt(stats: TrainerStats, scenarios: Scenario[]): 
 uygulanabilir, cesaret verici bir çalışma planı hazırlıyorsun. Türkçe yaz, "siz" diye hitap et, abartma, teşhis koyma.
 Yalnızca aşağıdaki verilere dayan; veri yoksa uydurma.
 
-PROVA SAYISI: ${stats.sessionCount} (Zor Konuşma ${stats.byMode["zor-konusma"]}, Sahne ${stats.byMode.sahne}, Satış ${stats.byMode.satis})
+PROVA SAYISI: ${stats.sessionCount} (Zor Konuşma ${stats.byMode["zor-konusma"]}, Mülakat ve Sunum ${stats.byMode.sahne}, Satış ${stats.byMode.satis})
 ORTALAMA PUAN (1–5): ${stats.avgScore ?? "yok"}${stats.trend ? ` · eğilim: ${TREND[stats.trend]}` : ""}
 SON PUANLAR (eskiden yeniye): ${stats.scores.slice(-8).map((s) => s.score).join(", ") || "yok"}
 

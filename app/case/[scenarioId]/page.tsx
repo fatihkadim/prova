@@ -54,6 +54,46 @@ function CaseBody({ s, base, defaultInputMode }: { s: Scenario; base: Scenario; 
           <p className="mt-3 text-[17px] leading-relaxed">{s.brief}</p>
           <h2 className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-muted">Rolünüz</h2>
           <p className="mt-3 text-[17px] leading-relaxed">{s.learnerRole}</p>
+          {/* Karşınızdaki kişi: vaka bilgisinin parçası (sağ sütun yalnızca seçim, ayarlar ve Başla). */}
+          {c && (
+            <div className="glass mt-6 rounded-2xl p-5" data-testid="case-character">
+              <div className="flex items-center gap-4">
+                <CharacterAvatar name={c.name} avatar={c.avatar} emotion={c.startEmotion} alt={c.name} className="h-16 w-16 shrink-0 ring-1 ring-glass-border" />
+                <div className="min-w-0">
+                  <p className="text-lg font-semibold">{c.name}, {c.age}</p>
+                  <p className="text-sm text-muted first-letter:uppercase">{characterRole(s)}</p>
+                </div>
+              </div>
+              {c.quote && (
+                <blockquote className="mt-4 border-l-2 border-fg/30 pl-4 italic leading-relaxed" data-testid="case-quote">
+                  “{c.quote}”
+                </blockquote>
+              )}
+              {c.backstory && (
+                <details className="group mt-3">
+                  <summary className="cursor-pointer list-none text-sm font-semibold text-muted hover:text-fg">
+                    <span className="inline-block transition-transform group-open:rotate-90">›</span> {c.name} hakkında
+                  </summary>
+                  <p className="mt-2 text-sm leading-relaxed text-muted" data-testid="case-backstory">{c.backstory}</p>
+                </details>
+              )}
+            </div>
+          )}
+          {s.question && (
+            <div className="glass mt-6 rounded-2xl p-5" data-testid="case-interviewer">
+              {!c && (
+                <div className="mb-4 flex items-center gap-4">
+                  <CharacterAvatar name={s.interviewer?.name ?? "Mülakatçı"} avatar={s.interviewer?.avatar} emotion="sakin" alt={s.interviewer?.name ?? "Mülakatçı"} className="h-16 w-16 shrink-0 ring-1 ring-glass-border" />
+                  <div className="min-w-0">
+                    <p className="text-lg font-semibold">{s.interviewer?.name ?? "Mülakatçı"}</p>
+                    <p className="text-sm text-muted">{s.interviewer?.title ?? "İnsan kaynakları"}</p>
+                  </div>
+                </div>
+              )}
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{s.needsCv ? "Mülakat soruları" : "Mülakat sorusu"}</p>
+              <p className="mt-2">{s.needsCv ? "CV'nize göre hazırlanır: deneyimleriniz, projeleriniz ve kullandığınız araçlar üzerine." : `“${s.question}”`}</p>
+            </div>
+          )}
           <FirstSpeaker scenario={s} className="mt-6" />
           <p className="glass mt-8 rounded-2xl p-4 text-sm leading-relaxed text-muted">
             Sesiniz yalnızca bu oturumda yazıya çevrilmek ve analiz için kullanılır, ham kayıt saklanmaz; kamera görüntüsü cihazınızdan çıkmaz.
@@ -61,45 +101,12 @@ function CaseBody({ s, base, defaultInputMode }: { s: Scenario; base: Scenario; 
           </p>
         </section>
 
+        {/* Sağ sütun: kişi seçimi, prova ayarları ve "Başla" (kaydırmadan görünsün). */}
         <aside className="flex flex-col gap-4">
           <div className="reveal" style={{ "--i": 1 } as React.CSSProperties}>
             <CounterpartPicker base={base} selectedId={s.counterpartId ?? ""} />
           </div>
-          {c && (
-            <div className="card reveal p-6 text-center" style={{ "--i": 1 } as React.CSSProperties}>
-              <CharacterAvatar name={c.name} avatar={c.avatar} emotion={c.startEmotion} alt={c.name} className="mx-auto h-28 w-28 ring-1 ring-glass-border" />
-              <p className="mt-4 text-lg font-semibold">{c.name}, {c.age}</p>
-              <p className="text-sm text-muted first-letter:uppercase">{characterRole(s)}</p>
-              {(c.quote || c.backstory) && (
-                <div className="mt-4 border-t border-glass-border pt-4 text-left">
-                  {c.quote && (
-                    <blockquote className="border-l-2 border-fg/30 pl-4 text-[17px] italic leading-relaxed" data-testid="case-quote">
-                      “{c.quote}”
-                    </blockquote>
-                  )}
-                  {c.backstory && (
-                    <p className={`${c.quote ? "mt-4" : ""} text-sm leading-relaxed text-muted`} data-testid="case-backstory">
-                      {c.backstory}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-          {s.question && (
-            <div className="card reveal p-6" style={{ "--i": 1 } as React.CSSProperties}>
-              {!c && (
-                <div className="mb-4 text-center">
-                  <CharacterAvatar name={s.interviewer?.name ?? "Mülakatçı"} avatar={s.interviewer?.avatar} emotion="sakin" alt={s.interviewer?.name ?? "Mülakatçı"} className="mx-auto h-28 w-28 ring-1 ring-glass-border" />
-                  <p className="mt-3 text-lg font-semibold">{s.interviewer?.name ?? "Mülakatçı"}</p>
-                  <p className="text-sm text-muted">{s.interviewer?.title ?? "İnsan kaynakları"}</p>
-                </div>
-              )}
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{s.needsCv ? "Mülakat soruları" : "Mülakat sorusu"}</p>
-              <p className="mt-2">{s.needsCv ? "CV'nize göre hazırlanır: deneyimleriniz, projeleriniz ve kullandığınız araçlar üzerine." : `“${s.question}”`}</p>
-            </div>
-          )}
-          <div className="reveal" style={{ "--i": 2 } as React.CSSProperties}>
+          <div className="reveal" style={{ "--i": 1 } as React.CSSProperties}>
             {s.needsCv ? (
               <CvGate baseId={base.id} scenarioId={s.id} interviewerName={s.interviewer?.name ?? "Mülakatçı"}>
                 <PermissionGate scenarioId={s.id} defaultInputMode={defaultInputMode} />

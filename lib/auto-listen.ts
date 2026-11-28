@@ -1,39 +1,52 @@
 "use client";
-// "Otomatik dinleme" tercihi: açıkken karakter susunca mikrofon kendiliğinden dinler;
-// kapalıyken yalnızca kullanıcı dinleme dairesine basınca dinler. Tarayıcıda hatırlanır.
+// Prova tercihleri (vaka sayfasındaki "Prova ayarları"): tarayıcıda hatırlanır, prova ekranı başlarken okur.
+// - Otomatik dinleme: açıkken karakter susunca mikrofon kendiliğinden dinler; kapalıyken yalnızca dinleme dairesine basınca.
+// - Canlı koç: açıkken prova sırasında adımlar, sıradaki hamle ve anlık uyarılar görünür.
 import { useSyncExternalStore } from "react";
 
-const KEY = "prova-otomatik-dinleme";
-const listeners = new Set<() => void>();
+type PrefKey = "prova-otomatik-dinleme" | "prova-canli-koc";
+const DEFAULTS: Record<PrefKey, boolean> = { "prova-otomatik-dinleme": true, "prova-canli-koc": false };
 
-export function readAutoListen(): boolean {
+const listeners = new Set<() => void>();
+const memo = new Map<PrefKey, boolean>();
+
+function readPref(key: PrefKey): boolean {
   try {
-    return window.localStorage.getItem(KEY) !== "0";
+    const v = window.localStorage.getItem(key);
+    return v === null ? DEFAULTS[key] : v === "1";
   } catch {
-    return true;
+    return DEFAULTS[key];
   }
 }
 
-export function writeAutoListen(on: boolean) {
+function writePref(key: PrefKey, on: boolean) {
   try {
-    window.localStorage.setItem(KEY, on ? "1" : "0");
+    window.localStorage.setItem(key, on ? "1" : "0");
   } catch {
     /* gizli pencere vb.: yalnızca bu sayfada geçerli */
   }
-  memo = on;
+  memo.set(key, on);
   listeners.forEach((l) => l());
 }
 
-let memo: boolean | null = null;
-const snapshot = () => (memo ??= readAutoListen());
-
-export function useAutoListen(): boolean {
+function usePref(key: PrefKey): boolean {
   return useSyncExternalStore(
     (l) => {
       listeners.add(l);
       return () => listeners.delete(l);
     },
-    snapshot,
-    () => true,
+    () => {
+      if (!memo.has(key)) memo.set(key, readPref(key));
+      return memo.get(key)!;
+    },
+    () => DEFAULTS[key],
   );
 }
+
+export const readAutoListen = () => readPref("prova-otomatik-dinleme");
+export const writeAutoListen = (on: boolean) => writePref("prova-otomatik-dinleme", on);
+export const useAutoListen = () => usePref("prova-otomatik-dinleme");
+
+export const readCoachPref = () => readPref("prova-canli-koc");
+export const writeCoachPref = (on: boolean) => writePref("prova-canli-koc", on);
+export const useCoachPref = () => usePref("prova-canli-koc");

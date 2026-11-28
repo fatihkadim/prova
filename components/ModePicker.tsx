@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Mode, Scenario } from "@/lib/types";
 import Link from "next/link";
 import { ScenarioCard } from "@/components/ScenarioCard";
+import { ScenarioRing } from "@/components/ScenarioRing";
 import { USER_TYPES } from "@/lib/scenarios/contexts";
 
 const MODES: { id: Mode; title: string; desc: string; icon: React.ReactNode }[] = [
@@ -15,7 +16,7 @@ const MODES: { id: Mode; title: string; desc: string; icon: React.ReactNode }[] 
   },
   {
     id: "sahne",
-    title: "Sahne",
+    title: "Mülakat ve Sunum",
     desc: "Mülakat ve sunum provası. Dolgu kelimeleri, hız, duraklama, ton.",
     icon: (
       <>
@@ -88,6 +89,10 @@ export function ModePicker({ initialMode, scenarios }: { initialMode: Mode; scen
       <div className="reveal mt-16 flex items-end justify-between" style={{ "--i": 5 } as React.CSSProperties}>
         <h2 className="text-2xl font-semibold">Senaryolar</h2>
         <span className="text-sm text-muted">{list.length} senaryo</span>
+      </div>
+      {/* Çember: bütün senaryoların kişileri; seçili modunkiler öne çıkar. Altında ayrıntılı liste. */}
+      <div className="reveal mt-6" style={{ "--i": 6 } as React.CSSProperties}>
+        <ScenarioRing scenarios={[...scenarios["zor-konusma"], ...scenarios.sahne, ...scenarios.satis]} mode={mode} createHref={`/senaryo-olustur?tur=${USER_TYPES.find((t) => t.mode === mode)!.id}`} />
       </div>
       {/* key={mode}: mod değişince kartlar kısa ve hızlı bir girişle yeniden gelir */}
       <div key={mode} className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-tour="senaryolar">

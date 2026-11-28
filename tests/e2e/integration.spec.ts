@@ -9,7 +9,7 @@ test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur �
   const c = watchConsole(page);
   await page.goto("/");
   await page.getByTestId("scenario-zk-kritik-baba").click();
-  await expect(page.getByTestId("start-voice")).toBeEnabled(); // izinler config'de önceden verili
+  await expect(page.getByTestId("start-voice")).toBeEnabled({ timeout: 30_000 }); // izinler config'de önceden verili; geliştirmede ilk derleme
   await page.getByTestId("perm-cam").click(); // kamera isteğe bağlı: kullanıcı açar
   // İzin eşzamansız gelir; "verildi" olmadan Başla'ya basılırsa adrese kamera=1 eklenmez.
   await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "verildi");
@@ -90,6 +90,9 @@ test("E2E-12 Karne gezinmesi: kullanıcı 'onay bekliyor' görür; eğitmen 'İn
   await page.getByTestId("approve").click();
   await expect(page).toHaveURL(new RegExp(`/report/${id}`));
   await expect(page.getByTestId("approved-badge")).toHaveText("Test Hoca onayladı");
+  // Karnenin başındaki özet: iyi yapılan, en önemli eksik, denenecek cümle ve yeniden prova düğmesi.
+  await expect(page.getByTestId("report-highlights")).toBeVisible();
+  await expect(page.getByTestId("hl-retry")).toHaveAttribute("href", /\/case\/zk-kritik-baba/);
   // Karnenin altındaki "Sırada ne var?" kartı: Tekrar dene ve Ana sayfaya dön (üst çubukta artık yok).
   await expect(page.getByTestId("report-next")).toBeVisible();
   await page.getByTestId("report-home").click();
