@@ -6,7 +6,7 @@ import { EmotionSchema } from "@/lib/schemas";
 
 const BodySchema = z.object({
   scenarioId: z.string(),
-  history: z.array(z.object({ speaker: z.enum(["user", "character"]), text: z.string(), t: z.number(), emotion: EmotionSchema.optional() })),
+  history: z.array(z.object({ speaker: z.enum(["user", "character"]), text: z.string(), t: z.number(), emotion: EmotionSchema.optional(), mood: z.number().optional() })),
   userText: z.string().min(1),
   prevMood: z.number().nullable().optional(),
 });

@@ -65,7 +65,7 @@ export type TimelineEvent =
   | { t: number; type: "gaze"; atCamera: boolean };
 
 export interface WhisperWord { word: string; start: number; end: number }
-export interface DialogueLine { speaker: "user" | "character"; text: string; t: number; emotion?: Emotion }
+export interface DialogueLine { speaker: "user" | "character"; text: string; t: number; emotion?: Emotion; /** Karakter satırında o turun mood değeri. */ mood?: number }
 
 /** Karakter turunun duygu çizgisi için özeti (moodCurve hesabında kullanılır). */
 export interface CharacterTurnLog { turn: number; mood: number; emotion: Emotion; t: number }
@@ -129,6 +129,8 @@ export interface Session {
   instructor?: { approved: boolean; edits: Partial<Evaluation>; note: string; at: string };
   /** Tanı amaçlı: canlı STT'nin döndürdüğü her nihai metin ve atıldıysa nedeni (yankı, prompt…). */
   sttLog?: SttLogEntry[];
+  /** Her tur: kullanıcı sustu → karakter sesi duyuldu (ms). */
+  turnLatencyMs?: number[];
 }
 
 export interface SttLogEntry { t: number; text: string; dropped: "bos" | "prompt" | "yanki" | null; duringPlayback: boolean }

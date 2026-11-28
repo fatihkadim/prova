@@ -4,6 +4,8 @@ import type { ClipId, Emotion } from "@/lib/types";
 export interface PlayerHooks {
   onStart(turn: number, emotion: Emotion): void;
   onEnd(turn: number, emotion: Emotion): void;
+  /** Karakterin konuşma sesi (TTS) gerçekten duyulmaya başladı — gecikme ölçümü için. */
+  onVoiceStart?(turn: number): void;
 }
 
 export class CharacterPlayer {
@@ -11,7 +13,8 @@ export class CharacterPlayer {
   private currentTurn: number | null = null;
   private cancelled = false;
 
-  constructor(private readonly hooks: PlayerHooks) {}
+  /** clipBase: karakterin sesine ait klip klasörü, ör. "/clips/zeynep". */
+  constructor(private readonly hooks: PlayerHooks, private readonly clipBase = "/clips") {}
 
   get isPlaying() {
     return this.current !== null;
@@ -20,26 +23,40 @@ export class CharacterPlayer {
     return this.currentTurn;
   }
 
-  /** Bekleme klibi (ör. "hmm"): timeline'a yazılmaz, gecikmeyi gizler. */
+  private clipUrl(clip: ClipId) {
+    return `${this.clipBase}/${clip}.mp3`;
+  }
+
+  /** Bekleme klibi (ör. "hmm"): timeline'a yazılmaz, cevap hazırlanırken sessizliği doldurur. */
   async playFiller(clip: ClipId) {
-    await this.playUrl(`/clips/${clip}.mp3`, 0.6).catch(() => undefined);
+    await this.playUrl(this.clipUrl(clip), 0.6).catch(() => undefined);
   }
 
   /**
-   * Önce klip (varsa), sonra TTS sesi. Klip+ses tek bir karakter turu sayılır.
-   * TTS yoksa (hepsi düştü) yalnızca klip çalar; metin ekranda gösterilir.
+   * Klip (varsa) TTS sesi hazırlanırken çalar; ses hazır olunca hemen arkasından konuşma gelir.
+   * tts bir Promise olabilir: istek klip çalarken sürer, böylece klip gecikmeyi gizler.
+   * TTS yoksa (hepsi düştü / çalınamadı) yalnızca klip çalar; metin ekranda gösterilir.
+   * Dönüş: konuşma sesi çalındı mı.
    */
-  async playTurn(turn: number, emotion: Emotion, clip: ClipId | null, ttsUrl: string | null) {
+  async playTurn(turn: number, emotion: Emotion, clip: ClipId | null, tts: string | null | Promise<string | null>): Promise<boolean> {
     this.cancelled = false;
     this.currentTurn = turn;
     this.hooks.onStart(turn, emotion);
+    let played = false;
     try {
-      if (clip) await this.playUrl(`/clips/${clip}.mp3`, 0.9).catch(() => undefined);
-      if (ttsUrl && !this.cancelled) await this.playUrl(ttsUrl, 1);
+      if (clip) await this.playUrl(this.clipUrl(clip), 0.9).catch(() => undefined);
+      const url = await tts;
+      if (url && !this.cancelled) {
+        await this.playUrl(url, 1, () => this.hooks.onVoiceStart?.(turn));
+        played = true;
+      }
+    } catch {
+      played = false; // akış koptu ya da tarayıcı çalamadı → metin ekranda
     } finally {
       this.hooks.onEnd(turn, emotion);
       this.currentTurn = null;
     }
+    return played;
   }
 
   /** Barge-in: kullanıcı karakterin sözünü kesti → sesi hızla kıs ve durdur. */
@@ -57,11 +74,12 @@ export class CharacterPlayer {
     }, 40);
   }
 
-  private playUrl(url: string, volume: number): Promise<void> {
+  private playUrl(url: string, volume: number, onPlaying?: () => void): Promise<void> {
     return new Promise((resolve, reject) => {
       const a = new Audio(url);
       a.volume = volume;
       this.current = a;
+      if (onPlaying) a.addEventListener("playing", onPlaying, { once: true });
       const done = () => {
         if (this.current === a) this.current = null;
         resolve();

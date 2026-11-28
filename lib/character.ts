@@ -23,6 +23,21 @@ export function fallbackTurn(prev: { emotion: Emotion; mood: number }): Characte
   return { emotion: prev.emotion, intensity: 0.4, mood: prev.mood, clip: null, text: "Anlamadım, tekrar eder misiniz?", end: false };
 }
 
+/** LLM çıktısındaki eksik alanları önceki durumla doldurur. Nesne değilse dokunmaz (şema reddeder). */
+export function withTurnDefaults(json: unknown, prev: { emotion: Emotion; mood: number }): unknown {
+  if (!json || typeof json !== "object" || Array.isArray(json)) return json;
+  const o = json as Record<string, unknown>;
+  const pick = (k: string) => (o[k] === undefined || o[k] === null || o[k] === "" ? undefined : o[k]);
+  return {
+    ...o,
+    emotion: pick("emotion") ?? prev.emotion,
+    intensity: pick("intensity") ?? 0.4,
+    mood: pick("mood") ?? prev.mood,
+    clip: o.clip ?? null,
+    end: o.end ?? false,
+  };
+}
+
 export interface CharacterTurnRequest {
   scenario: Scenario;
   history: DialogueLine[];
@@ -68,9 +83,12 @@ export async function runCharacterTurn(
         lastReason = "invalid_json";
         continue;
       }
-      const parsed = CharacterTurnSchema.safeParse(json);
+      // Model alanları eksik bırakabiliyor (28 Kasım: geçmişte kısa JSON görünce yalnızca emotion+text döndü
+      // ve her tur "Anlamadım" geri dönüşüne düştü). Eksik alanlar önceki turdan tamamlanır; text zorunlu kalır.
+      const parsed = CharacterTurnSchema.safeParse(withTurnDefaults(json, prev));
       if (!parsed.success) {
         lastReason = "invalid_json";
+        console.warn(`[character] geçersiz tur (deneme ${attempt}):`, raw.slice(0, 300));
         continue;
       }
       if (breaksRole(parsed.data.text)) {

@@ -23,6 +23,7 @@ const PostSchema = z.object({
   metrics: z.record(z.string(), z.unknown()),
   evaluation: z.record(z.string(), z.unknown()),
   sttLog: z.array(z.object({ t: z.number(), text: z.string().max(2000), dropped: z.enum(["bos", "prompt", "yanki"]).nullable(), duringPlayback: z.boolean() })).max(500).optional(),
+  turnLatencyMs: z.array(z.number()).max(500).optional(),
 });
 
 export async function POST(req: Request) {

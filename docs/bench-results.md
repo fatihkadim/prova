@@ -34,3 +34,19 @@
 
 - Freya: tur kapanışı = max(son final gecikmesi, FREYA_TURN_SETTLE_MS=700). Realtime: server VAD 600 ms dahil.
 - Karar → LIVE_STT_PROVIDER.
+
+## Tur gecikmesi — akışlı TTS + duygu klipleri — 2026-11-28
+
+Tarayıcıda (Chrome), `zk-ofkeli-ogul`, gerçek `/api/character` (gpt-4.1) + `/api/tts` (Freya `tts-1-hd`, `zeynep`), 12'şer tur, sıra rastgele.
+Ölçülen: istek → karakter sesinin gerçekten çalmaya başlaması (`playing` olayı). VAD bekleme süresi (1000 ms) ve canlı STT hariç.
+
+| Yöntem | p50 | p90 |
+| --- | --- | --- |
+| Önce: TTS dosyasının tamamını bekle, sonra çal | 2659 ms | 2886 ms |
+| Şimdi: MediaSource ile inerken çal | 1745 ms | 2021 ms |
+| Bekleme klibi ("hmm") çalmaya başlama | 26 ms | 33 ms |
+
+- Yalnızca TTS (16'şar deneme): ilk bayttan sese 465 ms → 99 ms. Freya ilk baytı ~1,6 sn'de veriyor; asıl bekleme orada.
+- Aynı baytlarla akışlı çalma süresi = tam dosya süresi (4,82 sn) → ses kesilmiyor.
+- Gerçek oturumda her tur `[prova-gecikme]` diye konsola ve oturum dosyasına (`turnLatencyMs`) yazılır.
+- Klipler: `public/clips/<voiceId>/`, kaynak ve metinler `public/clips/LICENSES.md`.

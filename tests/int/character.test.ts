@@ -52,6 +52,22 @@ describe("/api/character", () => {
     expect(((await res.json()) as CharacterTurn).text).toBe("Babam nasıl?");
   });
 
+  it("eksik alanlı JSON (yalnızca emotion+text) → geri dönüşe düşmez, eksikler önceki turdan dolar", async () => {
+    setLLMProviderForTests(scripted([JSON.stringify({ emotion: "sakin", text: "Paylaşımınız için teşekkür ederim.", end: true })]));
+    const res = await POST(req({ ...baseBody, scenarioId: "sahne-tanit" }));
+    const turn = (await res.json()) as CharacterTurn;
+    expect(res.headers.get("x-prova-fallback")).toBe("0");
+    expect(turn.text).toBe("Paylaşımınız için teşekkür ederim.");
+    expect(turn.mood).toBe(45);
+    expect(turn.end).toBe(true);
+  });
+
+  it("text yoksa yine geçersiz sayılır", async () => {
+    setLLMProviderForTests(scripted([JSON.stringify({ emotion: "sakin" })]));
+    const res = await POST(req(baseBody));
+    expect(res.headers.get("x-prova-fallback")).toBe("invalid_json");
+  });
+
   it("iki kez bozuk JSON → güvenli cevap, önceki duygu korunur", async () => {
     setLLMProviderForTests(scripted(["{", "{"]));
     const res = await POST(req(baseBody));

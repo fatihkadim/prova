@@ -83,7 +83,9 @@ describe("prompt üreticiler", () => {
   it("yardımcılar", () => {
     expect(mmss(125_400)).toBe("02:05");
     expect(formatDialogue([{ speaker: "character", text: "Selam", t: 0 }], "Elif")).toBe("[00:00] Elif: Selam");
-    expect(historyToMessages([{ speaker: "character", text: "Ne?", t: 0, emotion: "sokta" }])[0]).toEqual({ role: "assistant", content: '{"emotion":"sokta","text":"Ne?"}' });
+    expect(historyToMessages([{ speaker: "character", text: "Ne?", t: 0, emotion: "sokta", mood: 30 }])[0]).toEqual({
+      role: "assistant", content: '{"emotion":"sokta","intensity":0.5,"mood":30,"clip":null,"text":"Ne?","end":false}',
+    });
   });
   it("rolden çıkma ifadeleri yakalanır", () => {
     expect(breaksRole("Ben bir yapay zekâ modeliyim.")).toBe(true);

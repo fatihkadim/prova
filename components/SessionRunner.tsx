@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { CharacterTurn, CharacterTurnLog, DialogueLine, Emotion, Evaluation, Scenario, SttLogEntry, WhisperWord } from "@/lib/types";
 import { SessionTimeline } from "@/lib/timeline";
 import { CharacterPlayer } from "@/lib/audio/player";
+import { streamingAudioUrl } from "@/lib/audio/stream-url";
 import { SessionRecorder, getMicStream } from "@/lib/audio/recorder";
 import { keepSessionAudio } from "@/lib/audio/session-audio";
 import { startPitchSampler } from "@/lib/audio/pitch";
@@ -53,6 +54,10 @@ interface Engine {
   segmentDuringPlayback: boolean;
   /** Karakter konuşurken ses algılandı; gerçek konuşma olduğu (yankı olmadığı) doğrulanınca araya girme sayılır. */
   pendingBarge: { t: number; turn: number } | null;
+  /** Kullanıcının son susma anı (ms) — gecikme ölçümü. */
+  userDoneAt: number | null;
+  /** Her tur: kullanıcı sustu → karakter sesi duyuldu (ms). */
+  turnLatencyMs: number[];
 }
 
 /** Karakter sustuktan sonra bu süre içinde gelen metin hâlâ yankı şüphelisi. */
@@ -102,11 +107,21 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
             timeline.mark({ type: "char_audio_end", turn, emotion: emo });
             if (engine.current) engine.current.lastCharEndAt = timeline.now();
           },
-        }),
+          onVoiceStart: (turn) => {
+            const e = engine.current;
+            if (!e || e.userDoneAt === null) return;
+            // Kullanıcının susması → karakterin sesinin duyulması (VAD bekleme süresi hariç).
+            const ms = Math.round(timeline.now() - e.userDoneAt);
+            e.userDoneAt = null;
+            e.turnLatencyMs.push(ms);
+            console.info(`[prova-gecikme] tur ${turn}: kullanıcı sustu → karakter sesi ${ms} ms`);
+          },
+        }, `/clips/${scenario.character?.voice.voiceId ?? "leyla"}`),
         stt: null, recorder: null, stream: null, stopPitch: null, camStream: null, gaze: null, audioCtx: null,
         dialogue: [], turns: [], mood: startMood, emotion: scenario.character?.startEmotion ?? "sakin",
         queue: Promise.resolve(), finished: false,
         sttLog: [], lastCharEndAt: -Infinity, segmentDuringPlayback: false, pendingBarge: null,
+        userDoneAt: null, turnLatencyMs: [],
       };
     }
     return engine.current;
@@ -141,27 +156,30 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     setEmotion(turn.emotion);
     setIntensity(turn.intensity);
     setCurve((c) => [...c, { t: t / 1000, mood: turn.mood }]);
-    pushLine({ speaker: "character", text: turn.text, t, emotion: turn.emotion });
+    pushLine({ speaker: "character", text: turn.text, t, emotion: turn.emotion, mood: turn.mood });
 
+    // TTS isteği hemen başlar; duygu klibi bu sırada çalar (gecikmeyi gizler). Ses inerken çalmaya başlanır.
     let url: string | null = null;
-    let clip = turn.clip;
-    try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: turn.text, emotion: turn.emotion, intensity: turn.intensity, scenarioId: scenario.id }),
-      });
-      if (res.ok) {
-        url = URL.createObjectURL(await res.blob());
-        if (res.headers.get("x-prova-tts-provider") === "elevenlabs") clip = null; // etiket zaten duyguyu veriyor
-      } else {
+    const ttsUrl = (async (): Promise<string | null> => {
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text: turn.text, emotion: turn.emotion, intensity: turn.intensity, scenarioId: scenario.id }),
+        });
+        if (!res.ok) {
+          setNotice("Karakterin sesi üretilemedi; metin ekranda gösteriliyor.");
+          return null;
+        }
+        url = streamingAudioUrl(res) ?? URL.createObjectURL(await res.blob());
+        return url;
+      } catch {
         setNotice("Karakterin sesi üretilemedi; metin ekranda gösteriliyor.");
+        return null;
       }
-    } catch {
-      setNotice("Karakterin sesi üretilemedi; metin ekranda gösteriliyor.");
-    }
+    })();
     setStatus("konusuyor");
-    await e.player.playTurn(turnNo, turn.emotion, clip, url);
+    await e.player.playTurn(turnNo, turn.emotion, turn.clip, ttsUrl);
     if (url) URL.revokeObjectURL(url);
     if (!e.finished) setStatus("dinliyor");
   }, [getEngine, pushLine, scenario.id]);
@@ -217,7 +235,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       const saveRes = await fetch("/api/sessions", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ scenarioId: scenario.id, inputMode: mode, dialogue: e.dialogue, words, timeline: e.timeline.events, metrics, evaluation, sttLog: e.sttLog.slice(-500) }),
+        body: JSON.stringify({ scenarioId: scenario.id, inputMode: mode, dialogue: e.dialogue, words, timeline: e.timeline.events, metrics, evaluation, sttLog: e.sttLog.slice(-500), turnLatencyMs: e.turnLatencyMs }),
       });
       const saved = (await saveRes.json()) as { id: string };
       if (recording) keepSessionAudio(saved.id, recording);
@@ -234,6 +252,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     const e = getEngine();
     if (e.finished || !text.trim()) return;
     const userLine: DialogueLine = { speaker: "user", text: text.trim(), t: e.timeline.now() };
+    if (!e.stt) e.userDoneAt = userLine.t; // yazılı mod: gönderme anı (sesli modda speech_end anı kullanılır)
     const history = e.dialogue;
     pushLine(userLine);
     setPartial("");
@@ -340,6 +359,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
             return;
           }
           e.timeline.push({ t, type: "user_speech_end" });
+          e.userDoneAt = t;
           setStatus("dusunuyor");
           const clip = WAIT_CLIP[e.emotion];
           if (clip && !e.player.isPlaying) void e.player.playFiller(clip);

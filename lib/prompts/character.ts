@@ -47,12 +47,18 @@ AKIŞ: Soruyu sor → adayın cevabını dinle → gerekirse tek takip sorusu �
 - text: en fazla 2 kısa cümle, Türkçe.`;
 }
 
-/** Diyalog geçmişini LLM mesajlarına çevirir. Karakter kendi çıktısını JSON olarak görür. */
+/**
+ * Diyalog geçmişini LLM mesajlarına çevirir. Karakter kendi çıktısını, istenen JSON'un TAM biçiminde görür;
+ * kısaltılmış biçim ({emotion, text}) gösterilince model onu taklit edip zorunlu alanları atlıyordu.
+ */
 export function historyToMessages(history: DialogueLine[]): { role: "user" | "assistant"; content: string }[] {
   return history.map((l) =>
     l.speaker === "user"
       ? { role: "user" as const, content: l.text }
-      : { role: "assistant" as const, content: JSON.stringify({ emotion: l.emotion ?? "sakin", text: l.text }) },
+      : {
+          role: "assistant" as const,
+          content: JSON.stringify({ emotion: l.emotion ?? "sakin", intensity: 0.5, mood: l.mood ?? 50, clip: null, text: l.text, end: false }),
+        },
   );
 }
 
