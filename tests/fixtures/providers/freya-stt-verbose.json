@@ -1,0 +1,15 @@
+{
+  "_note": "SENTETİK — docs.freyavoice.ai verbose_json şekline göre. Anahtar alınınca gerçek cevapla değiştirin.",
+  "text": "ııı size üzücü bir haber vermem gerekiyor",
+  "language": "tr",
+  "inference_time_ms": 412,
+  "words": [
+    { "word": "ııı", "confidence": 0.81 },
+    { "word": "size", "confidence": 0.97 },
+    { "word": "üzücü", "confidence": 0.95 },
+    { "word": "bir", "confidence": 0.99 },
+    { "word": "haber", "confidence": 0.98 },
+    { "word": "vermem", "confidence": 0.93 },
+    { "word": "gerekiyor", "confidence": 0.96 }
+  ]
+}

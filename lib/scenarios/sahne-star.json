@@ -1,0 +1,12 @@
+{
+  "id": "sahne-star",
+  "mode": "sahne",
+  "title": "Zorlandığınız bir proje",
+  "difficulty": "endiseli",
+  "durationMin": 4,
+  "brief": "Davranışsal mülakat sorusu. Zorlandığınız bir projeyi durum, görev, eylem ve sonuç (STAR) yapısıyla anlatın.",
+  "learnerRole": "Bir iş ya da staj mülakatındaki adaysınız.",
+  "framework": "STAR",
+  "question": "Bize zorlandığınız bir projeyi anlatır mısınız? O durumda ne yaptınız?",
+  "followUp": "Peki sonuç ne oldu?"
+}

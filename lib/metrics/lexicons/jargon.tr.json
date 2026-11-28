@@ -1,0 +1,14 @@
+{
+  "stems": [
+    "entübe", "entübasyon", "ekstübasyon", "ekstübe", "prognoz", "metastaz", "malign", "benign",
+    "kardiyak arrest", "arrest", "sepsis", "septik", "ventilatör", "resüsitasyon", "palyatif",
+    "onkolojik", "biyopsi", "lezyon", "insizyon", "hemodinami", "inotrop",
+    "sedasyon", "sedatize", "nekroz", "iskemi", "enfarktüs", "anestezi", "post-op", "pre-op",
+    "trakeostomi", "hipoksi", "hipotansiyon", "taşikardi", "bradikardi",
+    "aritmi", "infüzyon", "santral kateter", "antibiyogram", "pnömoni",
+    "pulmoner", "efüzyon", "konsültasyon", "vital bulgu", "satürasyon", "kreatinin",
+    "laktat", "koagülopati", "transfüzyon", "intrakraniyal", "serebral", "komorbid",
+    "mortalite", "morbidite", "terminal dönem", "kolesistektomi", "laparoskopi", "elektif"
+  ],
+  "acronyms": ["CPR", "KPR", "MI", "KOAH", "ARDS", "GKS", "DNR", "YBÜ", "EKG"]
+}

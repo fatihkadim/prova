@@ -1,0 +1,18 @@
+node_modules/
+.next/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.local
+data/sessions/*
+!data/sessions/.gitkeep
+data/sessions-e2e/
+data/sessions-test/
+*.tsbuildinfo
+next-env.d.ts
+bench-out/
+
+# Ses seti: ekip üyelerinin gerçek sesi — herkese açık depoya girmez (paylaşım: Drive/WhatsApp)
+tests/fixtures/audio/*
+!tests/fixtures/audio/.gitkeep

@@ -1,0 +1,472 @@
+{
+  "id": "demo",
+  "scenarioId": "zk-kritik-baba",
+  "mode": "zor-konusma",
+  "inputMode": "voice",
+  "createdAt": "2026-11-25T22:35:24.551Z",
+  "dialogue": [
+    {
+      "speaker": "user",
+      "text": "Merhaba, ben Ayşe, babanızın hemşiresiyim. Şöyle oturalım mı?",
+      "t": 4000
+    },
+    {
+      "speaker": "character",
+      "text": "Tamam… Babam nasıl? Dün akşam konuştuk, iyiydi.",
+      "t": 4800,
+      "emotion": "endiseli"
+    },
+    {
+      "speaker": "user",
+      "text": "Babanızın durumu hakkında size ne anlatıldı?",
+      "t": 10500
+    },
+    {
+      "speaker": "character",
+      "text": "Biraz nefes darlığı dediler. Neden soruyorsunuz?",
+      "t": 11000,
+      "emotion": "endiseli"
+    },
+    {
+      "speaker": "user",
+      "text": "Iıı, size üzücü bir haber vermem gerekiyor. Babanız bu gece kendi başına yeterince nefes alamadı, şey, şu an bir makine nefes almasına yardım ediyor.",
+      "t": 25600
+    },
+    {
+      "speaker": "character",
+      "text": "Hayır… Olamaz…",
+      "t": 26000,
+      "emotion": "agliyor"
+    },
+    {
+      "speaker": "user",
+      "text": "Bunu duymak çok zor.",
+      "t": 33300
+    }
+  ],
+  "words": [
+    {
+      "word": "Merhaba,",
+      "start": 0.5,
+      "end": 0.9
+    },
+    {
+      "word": "ben",
+      "start": 1,
+      "end": 1.1
+    },
+    {
+      "word": "Ayşe,",
+      "start": 1.15,
+      "end": 1.5
+    },
+    {
+      "word": "babanızın",
+      "start": 1.6,
+      "end": 2.1
+    },
+    {
+      "word": "hemşiresiyim.",
+      "start": 2.15,
+      "end": 2.9
+    },
+    {
+      "word": "Şöyle",
+      "start": 3,
+      "end": 3.3
+    },
+    {
+      "word": "oturalım",
+      "start": 3.35,
+      "end": 3.8
+    },
+    {
+      "word": "mı?",
+      "start": 3.85,
+      "end": 4
+    },
+    {
+      "word": "Babanızın",
+      "start": 8,
+      "end": 8.5
+    },
+    {
+      "word": "durumu",
+      "start": 8.55,
+      "end": 8.9
+    },
+    {
+      "word": "hakkında",
+      "start": 8.95,
+      "end": 9.4
+    },
+    {
+      "word": "size",
+      "start": 9.45,
+      "end": 9.6
+    },
+    {
+      "word": "ne",
+      "start": 9.65,
+      "end": 9.75
+    },
+    {
+      "word": "anlatıldı?",
+      "start": 9.8,
+      "end": 10.5
+    },
+    {
+      "word": "Iıı,",
+      "start": 14.6,
+      "end": 15
+    },
+    {
+      "word": "size",
+      "start": 15.1,
+      "end": 15.3
+    },
+    {
+      "word": "üzücü",
+      "start": 15.35,
+      "end": 15.7
+    },
+    {
+      "word": "bir",
+      "start": 15.75,
+      "end": 15.85
+    },
+    {
+      "word": "haber",
+      "start": 15.9,
+      "end": 16.2
+    },
+    {
+      "word": "vermem",
+      "start": 16.25,
+      "end": 16.6
+    },
+    {
+      "word": "gerekiyor.",
+      "start": 16.65,
+      "end": 17.2
+    },
+    {
+      "word": "Babanız",
+      "start": 19.7,
+      "end": 20.1
+    },
+    {
+      "word": "bu",
+      "start": 20.15,
+      "end": 20.25
+    },
+    {
+      "word": "gece",
+      "start": 20.3,
+      "end": 20.6
+    },
+    {
+      "word": "kendi",
+      "start": 20.65,
+      "end": 20.9
+    },
+    {
+      "word": "başına",
+      "start": 20.95,
+      "end": 21.3
+    },
+    {
+      "word": "yeterince",
+      "start": 21.35,
+      "end": 21.8
+    },
+    {
+      "word": "nefes",
+      "start": 21.85,
+      "end": 22.1
+    },
+    {
+      "word": "alamadı,",
+      "start": 22.15,
+      "end": 22.7
+    },
+    {
+      "word": "şey,",
+      "start": 22.8,
+      "end": 23
+    },
+    {
+      "word": "şu",
+      "start": 23.1,
+      "end": 23.2
+    },
+    {
+      "word": "an",
+      "start": 23.25,
+      "end": 23.4
+    },
+    {
+      "word": "bir",
+      "start": 23.45,
+      "end": 23.55
+    },
+    {
+      "word": "makine",
+      "start": 23.6,
+      "end": 24
+    },
+    {
+      "word": "nefes",
+      "start": 24.05,
+      "end": 24.3
+    },
+    {
+      "word": "almasına",
+      "start": 24.35,
+      "end": 24.8
+    },
+    {
+      "word": "yardım",
+      "start": 24.85,
+      "end": 25.1
+    },
+    {
+      "word": "ediyor.",
+      "start": 25.15,
+      "end": 25.6
+    },
+    {
+      "word": "Bunu",
+      "start": 32,
+      "end": 32.3
+    },
+    {
+      "word": "duymak",
+      "start": 32.35,
+      "end": 32.7
+    },
+    {
+      "word": "çok",
+      "start": 32.75,
+      "end": 32.9
+    },
+    {
+      "word": "zor.",
+      "start": 32.95,
+      "end": 33.3
+    }
+  ],
+  "timeline": [
+    {
+      "t": 500,
+      "type": "user_speech_start"
+    },
+    {
+      "t": 4000,
+      "type": "user_speech_end"
+    },
+    {
+      "t": 4800,
+      "type": "char_audio_start",
+      "turn": 1,
+      "emotion": "endiseli"
+    },
+    {
+      "t": 7500,
+      "type": "char_audio_end",
+      "turn": 1,
+      "emotion": "endiseli"
+    },
+    {
+      "t": 8000,
+      "type": "user_speech_start"
+    },
+    {
+      "t": 10500,
+      "type": "user_speech_end"
+    },
+    {
+      "t": 11000,
+      "type": "char_audio_start",
+      "turn": 2,
+      "emotion": "endiseli"
+    },
+    {
+      "t": 14000,
+      "type": "char_audio_end",
+      "turn": 2,
+      "emotion": "endiseli"
+    },
+    {
+      "t": 14600,
+      "type": "user_speech_start"
+    },
+    {
+      "t": 25600,
+      "type": "user_speech_end"
+    },
+    {
+      "t": 26000,
+      "type": "char_audio_start",
+      "turn": 3,
+      "emotion": "agliyor"
+    },
+    {
+      "t": 29000,
+      "type": "char_audio_end",
+      "turn": 3,
+      "emotion": "agliyor"
+    },
+    {
+      "t": 32000,
+      "type": "user_speech_start"
+    },
+    {
+      "t": 33300,
+      "type": "user_speech_end"
+    }
+  ],
+  "metrics": {
+    "measured": true,
+    "speakingTimeSec": 18.3,
+    "wpm": 138,
+    "longPauses": {
+      "count": 1,
+      "items": [
+        {
+          "at": 17.2,
+          "durSec": 2.5
+        }
+      ]
+    },
+    "fillers": {
+      "total": 2,
+      "perMin": 6.6,
+      "byWord": {
+        "ııı": 1,
+        "şey": 1
+      },
+      "at": [
+        14.6,
+        22.8
+      ],
+      "weak": {
+        "total": 0,
+        "byWord": {}
+      }
+    },
+    "moodCurve": [
+      {
+        "t": 4.8,
+        "mood": 45
+      },
+      {
+        "t": 11,
+        "mood": 40
+      },
+      {
+        "t": 26,
+        "mood": 18
+      }
+    ],
+    "interruptions": {
+      "count": 0,
+      "items": []
+    },
+    "silenceTolerance": {
+      "afterEmotionalTurns": [
+        {
+          "turn": 3,
+          "waitSec": 3
+        }
+      ],
+      "avgSec": 3
+    },
+    "jargon": []
+  },
+  "evaluation": {
+    "framework": "SPIKES",
+    "spikes": [
+      {
+        "key": "S1",
+        "label": "Ortamı hazırlama",
+        "status": "yapildi",
+        "evidence": [
+          {
+            "quote": "Merhaba, ben Ayşe, babanızın hemşiresiyim.",
+            "evidenceFound": true,
+            "at": 4
+          }
+        ],
+        "comment": "Bu adımı uyguladınız."
+      },
+      {
+        "key": "P",
+        "label": "Algıyı öğrenme",
+        "status": "yapildi",
+        "evidence": [
+          {
+            "quote": "Babanızın durumu hakkında size ne anlatıldı?",
+            "evidenceFound": true,
+            "at": 10.5
+          }
+        ],
+        "comment": "Bu adımı uyguladınız."
+      },
+      {
+        "key": "I",
+        "label": "Davet / izin",
+        "status": "yapilmadi",
+        "evidence": [],
+        "comment": "Bu adım atlandı."
+      },
+      {
+        "key": "K",
+        "label": "Bilgi verme",
+        "status": "yapildi",
+        "evidence": [
+          {
+            "quote": "Iıı, size üzücü bir haber vermem gerekiyor.",
+            "evidenceFound": true,
+            "at": 25.6
+          }
+        ],
+        "comment": "Bu adımı uyguladınız."
+      },
+      {
+        "key": "E",
+        "label": "Duygulara yanıt",
+        "status": "yapildi",
+        "evidence": [
+          {
+            "quote": "Bunu duymak çok zor.",
+            "evidenceFound": true,
+            "at": 33.3
+          }
+        ],
+        "comment": "Bu adımı uyguladınız."
+      },
+      {
+        "key": "S2",
+        "label": "Özet ve plan",
+        "status": "yapilmadi",
+        "evidence": [],
+        "comment": "Bu adım atlandı."
+      }
+    ],
+    "jargonReview": [],
+    "strengths": [
+      "Ortamı hazırlama adımını uyguladınız.",
+      "Algıyı öğrenme adımını uyguladınız.",
+      "Bilgi verme adımını uyguladınız."
+    ],
+    "suggestions": [
+      {
+        "original": "Merhaba, ben Ayşe, babanızın hemşiresiyim.",
+        "better": "Merhaba, ben Ayşe, babanızın hemşiresiyim. Bunu duymak çok zor olmalı.",
+        "why": "Bilgiden sonra duyguya alan açmak güven verir."
+      }
+    ],
+    "summary": "4/6 SPIKES adımı uygulandı. Bu karne mock değerlendirici ile üretildi."
+  }
+}

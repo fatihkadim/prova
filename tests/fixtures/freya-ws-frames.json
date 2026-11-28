@@ -1,0 +1,10 @@
+{
+  "_note": "SENTETİK — dokümandaki şemaya göre elle yazıldı. Freya anahtarı alınınca WS'ye bağlanıp gerçek mesajlarla DEĞİŞTİRİN (Ek A madde 2).",
+  "messages": [
+    { "type": "partial", "text": "Babanızın" },
+    { "type": "final", "text": "Babanızın" },
+    { "type": "partial", "text": "durumu kö" },
+    { "type": "final", "text": "durumu kötüleşti" },
+    { "type": "result", "text": "Babanızın durumu kötüleşti", "word_confidences": [0.98, 0.95, 0.91], "language": "tr" }
+  ]
+}

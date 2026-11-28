@@ -1,0 +1,140 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getScenario } from "@/lib/scenarios";
+import { loadSessionOrDemo } from "@/lib/demo";
+import { THRESHOLDS } from "@/lib/config";
+import { fmtSec } from "@/lib/labels";
+import { wpmLabel } from "@/lib/metrics/wpm";
+import { TopBar } from "@/components/TopBar";
+import { MetricTile } from "@/components/MetricTile";
+import { ReportSpikes, countDoneSteps } from "@/components/ReportSpikes";
+import { ReportStage } from "@/components/ReportStage";
+import { SuggestionCard } from "@/components/SuggestionCard";
+import { FillerTimeline } from "@/components/FillerTimeline";
+import { EmotionLine } from "@/components/EmotionLine";
+
+const NOT_MEASURED = "ölçülmedi";
+const WPM_TEXT = { yavas: "yavaş", ideal: "ideal", hizli: "hızlı" } as const;
+
+export default async function ReportPage({ params }: { params: Promise<{ sessionId: string }> }) {
+  const { sessionId } = await params;
+  const session = await loadSessionOrDemo(sessionId);
+  if (!session) notFound();
+  const scenario = getScenario(session.scenarioId);
+  const { metrics: m, evaluation: ev } = session;
+  const evaluation = { ...ev, ...(session.instructor?.edits ?? {}) };
+  const measured = m.measured;
+  const topFiller = Object.entries(m.fillers.byWord).sort((a, b) => b[1] - a[1])[0];
+  const markers = [
+    ...(m.interruptions?.items.map((i) => ({ t: i.at, label: "araya girme" })) ?? []),
+    ...(m.longPauses.items.map((p) => ({ t: p.at, label: "uzun duraklama" })) ?? []).slice(0, 2),
+  ];
+
+  return (
+    <>
+      <TopBar>
+        <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800" data-testid="no-unsupported-badge">✓ Kanıtsız puan yok</span>
+        {session.instructor?.approved ? (
+          <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-900" data-testid="approved-badge">Eğitmen onaylı</span>
+        ) : (
+          <Link href={`/instructor/${session.id}`} className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-800">Eğitmen onayı bekliyor</Link>
+        )}
+        <Link href={`/case/${session.scenarioId}`} className="btn-primary">Tekrar dene</Link>
+      </TopBar>
+
+      <main className="mx-auto max-w-7xl px-6 py-8 md:px-12">
+        <h1 className="text-3xl font-extrabold tracking-tight" data-testid="report-title">Karne · {scenario?.title ?? session.scenarioId}</h1>
+        {!measured && <p className="mt-2 text-sm text-muted">Yazılı mod: zamana dayalı metrikler ölçülmedi.</p>}
+        {m.approximate && <p className="mt-2 text-sm text-amber-800">Zaman metrikleri yaklaşık (tur bazında) hesaplandı.</p>}
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
+          <div className="flex flex-col gap-6">
+            {evaluation.spikes ? (
+              <>
+                <div className="grid grid-cols-3 gap-4">
+                  <MetricTile big value={`${countDoneSteps(evaluation.spikes)}/6`} label="SPIKES adımı tamam" testId="tile-spikes" />
+                  <MetricTile big tone="coral" value={measured ? String(m.interruptions?.count ?? 0) : "—"} label={measured ? "araya girme" : `araya girme · ${NOT_MEASURED}`} testId="tile-interruptions" />
+                  <MetricTile
+                    big
+                    value={measured && m.silenceTolerance?.afterEmotionalTurns.length ? `${fmtSec(m.silenceTolerance.avgSec)} sn` : "—"}
+                    label={measured ? `ağladıktan sonra bekleme (hedef ≥ ${THRESHOLDS.silence.rushedBelowSec} sn)` : `sessizliğe dayanma · ${NOT_MEASURED}`}
+                    testId="tile-silence"
+                  />
+                </div>
+                <ReportSpikes steps={evaluation.spikes} />
+              </>
+            ) : (
+              <ReportStage evaluation={evaluation} />
+            )}
+            <div className="card p-5">
+              <h2 className="font-bold">Özet</h2>
+              <p className="mt-2">{evaluation.summary}</p>
+              {evaluation.strengths.length > 0 && (
+                <ul className="mt-3 list-inside list-disc text-sm text-muted">
+                  {evaluation.strengths.map((s, i) => <li key={i}>{s}</li>)}
+                </ul>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-6">
+            {m.moodCurve.length > 0 && <EmotionLine title="Duygu eğrisi" points={m.moodCurve} markers={markers} height={150} />}
+            <div className="grid grid-cols-3 gap-4">
+              <MetricTile
+                value={measured ? String(m.wpm) : "—"}
+                label={measured ? `kelime/dk · ${WPM_TEXT[wpmLabel(m.wpm, THRESHOLDS.wpm[session.mode])]}` : `kelime/dk · ${NOT_MEASURED}`}
+                testId="tile-wpm"
+              />
+              <MetricTile
+                tone={m.fillers.perMin > THRESHOLDS.fillersPerMinHigh ? "coral" : "petrol"}
+                value={measured ? fmtSec(m.fillers.perMin) : String(m.fillers.total)}
+                label={`${measured ? "dolgu/dk" : "dolgu (toplam)"}${topFiller ? ` · “${topFiller[0]}” ${topFiller[1]}` : ""}`}
+                testId="tile-fillers"
+              />
+              {session.mode === "zor-konusma" ? (
+                <MetricTile tone={(m.jargon?.length ?? 0) > 0 ? "coral" : "petrol"} value={String(m.jargon?.length ?? 0)} label="tıbbi jargon" testId="tile-jargon" />
+              ) : (
+                <MetricTile
+                  value={m.monotony ? m.monotony.label.replace("canli", "canlı") : "—"}
+                  label={m.monotony ? `ton · ${fmtSec(m.monotony.semitoneStd)} semiton` : `ton · ${NOT_MEASURED}`}
+                  testId="tile-monotony"
+                />
+              )}
+            </div>
+            {session.mode === "sahne" && (
+              <div className="grid grid-cols-2 gap-4">
+                <MetricTile value={measured ? String(m.longPauses.count) : "—"} label={measured ? "uzun duraklama (> 2 sn)" : `uzun duraklama · ${NOT_MEASURED}`} />
+                <MetricTile
+                  value={m.gaze ? `%${Math.round(m.gaze.atCameraRatio * 100)}` : "—"}
+                  label={!m.gaze ? `göz teması · ${NOT_MEASURED}` : m.gaze.atCameraRatio < THRESHOLDS.gazeWarnBelow ? "göz teması · konuşurken kameraya daha sık bakın" : "göz teması"}
+                  tone={m.gaze && m.gaze.atCameraRatio < THRESHOLDS.gazeWarnBelow ? "coral" : "petrol"}
+                  testId="tile-gaze"
+                />
+              </div>
+            )}
+            {measured && <FillerTimeline at={m.fillers.at} durationSec={Math.max(m.speakingTimeSec, ...m.moodCurve.map((p) => p.t))} byWord={m.fillers.byWord} />}
+            {evaluation.jargonReview && evaluation.jargonReview.length > 0 && (
+              <div className="card p-5">
+                <h2 className="font-bold">Jargon yerine</h2>
+                <ul className="mt-2 text-sm">
+                  {evaluation.jargonReview.map((j, i) => <li key={i}><b>{j.term}</b> → {j.plainAlternative}</li>)}
+                </ul>
+              </div>
+            )}
+            <SuggestionCard suggestions={evaluation.suggestions} />
+          </div>
+        </div>
+
+        <details className="card mt-6 p-5">
+          <summary className="cursor-pointer font-bold">Tam transkript</summary>
+          <ol className="mt-3 flex flex-col gap-1 text-sm">
+            {session.dialogue.map((l, i) => (
+              <li key={i}><b>{l.speaker === "user" ? "Siz" : (scenario?.character?.name ?? "Mülakatçı")}:</b> {l.text}</li>
+            ))}
+          </ol>
+        </details>
+        <p className="mt-6 text-center text-xs text-muted">Bu bir eğitim aracıdır; son değerlendirme eğitmene aittir.</p>
+      </main>
+    </>
+  );
+}

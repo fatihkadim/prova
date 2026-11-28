@@ -1,0 +1,96 @@
+// E2E — mock sağlayıcılarla (playwright.config.ts webServer env). proje.md 18.2.
+import { expect, test } from "@playwright/test";
+
+test("E2E-1 Yazılı mod: senaryo → vaka → yazılı mod → 4 mesaj → Bitir → karne", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("scenario-zk-kritik-baba").click();
+  await page.getByTestId("start-text").click();
+  await page.getByTestId("begin").click();
+  const msgs = [
+    "Merhaba, ben Ayşe, babanızın hemşiresiyim. Şöyle oturalım mı?",
+    "Babanızın durumu hakkında size ne anlatıldı?",
+    "Size üzücü bir haber vermem gerekiyor, babanızın durumu kötüleşti.",
+    "Bunu duymak çok zor, biliyorum. Doktorumuz sizinle görüşecek.",
+  ];
+  for (const [i, m] of msgs.entries()) {
+    await page.getByTestId("text-input").fill(m);
+    await page.getByTestId("text-send").click();
+    await expect(page.getByTestId("line-character")).toHaveCount(i + 1, { timeout: 15_000 });
+  }
+  await page.getByTestId("finish").click();
+  await expect(page).toHaveURL(/\/report\//, { timeout: 30_000 });
+  await expect(page.getByTestId("spikes-list")).toBeVisible();
+  await expect(page.getByTestId("tile-wpm")).toContainText("ölçülmedi");
+  await expect(page.getByTestId("tile-interruptions")).toContainText("ölçülmedi");
+});
+
+test("E2E-2 Sesli mod (sahte mikrofon): transkript → karakter cevabı → karne", async ({ page }) => {
+  test.skip(!process.env.E2E_AUDIO, "tests/fixtures/audio/zk-demo.wav kaydedilince E2E_AUDIO=1 ile çalıştırın");
+  await page.goto("/case/zk-kritik-baba");
+  await page.getByTestId("perm-mic").click();
+  await page.getByTestId("start-voice").click();
+  await page.getByTestId("begin").click();
+  await expect(page.getByTestId("line-user").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("line-character").first()).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("finish").click();
+  await expect(page).toHaveURL(/\/report\//, { timeout: 30_000 });
+});
+
+test("E2E-3 Sahne modu: sahne-tanit → karnede dolgu sayısı", async ({ page }) => {
+  await page.goto("/session/sahne-tanit?giris=yazi");
+  await page.getByTestId("begin").click();
+  await expect(page.getByTestId("line-character")).toHaveCount(1);
+  await page.getByTestId("text-input").fill("Iıı, şey, ben yani bilgisayar mühendisliği öğrencisiyim.");
+  await page.getByTestId("text-send").click();
+  await expect(page.getByTestId("line-character")).toHaveCount(2, { timeout: 15_000 });
+  await page.getByTestId("finish").click();
+  await expect(page).toHaveURL(/\/report\//, { timeout: 30_000 });
+  await expect(page.getByTestId("tile-fillers")).toContainText("3");
+});
+
+test("E2E-4 Yedek: canlı STT kopar → yazılı moda otomatik geçiş bildirimi", async ({ page }) => {
+  await page.goto("/case/zk-kritik-baba");
+  await page.getByTestId("perm-mic").click();
+  await page.goto("/session/zk-kritik-baba?giris=ses&mockFail=500");
+  await page.getByTestId("begin").click();
+  await expect(page.getByTestId("notice")).toContainText("yazılı moda", { timeout: 10_000 });
+  await expect(page.getByTestId("text-input")).toBeVisible();
+});
+
+test("E2E-5 Eğitmen: adım değiştir → Onayla → rozet", async ({ page, request }) => {
+  const res = await request.post("/api/sessions", {
+    data: {
+      scenarioId: "zk-kritik-baba", inputMode: "text",
+      dialogue: [{ speaker: "user", text: "Merhaba, ben Ayşe.", t: 1000 }],
+      metrics: { measured: false, speakingTimeSec: 0, wpm: 0, longPauses: { count: 0, items: [] }, fillers: { total: 0, perMin: 0, byWord: {}, at: [] }, moodCurve: [] },
+      evaluation: { framework: "SPIKES", spikes: [{ key: "P", label: "Algıyı öğrenme", status: "yapilmadi", evidence: [], comment: "" }], strengths: [], suggestions: [], summary: "" },
+    },
+  });
+  const { id } = (await res.json()) as { id: string };
+  await page.goto(`/instructor/${id}`);
+  await page.getByTestId("edit-P").selectOption("kismen");
+  await page.getByTestId("approve").click();
+  await expect(page).toHaveURL(new RegExp(`/report/${id}`));
+  await expect(page.getByTestId("approved-badge")).toBeVisible();
+});
+
+test("E2E-6 Sahne + kamera: izinler → önizleme ve göz teması göstergesi", async ({ page }) => {
+  await page.goto("/case/sahne-tanit");
+  await page.getByTestId("perm-mic").click();
+  await expect(page.getByTestId("start-voice")).toBeDisabled(); // kamera kararı verilmeden başlamaz
+  await page.getByTestId("perm-cam").click();
+  await page.getByTestId("start-voice").click();
+  await expect(page).toHaveURL(/giris=ses&kamera=1/);
+  await page.getByTestId("begin").click();
+  await expect(page.getByTestId("camera-preview")).toBeVisible({ timeout: 15_000 });
+  // Model internetten yüklenir: aktif olur ya da "ölçülemiyor" der; her iki durumda da oturum sürer.
+  await expect(page.getByTestId("gaze-indicator")).not.toHaveText("Yüz takibi yükleniyor…", { timeout: 30_000 });
+});
+
+test("E2E-7 Sahne: kamerasız devam → kamera parametresi yok", async ({ page }) => {
+  await page.goto("/case/sahne-tanit");
+  await page.getByTestId("perm-mic").click();
+  await page.getByTestId("skip-cam").click();
+  await page.getByTestId("start-voice").click();
+  await expect(page).toHaveURL(/giris=ses$/);
+});

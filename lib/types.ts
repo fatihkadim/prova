@@ -1,0 +1,135 @@
+// Bütün paylaşılan tipler — proje.md bölüm 7.
+// Zaman birimleri: TimelineEvent.t ve DialogueLine.t → ms (t0 = kayıt başlangıcı).
+// WhisperWord ve Metrics içindeki zamanlar → saniye.
+
+export type Mode = "zor-konusma" | "sahne";
+export type Emotion =
+  | "sakin" | "endiseli" | "uzgun" | "agliyor" | "ofkeli" | "sokta" | "rahatlamis";
+export type ClipId =
+  | "sigh_soft" | "sigh_heavy" | "sob" | "cry_short" | "angry_exhale" | "hmm" | "gasp";
+
+export const EMOTIONS: readonly Emotion[] = [
+  "sakin", "endiseli", "uzgun", "agliyor", "ofkeli", "sokta", "rahatlamis",
+] as const;
+export const CLIP_IDS: readonly ClipId[] = [
+  "sigh_soft", "sigh_heavy", "sob", "cry_short", "angry_exhale", "hmm", "gasp",
+] as const;
+
+export type VoiceProviderName = "freya" | "elevenlabs" | "openai";
+
+export interface Scenario {
+  id: string;
+  mode: Mode;
+  title: string;
+  difficulty: "sakin" | "endiseli" | "ofkeli";
+  durationMin: 3 | 4 | 5 | 6;
+  brief: string;
+  learnerRole: string;
+  character?: {
+    name: string; age: number; relation: string;
+    personality: string;
+    startEmotion: Emotion;
+    /** Açık karar: spesifikasyonda yok, duygu çizgisinin başlangıcı için eklendi. */
+    startMood?: number;
+    knows: string;
+    hiddenInfo: string[];
+    triggers: { onJargon: string; onBluntNews: string; onEmpathy: string; onRush: string };
+    voice: { provider: VoiceProviderName; voiceId: string };
+  };
+  question?: string;
+  /** Açık karar: Sahne modunda mülakatçının tek takip sorusu. */
+  followUp?: string;
+  framework: "SPIKES" | "STAR" | "SUNUM";
+  medicalFacts?: string;
+}
+
+/** Karakter LLM'inin her turdaki çıktısı */
+export interface CharacterTurn {
+  emotion: Emotion;
+  intensity: number;
+  mood: number;
+  clip: ClipId | null;
+  text: string;
+  end: boolean;
+}
+
+export type TimelineEvent =
+  | { t: number; type: "user_speech_start" | "user_speech_end" }
+  | { t: number; type: "char_audio_start" | "char_audio_end"; turn: number; emotion: Emotion }
+  | { t: number; type: "barge_in"; turn: number }
+  | { t: number; type: "pitch"; hz: number | null }
+  | { t: number; type: "gaze"; atCamera: boolean };
+
+export interface WhisperWord { word: string; start: number; end: number }
+export interface DialogueLine { speaker: "user" | "character"; text: string; t: number; emotion?: Emotion }
+
+/** Karakter turunun duygu çizgisi için özeti (moodCurve hesabında kullanılır). */
+export interface CharacterTurnLog { turn: number; mood: number; emotion: Emotion; t: number }
+
+export interface Metrics {
+  measured: boolean;
+  /** Açık karar: whisper çökerse tur bazlı yaklaşık hesap → true */
+  approximate?: boolean;
+  speakingTimeSec: number;
+  wpm: number;
+  longPauses: { count: number; items: { at: number; durSec: number }[] };
+  fillers: {
+    total: number; perMin: number; byWord: Record<string, number>; at: number[];
+    /** "olası dolgu" — toplam puana katılmaz */
+    weak?: { total: number; byWord: Record<string, number> };
+  };
+  interruptions?: { count: number; items: { at: number; overlapSec: number }[] };
+  silenceTolerance?: { afterEmotionalTurns: { turn: number; waitSec: number }[]; avgSec: number };
+  jargon?: { term: string; at: number; sentence: string }[];
+  monotony?: { semitoneStd: number; label: "monoton" | "dengeli" | "canli" };
+  gaze?: { atCameraRatio: number };
+  moodCurve: { t: number; mood: number }[];
+}
+
+export type StepStatus = "yapildi" | "kismen" | "yapilmadi";
+export interface EvidenceItem {
+  quote: string;
+  at?: number;
+  evidenceFound?: boolean;
+}
+export type SpikesKey = "S1" | "P" | "I" | "K" | "E" | "S2";
+export interface SpikesStep {
+  key: SpikesKey;
+  label: string;
+  status: StepStatus;
+  evidence: EvidenceItem[];
+  comment: string;
+}
+export interface Suggestion { original: string; better: string; why: string }
+export interface StarItem { key: "S" | "T" | "A" | "R"; present: StepStatus; evidence: EvidenceItem[]; comment: string }
+
+export interface Evaluation {
+  framework: "SPIKES" | "STAR" | "SUNUM";
+  spikes?: SpikesStep[];
+  star?: StarItem[];
+  structure?: { intro: StepStatus; body: StepStatus; conclusion: StepStatus; answeredQuestion: boolean; comment: string };
+  jargonReview?: { term: string; plainAlternative: string }[];
+  strengths: string[];
+  suggestions: Suggestion[];
+  summary: string;
+}
+
+export interface Session {
+  id: string; scenarioId: string; mode: Mode; inputMode: "voice" | "text";
+  createdAt: string;
+  dialogue: DialogueLine[];
+  words: WhisperWord[];
+  timeline: TimelineEvent[];
+  metrics: Metrics;
+  evaluation: Evaluation;
+  instructor?: { approved: boolean; edits: Partial<Evaluation>; note: string; at: string };
+}
+
+export const SPIKES_LABELS: Record<SpikesKey, string> = {
+  S1: "Ortamı hazırlama",
+  P: "Algıyı öğrenme",
+  I: "Davet / izin",
+  K: "Bilgi verme",
+  E: "Duygulara yanıt",
+  S2: "Özet ve plan",
+};

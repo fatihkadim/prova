@@ -1,0 +1,77 @@
+// .env okuma + metrik eşikleri. Model adları koda gömülmez (proje.md 0.9).
+// Not: env değerleri fonksiyonla okunur ki testler process.env'i değiştirebilsin.
+
+function env(name: string, fallback = ""): string {
+  const v = process.env[name];
+  return v === undefined || v === "" ? fallback : v;
+}
+
+export type LLMProviderName = "openai" | "anthropic" | "gemini" | "mock";
+export type TTSProviderName = "freya" | "elevenlabs" | "openai" | "mock";
+export type LiveSTTProviderName = "freya-ws" | "openai-realtime" | "gemini-live" | "mock";
+export type PostCallSTTProviderName = "whisper" | "freya" | "mock";
+
+export const serverConfig = {
+  llmProvider: () => env("LLM_PROVIDER", "openai") as LLMProviderName,
+  openaiApiKey: () => env("OPENAI_API_KEY"),
+  characterModel: () => env("CHARACTER_MODEL"),
+  evaluatorModel: () => env("EVALUATOR_MODEL"),
+
+  liveSttProvider: () => env("LIVE_STT_PROVIDER", "openai-realtime") as LiveSTTProviderName,
+  postcallSttProvider: () => env("POSTCALL_STT_PROVIDER", "whisper") as PostCallSTTProviderName,
+  fillerSource: () => env("FILLER_SOURCE", "whisper") as "whisper" | "freya-stt",
+  realtimeTranscribeModel: () => env("REALTIME_TRANSCRIBE_MODEL", "gpt-4o-transcribe"),
+  postcallSttModel: () => env("POSTCALL_STT_MODEL", "whisper-1"),
+
+  freyaApiKey: () => env("FREYA_API_KEY"),
+  freyaTtsBaseUrl: () => env("FREYA_TTS_BASE_URL", "https://tts.freyavoice.ai/v1"),
+  freyaSttBaseUrl: () => env("FREYA_STT_BASE_URL", "https://stt.freyavoice.ai/v1"),
+  freyaSttWsUrl: () => env("FREYA_STT_WS_URL", "wss://stt.freyavoice.ai/v1/audio/stream"),
+  freyaTtsModel: () => env("FREYA_TTS_MODEL", "tts-1"),
+  freyaSttModel: () => env("FREYA_STT_MODEL", "freya-stt"),
+  freyaVoice: () => env("FREYA_VOICE", "leyla"),
+  freyaTurnSettleMs: () => Number(env("FREYA_TURN_SETTLE_MS", "700")),
+  wsProxyPort: () => Number(env("WS_PROXY_PORT", "3001")),
+
+  ttsProvider: () => env("TTS_PROVIDER", "freya") as TTSProviderName,
+  elevenlabsApiKey: () => env("ELEVENLABS_API_KEY"),
+  elevenlabsVoiceId: () => env("ELEVENLABS_VOICE_ID"),
+  elevenlabsModel: () => env("ELEVENLABS_MODEL", "eleven_v3"),
+  openaiTtsModel: () => env("OPENAI_TTS_MODEL", "gpt-4o-mini-tts"),
+  openaiTtsVoice: () => env("OPENAI_TTS_VOICE", "coral"),
+
+  defaultInputMode: () => env("DEFAULT_MODE", "voice") as "voice" | "text",
+  demoReplay: () => env("DEMO_REPLAY", "0") === "1",
+  sessionsDir: () => env("SESSIONS_DIR", "data/sessions"),
+};
+
+/** Zaman aşımları (ms). Spesifikasyon: karakter 6 sn, TTS ilk ses 4 sn. Env yalnızca testler içindir. */
+export const TIMEOUTS = {
+  get characterMs() {
+    return Number(env("CHARACTER_TIMEOUT_MS", "6000"));
+  },
+  get ttsFirstAudioMs() {
+    return Number(env("TTS_TIMEOUT_MS", "4000"));
+  },
+};
+
+/** Metrik eşikleri — proje.md bölüm 10. Hepsi ayarlanabilir. */
+export const THRESHOLDS = {
+  wpm: {
+    "zor-konusma": { min: 90, max: 130 },
+    sahne: { min: 110, max: 150 },
+  },
+  longPauseSec: 2.0,
+  longPausePerMinWarn: 2,
+  fillersPerMinHigh: 4,
+  interruptionToleranceMs: 300,
+  interruptionWarnCount: 2,
+  silence: { rushedBelowSec: 2, goodMaxSec: 6, longAboveSec: 8 },
+  monotony: { monotoneBelow: 2.0, livelyAbove: 4.5, minSamples: 10 },
+  gazeWarnBelow: 0.5,
+  vad: { rmsThreshold: 0.02, minSilenceMs: 600 },
+  evidenceSimilarity: 0.85,
+  moodMaxDeltaPerTurn: 25,
+} as const;
+
+export const EMOTIONAL_EMOTIONS = ["agliyor", "uzgun", "sokta"] as const;

@@ -1,0 +1,12 @@
+{
+  "id": "sahne-tanit",
+  "mode": "sahne",
+  "title": "Kendinizi tanıtın",
+  "difficulty": "sakin",
+  "durationMin": 3,
+  "brief": "Bir mülakatın ilk dakikası. Mülakatçı kendinizi kısaca tanıtmanızı isteyecek. 30 saniye ile 1 dakika arası konuşun.",
+  "learnerRole": "Bir iş ya da staj mülakatındaki adaysınız.",
+  "framework": "SUNUM",
+  "question": "Merhaba, hoş geldiniz. Kendinizden kısaca bahseder misiniz?",
+  "followUp": "Teşekkürler. Neden bu alanı seçtiniz?"
+}

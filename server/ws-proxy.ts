@@ -1,0 +1,71 @@
+// Freya WS proxy: tarayıcı → ws://localhost:WS_PROXY_PORT → Freya (Authorization başlığıyla).
+// FREYA_API_KEY gerçek API anahtarıdır; tarayıcıya ASLA gitmez (proje.md 3.1).
+import { WebSocketServer, WebSocket, type RawData } from "ws";
+
+export interface ProxyOptions { port: number; upstreamUrl: string; apiKey: string; host?: string }
+
+export interface RunningProxy { port: number; close(): Promise<void> }
+
+export function startWsProxy(opts: ProxyOptions): Promise<RunningProxy> {
+  return new Promise((resolve, reject) => {
+    const wss = new WebSocketServer({ port: opts.port, host: opts.host ?? "127.0.0.1" });
+    wss.on("error", reject);
+    wss.on("listening", () => {
+      const addr = wss.address();
+      const port = typeof addr === "object" && addr ? addr.port : opts.port;
+      resolve({
+        port,
+        close: () =>
+          new Promise<void>((res) => {
+            for (const c of wss.clients) c.terminate();
+            wss.close(() => res());
+          }),
+      });
+    });
+
+    wss.on("connection", (client) => {
+      const pending: { data: RawData; isBinary: boolean }[] = [];
+      const upstream = new WebSocket(opts.upstreamUrl, { headers: { Authorization: `Bearer ${opts.apiKey}` } });
+
+      const sendError = (message: string) => {
+        if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type: "error", message }));
+      };
+
+      upstream.on("open", () => {
+        for (const m of pending.splice(0)) upstream.send(m.data, { binary: m.isBinary });
+      });
+      upstream.on("message", (data, isBinary) => {
+        if (client.readyState === WebSocket.OPEN) client.send(data, { binary: isBinary });
+      });
+      upstream.on("error", (e) => sendError(`Freya bağlantı hatası: ${e.message}`));
+      upstream.on("close", (code) => {
+        if (client.readyState === WebSocket.OPEN) {
+          if (code !== 1000) sendError(`Freya bağlantısı kapandı (${code})`);
+          client.close();
+        }
+      });
+
+      client.on("message", (data, isBinary) => {
+        if (upstream.readyState === WebSocket.OPEN) upstream.send(data, { binary: isBinary });
+        else if (upstream.readyState === WebSocket.CONNECTING) pending.push({ data, isBinary });
+      });
+      client.on("close", () => {
+        if (upstream.readyState === WebSocket.OPEN || upstream.readyState === WebSocket.CONNECTING) upstream.close();
+      });
+    });
+  });
+}
+
+// `tsx server/ws-proxy.ts` ile doğrudan çalıştırılınca:
+const isMain = process.argv[1] && /ws-proxy\.ts$/.test(process.argv[1]);
+if (isMain) {
+  const port = Number(process.env.WS_PROXY_PORT ?? 3001);
+  const apiKey = process.env.FREYA_API_KEY ?? "";
+  if (!apiKey) console.warn("[ws-proxy] FREYA_API_KEY boş — Freya bağlantıları reddedilecek.");
+  startWsProxy({ port, upstreamUrl: process.env.FREYA_STT_WS_URL ?? "wss://stt.freyavoice.ai/v1/audio/stream", apiKey })
+    .then((p) => console.log(`[ws-proxy] ws://127.0.0.1:${p.port} → Freya`))
+    .catch((e: unknown) => {
+      console.error("[ws-proxy] başlatılamadı:", e);
+      process.exit(1);
+    });
+}

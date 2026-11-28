@@ -1,0 +1,70 @@
+[
+ {
+  "t": 500,
+  "type": "user_speech_start"
+ },
+ {
+  "t": 4000,
+  "type": "user_speech_end"
+ },
+ {
+  "t": 4800,
+  "type": "char_audio_start",
+  "turn": 1,
+  "emotion": "endiseli"
+ },
+ {
+  "t": 7500,
+  "type": "char_audio_end",
+  "turn": 1,
+  "emotion": "endiseli"
+ },
+ {
+  "t": 8000,
+  "type": "user_speech_start"
+ },
+ {
+  "t": 10500,
+  "type": "user_speech_end"
+ },
+ {
+  "t": 11000,
+  "type": "char_audio_start",
+  "turn": 2,
+  "emotion": "endiseli"
+ },
+ {
+  "t": 14000,
+  "type": "char_audio_end",
+  "turn": 2,
+  "emotion": "endiseli"
+ },
+ {
+  "t": 14600,
+  "type": "user_speech_start"
+ },
+ {
+  "t": 25600,
+  "type": "user_speech_end"
+ },
+ {
+  "t": 26000,
+  "type": "char_audio_start",
+  "turn": 3,
+  "emotion": "agliyor"
+ },
+ {
+  "t": 29000,
+  "type": "char_audio_end",
+  "turn": 3,
+  "emotion": "agliyor"
+ },
+ {
+  "t": 32000,
+  "type": "user_speech_start"
+ },
+ {
+  "t": 33300,
+  "type": "user_speech_end"
+ }
+]

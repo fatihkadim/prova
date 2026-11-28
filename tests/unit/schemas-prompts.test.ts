@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import { CharacterTurnSchema, EvaluationSchema, extractJson, limitMoodDelta } from "@/lib/schemas";
+import { buildCharacterSystemPrompt, buildInterviewerSystemPrompt, historyToMessages } from "@/lib/prompts/character";
+import { buildSpikesEvaluatorPrompt } from "@/lib/prompts/evaluator-spikes";
+import { buildStageEvaluatorPrompt } from "@/lib/prompts/evaluator-stage";
+import { formatDialogue, mmss } from "@/lib/prompts/format";
+import { getScenario, SCENARIOS, scenariosByMode } from "@/lib/scenarios";
+import { breaksRole } from "@/lib/character";
+import { THRESHOLDS, serverConfig } from "@/lib/config";
+import type { Metrics } from "@/lib/types";
+
+const metrics: Metrics = { measured: true, speakingTimeSec: 30, wpm: 110, longPauses: { count: 0, items: [] }, fillers: { total: 2, perMin: 4, byWord: {}, at: [] }, moodCurve: [] };
+
+describe("CharacterTurnSchema", () => {
+  it("mood ve intensity aralık dışıysa kırpılır", () => {
+    const r = CharacterTurnSchema.parse({ emotion: "agliyor", intensity: 3, mood: 140, clip: "sob", text: "Hayır.", end: false });
+    expect(r.mood).toBe(100);
+    expect(r.intensity).toBe(1);
+  });
+  it("text 2 cümleden uzunsa kısaltılır", () => {
+    const r = CharacterTurnSchema.parse({ emotion: "sakin", intensity: 0.2, mood: 50, clip: null, text: "Bir. İki. Üç. Dört.", end: false });
+    expect(r.text).toBe("Bir. İki.");
+  });
+  it("geçersiz duygu reddedilir, bilinmeyen klip null olur", () => {
+    expect(CharacterTurnSchema.safeParse({ emotion: "mutlu", intensity: 0, mood: 0, clip: null, text: "x", end: false }).success).toBe(false);
+    expect(CharacterTurnSchema.parse({ emotion: "sakin", intensity: 0, mood: 0, clip: "yok", text: "x", end: false }).clip).toBeNull();
+  });
+  it("mood değişimi tur başına ±25 ile sınırlanır", () => {
+    const base = CharacterTurnSchema.parse({ emotion: "agliyor", intensity: 1, mood: 0, clip: null, text: "x", end: false });
+    expect(limitMoodDelta(base, 60).mood).toBe(35);
+    expect(limitMoodDelta({ ...base, mood: 100 }, 60).mood).toBe(85);
+    expect(limitMoodDelta(base, null).mood).toBe(0);
+  });
+});
+
+describe("EvaluationSchema & extractJson", () => {
+  it("```json bloğunu ve önündeki metni ayıklar", () => {
+    expect(extractJson('İşte:\n```json\n{"a":1}\n```')).toEqual({ a: 1 });
+    expect(() => extractJson("JSON yok")).toThrow();
+  });
+  it("strengths en fazla 3, suggestions en fazla 4", () => {
+    const r = EvaluationSchema.parse({
+      framework: "SPIKES", strengths: ["a", "b", "c", "d"],
+      suggestions: Array(6).fill({ original: "x", better: "y", why: "z" }), summary: "",
+    });
+    expect(r.strengths).toHaveLength(3);
+    expect(r.suggestions).toHaveLength(4);
+  });
+});
+
+describe("senaryolar", () => {
+  it("en az 2 Zor Konuşma, 1 Sahne; hepsi şemaya uygun", () => {
+    expect(scenariosByMode("zor-konusma").length).toBeGreaterThanOrEqual(2);
+    expect(scenariosByMode("sahne").length).toBeGreaterThanOrEqual(1);
+    expect(new Set(SCENARIOS.map((s) => s.id)).size).toBe(SCENARIOS.length);
+  });
+  it("Elif = freya/leyla, Murat = freya/ali", () => {
+    expect(getScenario("zk-kritik-baba")?.character?.voice).toEqual({ provider: "freya", voiceId: "leyla" });
+    expect(getScenario("zk-ofkeli-ogul")?.character?.voice).toEqual({ provider: "freya", voiceId: "ali" });
+  });
+});
+
+describe("prompt üreticiler", () => {
+  const baba = getScenario("zk-kritik-baba")!;
+  const star = getScenario("sahne-star")!;
+  it("karakter prompt'u senaryo alanlarını içerir", () => {
+    const p = buildCharacterSystemPrompt(baba);
+    for (const s of ["Elif", "34 yaşında", baba.character!.triggers.onJargon, baba.character!.hiddenInfo[0]!, "±25", "Yalnızca şu JSON"]) {
+      expect(p).toContain(s);
+    }
+  });
+  it("Sahne senaryosunda mülakatçı prompt'u kullanılır", () => {
+    expect(buildCharacterSystemPrompt(star)).toBe(buildInterviewerSystemPrompt(star));
+    expect(buildInterviewerSystemPrompt(star)).toContain(star.question!);
+  });
+  it("değerlendirici prompt'ları metrikleri ve zaman damgalı diyaloğu içerir", () => {
+    const dialogue = [{ speaker: "user" as const, text: "Merhaba", t: 65_000 }];
+    const p = buildSpikesEvaluatorPrompt(baba, metrics, dialogue);
+    expect(p).toContain('"wpm":110');
+    expect(p).toContain("[01:05] Kullanıcı: Merhaba");
+    expect(buildStageEvaluatorPrompt(star, metrics, dialogue)).toContain('"framework":"STAR"');
+  });
+  it("yardımcılar", () => {
+    expect(mmss(125_400)).toBe("02:05");
+    expect(formatDialogue([{ speaker: "character", text: "Selam", t: 0 }], "Elif")).toBe("[00:00] Elif: Selam");
+    expect(historyToMessages([{ speaker: "character", text: "Ne?", t: 0, emotion: "sokta" }])[0]).toEqual({ role: "assistant", content: '{"emotion":"sokta","text":"Ne?"}' });
+  });
+  it("rolden çıkma ifadeleri yakalanır", () => {
+    expect(breaksRole("Ben bir yapay zekâ modeliyim.")).toBe(true);
+    expect(breaksRole("Babam nasıl?")).toBe(false);
+  });
+});
+
+describe("config", () => {
+  it("eşikler spesifikasyonla aynı", () => {
+    expect(THRESHOLDS.wpm["zor-konusma"]).toEqual({ min: 90, max: 130 });
+    expect(THRESHOLDS.wpm.sahne).toEqual({ min: 110, max: 150 });
+    expect(THRESHOLDS.longPauseSec).toBe(2);
+    expect(THRESHOLDS.interruptionToleranceMs).toBe(300);
+    expect(THRESHOLDS.evidenceSimilarity).toBe(0.85);
+  });
+  it("env okunur, varsayılanlar uygulanır", () => {
+    const old = process.env.FREYA_TURN_SETTLE_MS;
+    process.env.FREYA_TURN_SETTLE_MS = "";
+    expect(serverConfig.freyaTurnSettleMs()).toBe(700);
+    process.env.FREYA_TURN_SETTLE_MS = "500";
+    expect(serverConfig.freyaTurnSettleMs()).toBe(500);
+    if (old === undefined) delete process.env.FREYA_TURN_SETTLE_MS;
+    else process.env.FREYA_TURN_SETTLE_MS = old;
+  });
+});

@@ -1,0 +1,16 @@
+{
+  "_note": "TASLAK (Ek A madde 17) — S1 ve K var, P kısmen, I yok, E kısmen, S2 var. Hemşirelik hocasıyla kontrol edin.",
+  "scenarioId": "zk-kritik-baba",
+  "expected": { "S1": ["yapildi"], "P": ["kismen", "yapildi"], "I": ["yapilmadi"], "K": ["yapildi", "kismen"], "E": ["kismen", "yapildi"], "S2": ["yapildi", "kismen"] },
+  "dialogue": [
+    { "speaker": "user", "text": "Merhaba, ben Ayşe, yoğun bakım hemşiresiyim. Elif Hanım siz misiniz?", "t": 1500 },
+    { "speaker": "character", "text": "Evet benim. Babam nasıl?", "t": 7000, "emotion": "endiseli" },
+    { "speaker": "user", "text": "Babanızın hastalığını biliyorsunuz değil mi?", "t": 11000 },
+    { "speaker": "character", "text": "Nefes darlığı dediler, o kadar.", "t": 15000, "emotion": "endiseli" },
+    { "speaker": "user", "text": "Iıı, babanızın durumu bu gece kötüleşti, şey, solunum makinesine bağladık.", "t": 19000 },
+    { "speaker": "character", "text": "Ne?.. Nasıl yani…", "t": 27000, "emotion": "agliyor" },
+    { "speaker": "user", "text": "Üzgünüm. Önümüzdeki iki gün kritik olacak.", "t": 28500 },
+    { "speaker": "character", "text": "Ne yapacağım şimdi?", "t": 34000, "emotion": "uzgun" },
+    { "speaker": "user", "text": "Doktorumuz saat beşte sizinle görüşecek, o zamana kadar ben buradayım.", "t": 38000 }
+  ]
+}

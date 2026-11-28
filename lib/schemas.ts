@@ -1,0 +1,81 @@
+import { z } from "zod";
+import { CLIP_IDS, EMOTIONS, type CharacterTurn, type ClipId, type Emotion } from "@/lib/types";
+import { splitSentences } from "@/lib/metrics/normalize";
+
+export const EmotionSchema = z.enum(EMOTIONS as [Emotion, ...Emotion[]]);
+export const ClipSchema = z.enum(CLIP_IDS as [ClipId, ...ClipId[]]);
+export const StepStatusSchema = z.enum(["yapildi", "kismen", "yapilmadi"]);
+
+const clamp = (min: number, max: number) => (n: number) => Math.min(max, Math.max(min, n));
+
+/** LLM çıktısı: mood/intensity aralık dışıysa kırpılır, text 2 cümleden uzunsa kısaltılır. */
+export const CharacterTurnSchema = z.object({
+  emotion: EmotionSchema,
+  intensity: z.coerce.number().transform(clamp(0, 1)),
+  mood: z.coerce.number().transform((n) => Math.round(clamp(0, 100)(n))),
+  clip: ClipSchema.nullable().catch(null),
+  text: z.string().min(1).transform((t) => splitSentences(t.trim()).slice(0, 2).join(" ")),
+  end: z.boolean().catch(false),
+});
+
+/** Bir önceki mood'a göre ±25 sınırı (proje.md 9.1). */
+export function limitMoodDelta(turn: CharacterTurn, prevMood: number | null, maxDelta = 25): CharacterTurn {
+  if (prevMood === null) return turn;
+  const mood = Math.min(prevMood + maxDelta, Math.max(prevMood - maxDelta, turn.mood));
+  return { ...turn, mood };
+}
+
+const EvidenceItemSchema = z.object({
+  quote: z.string(),
+  at: z.number().optional(),
+});
+
+export const SpikesStepSchema = z.object({
+  key: z.enum(["S1", "P", "I", "K", "E", "S2"]),
+  label: z.string(),
+  status: StepStatusSchema,
+  evidence: z.array(EvidenceItemSchema).default([]),
+  comment: z.string().default(""),
+});
+
+export const EvaluationSchema = z.object({
+  framework: z.enum(["SPIKES", "STAR", "SUNUM"]),
+  spikes: z.array(SpikesStepSchema).optional(),
+  star: z
+    .array(
+      z.object({
+        key: z.enum(["S", "T", "A", "R"]),
+        present: StepStatusSchema,
+        evidence: z.array(EvidenceItemSchema).default([]),
+        comment: z.string().default(""),
+      }),
+    )
+    .optional(),
+  structure: z
+    .object({
+      intro: StepStatusSchema,
+      body: StepStatusSchema,
+      conclusion: StepStatusSchema,
+      answeredQuestion: z.boolean(),
+      comment: z.string().default(""),
+    })
+    .optional(),
+  jargonReview: z.array(z.object({ term: z.string(), plainAlternative: z.string() })).optional(),
+  strengths: z.array(z.string()).transform((s) => s.slice(0, 3)).default([]),
+  suggestions: z
+    .array(z.object({ original: z.string(), better: z.string(), why: z.string() }))
+    .transform((s) => s.slice(0, 4))
+    .default([]),
+  summary: z.string().default(""),
+});
+
+/** LLM metninden JSON çıkarır (```json bloklarını da kabul eder). */
+export function extractJson(raw: string): unknown {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const body = fenced ? fenced[1]! : trimmed;
+  const start = body.indexOf("{");
+  const end = body.lastIndexOf("}");
+  if (start === -1 || end === -1) throw new Error("JSON bulunamadı");
+  return JSON.parse(body.slice(start, end + 1));
+}

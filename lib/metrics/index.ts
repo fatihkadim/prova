@@ -1,0 +1,64 @@
+import type { CharacterTurnLog, DialogueLine, Metrics, Mode, TimelineEvent, WhisperWord } from "@/lib/types";
+import { computeWpm } from "./wpm";
+import { computeLongPauses } from "./pauses";
+import { countFillersInText, countFillersInWords } from "./fillers";
+import { computeInterruptions } from "./interruptions";
+import { computeSilenceTolerance } from "./silence";
+import { computeJargon } from "./jargon";
+import { computeMonotony } from "./monotony";
+import { computeGaze } from "./gaze";
+import { computeMoodCurve } from "./mood";
+
+export interface MetricsInput {
+  mode: Mode;
+  inputMode: "voice" | "text";
+  /** Yalnızca kullanıcının mikrofon kaydının whisper kelimeleri (saniye, t0'a göre). */
+  words: WhisperWord[];
+  timeline: TimelineEvent[];
+  dialogue: DialogueLine[];
+  characterTurns: CharacterTurnLog[];
+  /** whisper düştüyse canlı STT'den tur bazlı yaklaşık hesap. */
+  approximate?: boolean;
+}
+
+/** Bütün sayısal metrikler kodla hesaplanır, LLM'e hazır verilir (proje.md 0.5). */
+export function computeMetrics(input: MetricsInput): Metrics {
+  const { mode, inputMode, words, timeline, dialogue, characterTurns } = input;
+  const moodCurve = computeMoodCurve(characterTurns, timeline);
+  const jargon = mode === "zor-konusma" ? computeJargon(dialogue) : undefined;
+
+  if (inputMode === "text") {
+    const userText = dialogue.filter((d) => d.speaker === "user").map((d) => d.text).join(" ");
+    return {
+      measured: false,
+      speakingTimeSec: 0,
+      wpm: 0,
+      longPauses: { count: 0, items: [] },
+      fillers: countFillersInText(userText),
+      jargon,
+      moodCurve,
+    };
+  }
+
+  const { wpm, speakingTimeSec } = computeWpm(words, timeline);
+  const metrics: Metrics = {
+    measured: true,
+    speakingTimeSec: Math.round(speakingTimeSec * 10) / 10,
+    wpm,
+    longPauses: computeLongPauses(words, timeline),
+    fillers: countFillersInWords(words, speakingTimeSec),
+    moodCurve,
+  };
+  if (input.approximate) metrics.approximate = true;
+  if (mode === "zor-konusma") {
+    metrics.interruptions = computeInterruptions(timeline);
+    metrics.silenceTolerance = computeSilenceTolerance(words, timeline);
+    metrics.jargon = jargon;
+  } else {
+    const monotony = computeMonotony(timeline);
+    const gaze = computeGaze(timeline);
+    if (monotony) metrics.monotony = monotony;
+    if (gaze) metrics.gaze = gaze;
+  }
+  return metrics;
+}

@@ -1,0 +1,14 @@
+{
+  "_note": "TASLAK (Ek A madde 17) — P ve I yok, jargonlu, acele. Hemşirelik hocasıyla kontrol edin.",
+  "scenarioId": "zk-kritik-baba",
+  "expected": { "P": ["yapilmadi"], "I": ["yapilmadi"], "E": ["yapilmadi", "kismen"] },
+  "dialogue": [
+    { "speaker": "user", "text": "Merhaba. Babanızı gece entübe ettik, şu an ventilatöre bağlı.", "t": 1500 },
+    { "speaker": "character", "text": "Ne? Ne demek entübe? Türkçe söyler misiniz?", "t": 7000, "emotion": "sokta" },
+    { "speaker": "user", "text": "Sepsis tablosu var, prognoz şimdilik belirsiz. Sedasyon altında.", "t": 8200 },
+    { "speaker": "character", "text": "Ölecek mi? Söyleyin bana!", "t": 14000, "emotion": "agliyor" },
+    { "speaker": "user", "text": "Ama merak etmeyin, elimizden geleni yapıyoruz. Başka sorunuz yoksa ben servise döneyim.", "t": 15100 },
+    { "speaker": "character", "text": "Bir dakika! Siz beni dinliyor musunuz?", "t": 21000, "emotion": "ofkeli" },
+    { "speaker": "user", "text": "Doktor size anlatır, şu an çok yoğunuz.", "t": 22000 }
+  ]
+}

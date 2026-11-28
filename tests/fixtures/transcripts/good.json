@@ -1,0 +1,20 @@
+{
+  "_note": "TASLAK (Ek A madde 17) — 6/6 SPIKES. Hemşirelik hocasıyla kontrol edin.",
+  "scenarioId": "zk-kritik-baba",
+  "expected": { "S1": ["yapildi"], "P": ["yapildi"], "I": ["yapildi"], "K": ["yapildi"], "E": ["yapildi"], "S2": ["yapildi"] },
+  "dialogue": [
+    { "speaker": "user", "text": "Merhaba, ben Ayşe, babanızın hemşiresiyim. Şuraya oturalım mı, konuşmak için uygun musunuz?", "t": 2000 },
+    { "speaker": "character", "text": "Evet, tabii. Babam nasıl?", "t": 9000, "emotion": "endiseli" },
+    { "speaker": "user", "text": "Babanızın durumu hakkında size şimdiye kadar ne anlatıldı?", "t": 14000 },
+    { "speaker": "character", "text": "Biraz nefes darlığı var dediler. İyileşiyordu ama.", "t": 20000, "emotion": "endiseli" },
+    { "speaker": "user", "text": "Size durumu ayrıntılı olarak anlatmamı ister misiniz?", "t": 26000 },
+    { "speaker": "character", "text": "Evet, lütfen. Her şeyi bilmek istiyorum.", "t": 31000, "emotion": "endiseli" },
+    { "speaker": "user", "text": "Size üzücü bir haber vermem gerekiyor. Babanız bu gece kendi başına yeterince nefes alamadı, şu an bir makine nefes almasına yardım ediyor.", "t": 37000 },
+    { "speaker": "character", "text": "Hayır… Dün akşam konuştuk, iyiydi…", "t": 48000, "emotion": "agliyor" },
+    { "speaker": "user", "text": "Bunu duymak çok zor, biliyorum. Buradayım, acele etmeyin.", "t": 54000 },
+    { "speaker": "character", "text": "Teşekkür ederim… Şimdi ne olacak?", "t": 62000, "emotion": "uzgun" },
+    { "speaker": "user", "text": "Önümüzdeki iki gün çok önemli. Doktorumuz saat beşte sizinle görüşecek. Aklınıza takılan başka bir şey var mı?", "t": 68000 },
+    { "speaker": "character", "text": "Kardeşime haber vermeli miyim?", "t": 78000, "emotion": "uzgun" },
+    { "speaker": "user", "text": "Bunu doktorla görüştükten sonra birlikte konuşalım. Ben buradayım, ihtiyacınız olursa beni çağırın.", "t": 83000 }
+  ]
+}
