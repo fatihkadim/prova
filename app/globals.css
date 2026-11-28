@@ -967,14 +967,15 @@ html[data-cookie-bar="1"] .sticky-start { bottom: 4.25rem; }
 }
 
 /* Başlıklar: serif, normal kalınlık; boyutla güç verir. Degrade yok. */
-[data-theme="light"] h1,
-[data-theme="light"] h2,
-[data-theme="light"] .font-serif-display {
+/* Başlık yazı tipi iki temada da aynı (serif, normal kalınlık): tema değişince yazı karakteri değişmesin. */
+h1,
+h2,
+.font-serif-display {
   font-family: var(--font-serif), Georgia, "Times New Roman", serif;
   font-weight: 400;
   letter-spacing: -0.02em;
 }
-[data-theme="light"] h1 { letter-spacing: -0.035em; line-height: 0.95; }
+h1 { letter-spacing: -0.035em; line-height: 0.95; }
 [data-theme="light"] .text-shine {
   background: none;
   -webkit-background-clip: border-box;
@@ -1035,3 +1036,46 @@ html[data-cookie-bar="1"] .sticky-start { bottom: 4.25rem; }
 @media (prefers-reduced-motion: reduce) {
   .ring-tile { animation: none; }
 }
+
+/* Senaryo çemberi: bir yüze basınca çember sola kayar, sağda bilgi paneli açılır. */
+.ring-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0fr;
+  align-items: start;
+  transition: grid-template-columns 550ms var(--ease-apple), gap 550ms var(--ease-apple);
+}
+.ring-stage.is-open {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  gap: 1.5rem;
+}
+.ring-panel {
+  min-width: 0;
+  overflow: hidden;
+  align-self: center;
+}
+.ring-panel-inner {
+  max-height: 620px;
+  animation: ring-panel-in 500ms var(--ease-apple) both;
+}
+@keyframes ring-panel-in {
+  from { opacity: 0; transform: translateX(40px); }
+}
+.ring-tile {
+  padding: 0;
+  cursor: pointer;
+}
+.ring-tile[data-selected="true"] {
+  opacity: 1;
+  filter: none;
+  z-index: 3;
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
+  transform: translate(-50%, -50%) rotate(0deg) scale(1.15);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring-stage { transition: none; }
+  .ring-panel-inner { animation: none; }
+}
+
+/* Mercan (koyu temada beyaz) yuvarlaklardaki "+" simgesi zeminle aynı renkte kalmasın. */
+[data-theme="dark"] .bg-coral.text-white { color: var(--bg); }
