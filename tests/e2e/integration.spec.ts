@@ -3,7 +3,7 @@
 // Tek tek: npx playwright test -g "E2E-08"
 // Sahte kamera/mikrofon: playwright.config.ts (--use-fake-device-for-media-stream). Mock STT, mock LLM, mock TTS.
 import { expect, test } from "@playwright/test";
-import { begin, createSession, speakMockTurns, watchConsole } from "./helpers";
+import { begin, createSession, speakMockTurns, watchConsole, asInstructor } from "./helpers";
 
 test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur → Bitir → karne (ölçülmüş metrikler + göz teması)", async ({ page }) => {
   const c = watchConsole(page);
@@ -71,14 +71,18 @@ test("E2E-11 Tema seçimi bütün sayfalarda korunur ve ilk boyamada uygulanır 
   }
 });
 
-test("E2E-12 Karne gezinmesi: 'Eğitmen onayı bekliyor' → eğitmen sayfası → Onayla → rozet; 'Tekrar dene' → vaka sayfası", async ({ page, request }) => {
+test("E2E-12 Karne gezinmesi: kullanıcı 'onay bekliyor' görür; eğitmen 'İncele ve onayla' → Onayla → adıyla rozet; 'Tekrar dene' → vaka sayfası", async ({ page, request }) => {
   const id = await createSession(request);
   await page.goto(`/report/${id}`);
-  await page.getByRole("link", { name: "Eğitmen onayı bekliyor" }).click();
+  await expect(page.getByTestId("pending-badge")).toHaveText("Eğitmen onayı bekliyor");
+  await expect(page.getByTestId("review-link")).toHaveCount(0);
+  await asInstructor(page);
+  await page.reload();
+  await page.getByTestId("review-link").click();
   await expect(page).toHaveURL(new RegExp(`/instructor/${id}`));
   await page.getByTestId("approve").click();
   await expect(page).toHaveURL(new RegExp(`/report/${id}`));
-  await expect(page.getByTestId("approved-badge")).toBeVisible();
+  await expect(page.getByTestId("approved-badge")).toHaveText("Test Hoca onayladı");
   await page.getByRole("link", { name: "Tekrar dene" }).click();
   await expect(page).toHaveURL(/\/case\/zk-kritik-baba/);
 });

@@ -73,3 +73,11 @@ export async function begin(page: Page) {
   await expect(page.getByTestId("countdown")).toBeVisible();
   await expect(page.getByTestId("countdown")).toBeHidden({ timeout: 6_000 });
 }
+
+/** Bu sayfanın tarayıcı bağlamını eğitmen rolüne geçirir (şifresiz rol girişi). */
+export async function asInstructor(page: Page, name = "Test Hoca") {
+  await page.context().addCookies([
+    { name: "prova-rol", value: "egitmen", domain: "localhost", path: "/" },
+    { name: "prova-ad", value: encodeURIComponent(name), domain: "localhost", path: "/" },
+  ]);
+}

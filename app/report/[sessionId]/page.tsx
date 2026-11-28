@@ -16,6 +16,7 @@ import { ReportTranscript } from "@/components/ReportTranscript";
 import { userSegments } from "@/lib/audio/segments";
 import { SelfRating } from "@/components/SelfRating";
 import { systemScore } from "@/lib/self-rating";
+import { getRole } from "@/lib/role-server";
 
 const NOT_MEASURED = "ölçülmedi";
 const WPM_TEXT = { yavas: "yavaş", ideal: "ideal", hizli: "hızlı" } as const;
@@ -29,6 +30,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
   const evaluation = { ...ev, ...(session.instructor?.edits ?? {}) };
   const measured = m.measured;
   const sysScore = systemScore(evaluation);
+  const { role } = await getRole();
   const topFiller = Object.entries(m.fillers.byWord).sort((a, b) => b[1] - a[1])[0];
   const markers = [
     ...(m.interruptions?.items.map((i) => ({ t: i.at, label: "araya girme" })) ?? []),
@@ -49,9 +51,13 @@ export default async function ReportPage({ params }: { params: Promise<{ session
       <TopBar>
         <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800" data-testid="no-unsupported-badge">✓ Kanıtsız puan yok</span>
         {session.instructor?.approved ? (
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-900" data-testid="approved-badge">Eğitmen onaylı</span>
+          <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-900" data-testid="approved-badge">
+            {session.instructor.by ? `${session.instructor.by} onayladı` : "Eğitmen onaylı"}
+          </span>
+        ) : role === "egitmen" ? (
+          <Link href={`/instructor/${session.id}`} className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900" data-testid="review-link">İncele ve onayla</Link>
         ) : (
-          <Link href={`/instructor/${session.id}`} className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-800">Eğitmen onayı bekliyor</Link>
+          <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-800" data-testid="pending-badge">Eğitmen onayı bekliyor</span>
         )}
         <Link href={`/case/${session.scenarioId}`} className="btn-primary">Tekrar dene</Link>
       </TopBar>
