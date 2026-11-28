@@ -1,17 +1,15 @@
 "use client";
-import { useState } from "react";
 import type { Emotion } from "@/lib/types";
 import { EMOTION_DOT, EMOTION_LABEL } from "@/lib/labels";
+import { CharacterAvatar } from "./CharacterAvatar";
 
-export function CharacterPanel({ name, emotion, intensity, speaking, hasAvatar }: {
-  name: string; emotion: Emotion; intensity: number; speaking: boolean; hasAvatar: boolean;
+export function CharacterPanel({ name, avatar, emotion, intensity, speaking, hasAvatar }: {
+  name: string; avatar?: string; emotion: Emotion; intensity: number; speaking: boolean; hasAvatar: boolean;
 }) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const src = `/characters/${name.toLocaleLowerCase("tr-TR")}-${emotion}.svg`;
   return (
     <div className="card flex flex-col items-center p-5" data-testid="character-panel">
-      {hasAvatar && !imgFailed ? (
-        <img key={src} src={src} alt={`${name} — ${EMOTION_LABEL[emotion]}`} className="char-img h-36 w-36" onError={() => setImgFailed(true)} />
+      {hasAvatar ? (
+        <CharacterAvatar name={name} avatar={avatar} emotion={emotion} alt={`${name} — ${EMOTION_LABEL[emotion]}`} className="h-36 w-36 ring-1 ring-glass-border" />
       ) : (
         <div className="flex h-36 w-36 items-center justify-center rounded-full glass text-7xl font-semibold text-fg">
           {name[0]}

@@ -3,15 +3,24 @@
   "mode": "sahne",
   "title": "Kendinizi tanıtın",
   "difficulty": "sakin",
-  "durationMin": 6,
-  "brief": "Bir mülakatın ilk bölümü. Mülakatçı önce kendinizi tanıtmanızı isteyecek, ardından birkaç takip sorusu soracak. İlk cevabınızda 1–2 dakika konuşun.",
+  "durationMin": 10,
+  "brief": "Bir iş ya da staj mülakatının tanışma bölümü. Mülakatçı önce kendinizi tanıtmanızı isteyecek; ardından motivasyonunuzu, deneyiminizi, güçlü ve gelişime açık yanlarınızı, ekip çalışmanızı ve hedeflerinizi soracak. İlk cevabınızda 1–2 dakika konuşun; diğer cevaplarda somut bir örnek vermeye çalışın. Sonunda mülakatçıya bir soru sormanız beklenir.",
   "learnerRole": "Bir iş ya da staj mülakatındaki adaysınız.",
+  "counterparts": [
+    {"id": "kadin", "label": "Kadın", "name": "Mülakatçı", "avatar": "mulakatci-kadin", "voice": {"provider": "freya", "voiceId": "leyla", "fallbackElevenlabsVoiceId": "Xb7hH8MSUJpSbSDYk0k2", "fallbackOpenaiVoice": "coral"}},
+    {"id": "erkek", "label": "Erkek", "name": "Mülakatçı", "avatar": "mulakatci", "voice": {"provider": "elevenlabs", "voiceId": "onwK4e9ZLuTAKqWW03F9", "fallbackFreyaVoiceId": "ali", "fallbackOpenaiVoice": "onyx"}}
+  ],
   "framework": "SUNUM",
   "question": "Merhaba, hoş geldiniz. Kendinizden kısaca bahseder misiniz?",
   "followUps": [
     "Teşekkürler. Neden bu alanı seçtiniz?",
+    "Eğitiminizde ya da önceki deneyimlerinizde sizi en çok geliştiren şey neydi?",
     "En güçlü yanınız nedir? Bir örnekle anlatır mısınız?",
-    "Geliştirmek istediğiniz bir yanınız var mı?",
-    "Neden bu pozisyonda çalışmak istiyorsunuz?"
+    "Geliştirmek istediğiniz bir yanınız var mı? Bunun için neler yapıyorsunuz?",
+    "Bir ekipte çalışırken genelde nasıl bir rol üstlenirsiniz?",
+    "Zamanın dar olduğu ya da baskı altında kaldığınız bir anı anlatır mısınız? Nasıl başa çıktınız?",
+    "Neden bu pozisyonda çalışmak istiyorsunuz?",
+    "Beş yıl sonra kendinizi nerede görüyorsunuz?",
+    "Son olarak, bize sormak istediğiniz bir şey var mı?"
   ]
 }

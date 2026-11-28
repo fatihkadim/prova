@@ -1,6 +1,12 @@
 // .env okuma + metrik eşikleri. Model adları koda gömülmez (proje.md 0.9).
 // Not: env değerleri fonksiyonla okunur ki testler process.env'i değiştirebilsin.
 
+/** "Selin" → "SELIN", "Çağrı" → "CAGRI" (ortam değişkeni adı için). */
+function asciiUpper(s: string): string {
+  const map: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", İ: "i" };
+  return s.replace(/[çğıöşüİ]/gi, (c) => map[c] ?? map[c.toLocaleLowerCase("tr-TR")] ?? c).toUpperCase().replace(/[^A-Z0-9]/g, "_");
+}
+
 function env(name: string, fallback = ""): string {
   const v = process.env[name];
   return v === undefined || v === "" ? fallback : v;
@@ -36,6 +42,8 @@ export const serverConfig = {
   ttsProvider: () => env("TTS_PROVIDER", "freya") as TTSProviderName,
   elevenlabsApiKey: () => env("ELEVENLABS_API_KEY"),
   elevenlabsVoiceId: () => env("ELEVENLABS_VOICE_ID"),
+  /** Karakter sesini yerelde değiştirmek için: ELEVENLABS_VOICE_EMRE, _MURAT…; yoksa boş (senaryodaki ses). */
+  elevenlabsVoiceOverride: (characterName?: string) => (characterName ? env(`ELEVENLABS_VOICE_${asciiUpper(characterName)}`) : ""),
   elevenlabsModel: () => env("ELEVENLABS_MODEL", "eleven_v3"),
   openaiTtsModel: () => env("OPENAI_TTS_MODEL", "gpt-4o-mini-tts"),
   openaiTtsVoice: () => env("OPENAI_TTS_VOICE", "coral"),

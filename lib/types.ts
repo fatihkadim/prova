@@ -19,6 +19,31 @@ export type Framework = "SPIKES" | "STAR" | "SUNUM" | "SATIS";
 
 export type VoiceProviderName = "freya" | "elevenlabs" | "openai";
 
+/**
+ * Karakter sesi. Ana sağlayıcı çalışmazsa (kredi, anahtar, hata) zincirdeki diğer sağlayıcılarda
+ * aynı cinsiyette yedek sesler kullanılır; yedek verilmezse o sağlayıcının varsayılan sesi çalar.
+ */
+export interface CounterpartVoice {
+  provider: VoiceProviderName;
+  voiceId: string;
+  fallbackFreyaVoiceId?: string;
+  fallbackElevenlabsVoiceId?: string;
+  fallbackOpenaiVoice?: string;
+}
+
+export type CounterpartId = "kadin" | "erkek";
+/** Karşıdaki kişi seçeneği: kimlik + ses. Verilmeyen alanlar temel senaryodan gelir. */
+export interface Counterpart {
+  id: CounterpartId;
+  label: string;
+  name: string;
+  age?: number;
+  relation?: string;
+  avatar: string;
+  voice: CounterpartVoice;
+  brief?: string;
+}
+
 export interface Scenario {
   id: string;
   mode: Mode;
@@ -43,13 +68,22 @@ export interface Scenario {
     /** Karakterin konuşma boyunca sırayla, doğal biçimde soracağı sorular (konuşmayı canlı ve uzun tutar). */
     questions?: string[];
     triggers: { onJargon: string; onBluntNews: string; onEmpathy: string; onRush: string };
-    voice: { provider: VoiceProviderName; voiceId: string };
+    voice: CounterpartVoice;
+    /** Görsel dosya adı kökü (public/characters/<avatar>-<duygu>.webp); yoksa addan türetilir. */
+    avatar?: string;
   };
   question?: string;
   /** Açık karar: Sahne modunda mülakatçının tek takip sorusu. */
   followUp?: string;
   /** Sahne modunda sırayla sorulacak takip soruları (varsa followUp yerine kullanılır). */
   followUps?: string[];
+  /** Karşıdaki kişi seçenekleri (kadın/erkek): ses ve kimlik. Vaka sayfasında seçilir. */
+  counterparts?: Counterpart[];
+  /** Seçilmiş seçenekle oluşturulan senaryoda: temel senaryo kimliği ve seçilen seçenek. */
+  baseId?: string;
+  counterpartId?: CounterpartId;
+  /** Sahne modunda (karakter yoksa) seçilen mülakatçı. */
+  interviewer?: { name: string; avatar: string; voice: CounterpartVoice };
   framework: Framework;
   /** Karakterin tutarlı kalması gereken gerçekler: Zor Konuşma'da vaka, Satış'ta ürün ve müşteri şirket bilgisi. */
   medicalFacts?: string;

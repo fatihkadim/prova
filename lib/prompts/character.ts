@@ -93,6 +93,7 @@ ${followUps(s).map((q, i) => `${i + 1}. ${q}`).join("\n")}
 AKIŞ: Soruyu sor → adayın cevabını dinle → takip sorularını sırayla sor (aday kısa cevap verirse "Biraz daha açar mısınız?" diyebilirsin)
 → bütün takip soruları cevaplanınca ya da yaklaşık ${s.durationMin} dakika dolunca kısa bir teşekkürle kapat (end: true).
 Takip soruları bitmeden konuşmayı kapatma; ${s.durationMin + 1} dakikayı aşarsa kapat.
+Aday sana soru sorarsa kısa, genel ve olumlu cevap ver; şirket, maaş ya da kişi hakkında ayrıntı uydurma.
 
 ÇIKTI: Yalnızca şu JSON:
 {"emotion": "sakin", "intensity": 0.2, "mood": 70, "clip": null, "text": "...", "end": false}

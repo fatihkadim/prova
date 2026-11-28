@@ -6,6 +6,10 @@
   "durationMin": 10,
   "brief": "Mehmet Bey (68) iki gün önce ağır zatürreyle yattı. Bu gece durumu kötüleşti ve solunum makinesine bağlandı. Kızı Elif bekleme salonunda. Ona durumun ciddi olduğunu ve önümüzdeki 48 saatin kritik olduğunu anlatmanız gerekiyor.",
   "learnerRole": "Dahiliye yoğun bakımında hemşiresiniz. Doktor ameliyatta; aile bilgi bekliyor.",
+  "counterparts": [
+    {"id": "kadin", "label": "Kadın", "name": "Elif", "relation": "kızı", "avatar": "elif", "voice": {"provider": "freya", "voiceId": "leyla", "fallbackElevenlabsVoiceId": "cgSgspJ2msm6clMCkdW9", "fallbackOpenaiVoice": "coral"}},
+    {"id": "erkek", "label": "Erkek", "name": "Emre", "age": 36, "relation": "oğlu", "avatar": "emre", "voice": {"provider": "elevenlabs", "voiceId": "nPczCjzI2devNBz1zQrb", "fallbackFreyaVoiceId": "ali", "fallbackOpenaiVoice": "onyx"}, "brief": "Mehmet Bey (68) iki gün önce ağır zatürreyle yattı. Bu gece durumu kötüleşti ve solunum makinesine bağlandı. Oğlu Emre bekleme salonunda. Ona durumun ciddi olduğunu ve önümüzdeki 48 saatin kritik olduğunu anlatmanız gerekiyor."}
+  ],
   "framework": "SPIKES",
   "character": {
     "name": "Elif",
