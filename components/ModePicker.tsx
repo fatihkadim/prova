@@ -15,7 +15,7 @@ const MODES: { id: Mode; title: string; desc: string; icon: React.ReactNode }[] 
   },
   {
     id: "sahne",
-    title: "Sahne",
+    title: "Mülakat ve Sunum",
     desc: "Mülakat ve sunum provası. Dolgu kelimeleri, hız, duraklama, ton.",
     icon: (
       <>

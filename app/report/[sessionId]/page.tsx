@@ -14,6 +14,7 @@ import { ReportSales, ReportSpikes, countDoneSteps } from "@/components/ReportSp
 import { ReportStage } from "@/components/ReportStage";
 import { SuggestionCard } from "@/components/SuggestionCard";
 import { TurkishStyleCard } from "@/components/TurkishStyleCard";
+import { ReportHighlights } from "@/components/ReportHighlights";
 import { computePlaza } from "@/lib/metrics/plaza";
 import { computeAddress } from "@/lib/metrics/address";
 import { FillerTimeline } from "@/components/FillerTimeline";
@@ -103,6 +104,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
 
         {/* Kullanıcı önce kendi hissini verir, karnenin ayrıntıları sonra açılır. Eğitmen beklemeden görür. */}
         <SurveyGate sessionId={session.id} enabled={askSurvey}>
+        <ReportHighlights evaluation={evaluation} scenarioId={session.scenarioId} />
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
           <div className="flex flex-col gap-6">
             {evaluation.spikes ? (

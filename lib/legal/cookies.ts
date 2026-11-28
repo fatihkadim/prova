@@ -77,6 +77,18 @@ export const STORED_ITEMS: StoredItem[] = [
     duration: "Sekme kapanınca silinir",
   },
   {
+    name: "prova-acilis", kind: "Oturum depolaması (sessionStorage)", category: "İşlevsel (tercih)", party: "Birinci taraf", personal: false,
+    purpose: "Açılış animasyonunun bu sekmede bir kez gösterildiğini hatırlamak; her sayfada tekrar oynamasın.",
+    content: "\"1\"",
+    duration: "Sekme kapanınca silinir",
+  },
+  {
+    name: "prova-canli-koc", kind: "Yerel depolama (localStorage)", category: "İşlevsel (tercih)", party: "Birinci taraf", personal: false,
+    purpose: "Prova ayarlarındaki \"Canlı koç\" tercihinizi hatırlamak.",
+    content: "\"1\" ya da \"0\"",
+    duration: "Siz silene kadar",
+  },
+  {
     name: "prova-motion", kind: "Oturum depolaması (sessionStorage)", category: "İşlevsel (tercih)", party: "Birinci taraf", personal: false,
     purpose: "Bilgisayarınız animasyonlara yetişemiyorsa arka plan hareketini bu sekmede durdurmak.",
     content: "\"low\"",

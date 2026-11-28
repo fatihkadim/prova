@@ -90,6 +90,9 @@ test("E2E-12 Karne gezinmesi: kullanıcı 'onay bekliyor' görür; eğitmen 'İn
   await page.getByTestId("approve").click();
   await expect(page).toHaveURL(new RegExp(`/report/${id}`));
   await expect(page.getByTestId("approved-badge")).toHaveText("Test Hoca onayladı");
+  // Karnenin başındaki özet: iyi yapılan, en önemli eksik, denenecek cümle ve yeniden prova düğmesi.
+  await expect(page.getByTestId("report-highlights")).toBeVisible();
+  await expect(page.getByTestId("hl-retry")).toHaveAttribute("href", /\/case\/zk-kritik-baba/);
   // Karnenin altındaki "Sırada ne var?" kartı: Tekrar dene ve Ana sayfaya dön (üst çubukta artık yok).
   await expect(page.getByTestId("report-next")).toBeVisible();
   await page.getByTestId("report-home").click();

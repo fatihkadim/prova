@@ -25,7 +25,7 @@ export const FAQ: FaqItem[] = [
     "id": "uygulama-nedir",
     "category": "baslangic",
     "q": "Prova nedir, ne işe yarar?",
-    "a": "Prova, zor bir konuşmayı gerçek bir insanın karşısına çıkmadan önce sanal bir karakterle denemenizi sağlayan bir iletişim becerisi koçudur. Üç mod var: Zor Konuşma (hasta yakınına kötü haber verme, SPIKES karnesi), Sahne (mülakat ve sunum) ve Satış (itiraz eden müşteriyle görüşme). Bütün karakterler ve vakalar kurgusaldır. Prova bir eğitim aracıdır; son değerlendirme eğitmene aittir.",
+    "a": "Prova, zor bir konuşmayı gerçek bir insanın karşısına çıkmadan önce sanal bir karakterle denemenizi sağlayan bir iletişim becerisi koçudur. Üç mod var: Zor Konuşma (hasta yakınına kötü haber verme, SPIKES karnesi), Mülakat ve Sunum ve Satış (itiraz eden müşteriyle görüşme). Bütün karakterler ve vakalar kurgusaldır. Prova bir eğitim aracıdır; son değerlendirme eğitmene aittir.",
     "link": {
       "href": "/",
       "label": "Senaryolara göz at"

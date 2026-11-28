@@ -65,7 +65,7 @@ export function moodAtTime(points: { t: number; mood: number }[], t: number): nu
   return points.at(-1)!.mood;
 }
 
-export const MODE_LABEL: Record<Mode, string> = { "zor-konusma": "Zor Konuşma", sahne: "Sahne", satis: "Satış" };
+export const MODE_LABEL: Record<Mode, string> = { "zor-konusma": "Zor Konuşma", sahne: "Mülakat ve Sunum", satis: "Satış" };
 
 /** Karakterin kim olduğu: Zor Konuşma'da "hastanın kızı", Satış'ta unvanı ve şirketi. */
 export function characterRole(s: Scenario): string {

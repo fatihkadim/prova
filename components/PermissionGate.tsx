@@ -3,6 +3,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { startNavProgress } from "@/lib/nav-progress";
 import { Opening } from "./Opening";
+import { useAutoListen, useCoachPref, writeAutoListen, writeCoachPref } from "@/lib/auto-listen";
 
 type PermState = "bekliyor" | "verildi" | "reddedildi";
 type Kind = "audio" | "video";
@@ -70,6 +71,8 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
     }
   }
 
+  const coach = useCoachPref();
+  const autoListen = useAutoListen();
   const ready = mic === "verildi";
   const pending = (["audio", "video"] as Kind[]).filter((k) => (k === "audio" ? mic : cam) !== "verildi");
   const denied = mic === "reddedildi" || cam === "reddedildi";
@@ -77,7 +80,7 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
   return (
     <div className="card flex flex-col gap-4 p-5" data-testid="permission-gate">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Gerekli izinler</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Prova ayarları</p>
         <p className="mt-1 text-sm text-muted">Sesli prova için mikrofon gerekli. Kamera isteğe bağlı; açarsanız göz temasınız da ölçülür.</p>
       </div>
 
@@ -88,6 +91,23 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
         <PermRow testId="perm-cam" label="Kamera (isteğe bağlı)" state={cam} disabled={busy} toggleable onClick={() => (cam === "verildi" ? setCam("bekliyor") : ask(["video"]))} icon={
           <><path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" /></>
         } />
+      </div>
+
+      <div className="flex flex-col gap-2" data-testid="practice-prefs">
+        <SwitchRow
+          testId="coach-toggle"
+          label="Canlı koç"
+          detail={coach ? "Açık · adımlar, sıradaki hamle ve anlık uyarılar görünür" : "Kapalı · prova sırasında ipucu gösterilmez"}
+          on={coach}
+          onChange={writeCoachPref}
+        />
+        <SwitchRow
+          testId="auto-listen-toggle"
+          label="Otomatik dinleme"
+          detail={autoListen ? "Açık · karakter susunca mikrofon kendiliğinden dinler" : "Kapalı · konuşmak için dinleme dairesine basarsınız"}
+          on={autoListen}
+          onChange={writeAutoListen}
+        />
       </div>
 
       {pending.length === 2 && !denied && (
@@ -109,6 +129,8 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
         </p>
       )}
 
+      {/* Başlat düğmeleri: kart görünür oldukça ekranın altına yapışık durur (kaydırmadan başlanabilsin). */}
+      <div className="sticky-start sticky bottom-3 z-10 -mx-2 flex flex-col gap-2 rounded-2xl bg-bg/85 p-2 backdrop-blur-md">
       <button
         className="btn-primary"
         data-testid="start-voice"
@@ -118,7 +140,7 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
       >
         {opening && going === "ses" ? <Opening /> : "Başla"}
       </button>
-      {!ready && <p className="-mt-2 text-center text-xs text-muted">Başlamak için mikrofon izni gerekli</p>}
+      {!ready && <p className="text-center text-xs text-muted">Başlamak için mikrofon izni gerekli</p>}
       <button
         className={defaultInputMode === "text" ? "btn-primary" : "btn-outline"}
         data-testid="start-text"
@@ -128,7 +150,31 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
       >
         {opening && going === "yazi" ? <Opening /> : "Yazılı modla başla"}
       </button>
+      </div>
     </div>
+  );
+}
+
+/** Prova sırasında geçerli bir tercih (açık/kapalı). Tercih tarayıcıda hatırlanır. */
+function SwitchRow({ testId, label, detail, on, onChange }: { testId: string; label: string; detail: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      data-testid={testId}
+      data-no-progress
+      onClick={() => onChange(!on)}
+      className="glass flex items-center gap-3 rounded-2xl px-4 py-2.5 text-left transition-colors hover:bg-glass-strong"
+    >
+      <span className="flex-1">
+        <span className="block text-sm font-semibold">{label}</span>
+        <span className="block text-xs text-muted">{detail}</span>
+      </span>
+      <span className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-300 ${on ? "bg-fg" : "bg-fg/20"}`} aria-hidden>
+        <span className={`inline-block h-4 w-4 rounded-full bg-bg transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${on ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+      </span>
+    </button>
   );
 }
 
@@ -144,7 +190,7 @@ function PermRow({ testId, label, state, disabled, onClick, icon, toggleable = f
       onClick={onClick}
       disabled={disabled || (granted && !toggleable)}
       aria-pressed={toggleable ? granted : undefined}
-      className="glass flex items-center gap-3 rounded-2xl px-4 py-3 text-left transition-colors hover:bg-glass-strong disabled:cursor-default"
+      className="glass flex items-center gap-3 rounded-2xl px-4 py-2.5 text-left transition-colors hover:bg-glass-strong disabled:cursor-default"
     >
       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-500 ${granted ? "bg-fg text-bg" : "glass text-fg"}`}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{icon}</svg>

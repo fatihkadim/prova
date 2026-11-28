@@ -302,7 +302,7 @@ test("SMOKE-26 İzin kartı: kamera daha önce izinli olsa da kendiliğinden iş
   c.expectNoErrors();
 });
 
-test("SMOKE-27 Dinleme dairesi: otomatik dinleme kapalıyken mikrofon kapalı başlar; daireye basınca dinler, yine basınca kapanır; kadın/erkek seçimi sayfayı yeniden yüklemeden değişir", async ({ page }) => {
+test("SMOKE-27 Dinleme dairesi: otomatik dinleme (vaka sayfasında) kapalıyken mikrofon kapalı başlar; daireye basınca dinler, yine basınca kapanır; kadın/erkek seçimi sayfayı yeniden yüklemeden değişir", async ({ page }) => {
   const c = watchConsole(page);
   await page.goto("/case/zk-kritik-baba");
   await page.evaluate(() => ((window as unknown as { __noReload: boolean }).__noReload = true));
@@ -311,10 +311,12 @@ test("SMOKE-27 Dinleme dairesi: otomatik dinleme kapalıyken mikrofon kapalı ba
   await expect(page.getByTestId("counterpart-erkek")).toHaveAttribute("aria-checked", "true");
   expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true); // tam sayfa yüklenmedi
 
-  await page.goto("/session/zk-kritik-baba?giris=ses");
-  await page.evaluate(() => localStorage.setItem("prova-otomatik-dinleme", "0"));
-  await page.reload();
+  // Otomatik dinleme vaka sayfasındaki "Prova ayarları"ndan kapatılır; prova ekranı tercihi okur.
+  await page.goto("/case/zk-kritik-baba");
+  await page.getByTestId("auto-listen-toggle").click();
   await expect(page.getByTestId("auto-listen-toggle")).toHaveAttribute("aria-checked", "false");
+  await page.goto("/session/zk-kritik-baba?giris=ses");
+  await expect(page.getByTestId("auto-listen-toggle")).toHaveCount(0); // prova ekranında ayar çipi yok
   await begin(page);
   const status = page.getByTestId("loop-status");
   await expect(status).toHaveAttribute("data-status", "dinliyor", { timeout: 15_000 });
@@ -323,9 +325,5 @@ test("SMOKE-27 Dinleme dairesi: otomatik dinleme kapalıyken mikrofon kapalı ba
   await expect(status).toHaveAttribute("data-mic", "acik");
   await page.getByTestId("listen-button").click();
   await expect(status).toHaveAttribute("data-mic", "kapali");
-  // Ayarı açınca sıra kullanıcıdaysa hemen dinler.
-  await page.getByTestId("auto-listen-toggle").click();
-  await expect(page.getByTestId("auto-listen-toggle")).toHaveAttribute("aria-checked", "true");
-  await expect(status).toHaveAttribute("data-mic", "acik");
   c.expectNoErrors();
 });

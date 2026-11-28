@@ -835,3 +835,71 @@ h3 {
     transform: none;
   }
 }
+
+/* ───────────── Açılış: sekme simgesinin noktası ortada belirir, rengi büyüyüp ekranı kaplar, sonra büyümeye devam
+   ederken saydamlaşır ve site görünür. Sekme başına bir kez (app/layout.tsx splashScript); tıklamaları hiç engellemez.
+   Yalnızca transform ve opacity canlandırılır (ekran kartında çalışır): maske/clip-path her karede tüm ekranı yeniden
+   boyadığı için takılıyordu. ───────────── */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  background: var(--bg);
+  animation: splash-out 0.45s ease-out 1.05s forwards;
+}
+html[data-splash="off"] .splash { display: none; }
+/* Faviconun noktası (simgenin kenarı gösterilmez). */
+.splash-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 9999px;
+  background: var(--fg);
+  animation:
+    splash-dot-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    splash-dot-pulse 0.32s ease-in-out 0.4s,
+    splash-dot-hide 0.01s linear 0.98s forwards; /* renk ekranı kapladıktan sonra nokta kalmasın */
+}
+/* Noktanın rengi: büyük çizilip küçültülmüş başlar (büyürken kenarı bulanıklaşmasın); --splash-k = 28px / çap. */
+.splash-fill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300vmax;
+  height: 300vmax;
+  margin: -150vmax 0 0 -150vmax;
+  border-radius: 9999px;
+  background: var(--fg);
+  transform: scale(var(--splash-k, 0.01));
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: splash-fill 0.75s cubic-bezier(0.7, 0, 0.25, 1) 0.68s forwards;
+}
+@keyframes splash-dot-in {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes splash-dot-hide {
+  to { opacity: 0; }
+}
+@keyframes splash-dot-pulse {
+  50% { transform: scale(1.25); }
+}
+@keyframes splash-fill {
+  0% { opacity: 1; transform: scale(var(--splash-k, 0.01)); }
+  55% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes splash-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash { display: none; }
+}
+
+/* Çerez şeridi görünürken altta yapışık başlat düğmeleri şeridin üstünde kalır. */
+html[data-cookie-bar="1"] .sticky-start { bottom: 4.25rem; }

@@ -216,7 +216,7 @@ export function MyScenarioCreator({ initial, hasConsent, initialType }: { initia
       )}
 
       {mine.length > 0 && (
-        <section data-testid="my-list">
+        <section id="senaryolarim" className="scroll-mt-28" data-testid="my-list">
           <h2 className="text-lg font-semibold">Senaryolarım</h2>
           <p className="text-sm text-muted">Yalnızca bu cihazda siz görürsünüz.</p>
           <ul className="mt-3 grid gap-3 md:grid-cols-2">

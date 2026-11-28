@@ -226,8 +226,13 @@ test("E2E-19 Hiç konuşmadan Bitir: değerlendirme beklenmez, 'konuşma algıla
 });
 
 test("E2E-20 Canlı koç: açılınca adım çubuğu görünür; ikinci cevaptan sonra sıradaki hamle ve örnek cümle gelir, cevap verince kaybolur", async ({ page }) => {
-  await page.goto("/session/satis-b2b-yazilim~kadin?giris=yazi");
+  // Canlı koç vaka sayfasındaki "Prova ayarları"ndan açılır; tercih hatırlanır.
+  await page.goto("/case/satis-b2b-yazilim~kadin");
+  await expect(page.getByTestId("coach-toggle")).toHaveAttribute("aria-checked", "false");
   await page.getByTestId("coach-toggle").click();
+  await expect(page.getByTestId("coach-toggle")).toHaveAttribute("aria-checked", "true");
+  await page.getByTestId("start-text").click();
+  await expect(page).toHaveURL(/\/session\//, { timeout: 30_000 });
   await begin(page);
   await expect(page.getByTestId("coach-steps")).toBeVisible();
   for (const [i, m] of ["Merhaba, ben Göktuğ, Prova yazılımdan arıyorum.", "Size kısaca ürünümüzden bahsedeyim."].entries()) {
