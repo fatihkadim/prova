@@ -3,7 +3,7 @@
 // Tek tek: npx playwright test -g "E2E-08"
 // Sahte kamera/mikrofon: playwright.config.ts (--use-fake-device-for-media-stream). Mock STT, mock LLM, mock TTS.
 import { expect, test } from "@playwright/test";
-import { begin, createSession, speakMockTurns, watchConsole, asInstructor } from "./helpers";
+import { begin, createSession, speakMockTurns, watchConsole, asInstructor, answerSurvey } from "./helpers";
 
 test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur → Bitir → karne (ölçülmüş metrikler + göz teması)", async ({ page }) => {
   const c = watchConsole(page);
@@ -18,6 +18,7 @@ test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur �
   await speakMockTurns(page, 2);
   await page.getByTestId("finish").click();
   await expect(page).toHaveURL(/\/report\//, { timeout: 60_000 });
+  await answerSurvey(page);
   await expect(page.getByTestId("spikes-list")).toBeVisible();
   await expect(page.getByTestId("tile-wpm")).not.toContainText("ölçülmedi");
   await expect(page.getByTestId("tile-interruptions")).not.toContainText("ölçülmedi");
@@ -36,6 +37,7 @@ test("E2E-09 Sahne sesli prova + kamera: soru sesli sorulur → 1 tur → Bitir 
   await speakMockTurns(page, 1);
   await page.getByTestId("finish").click();
   await expect(page).toHaveURL(/\/report\//, { timeout: 60_000 });
+  await answerSurvey(page);
   await expect(page.getByTestId("stage-report")).toBeVisible();
   await expect(page.getByTestId("tile-monotony")).toBeVisible();
   await expect(page.getByTestId("tile-gaze")).toBeVisible();
@@ -148,6 +150,15 @@ test("E2E-15 Konuşma biter → karnede transkript PDF ve Word olarak indirilir;
     const bytes = await readFile((await dl.path())!);
     expect(bytes.subarray(0, magic.length).toString()).toBe(magic);
     expect(bytes.length).toBeGreaterThan(1000);
+  }
+  {
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-txt").click()]);
+    expect(dl.suggestedFilename()).toMatch(/^Prova - Yoğun bakımdaki baba - .*\.txt$/);
+    const { readFile } = await import("node:fs/promises");
+    const text = (await readFile((await dl.path())!)).toString("utf8");
+    expect(text.charCodeAt(0)).toBe(0xfeff); // BOM: Not Defteri Türkçe karakterleri doğru okur
+    expect(text).toContain("KONUŞMA TRANSKRİPTİ");
+    expect(text).toMatch(/\[\d{2}:\d{2}\] Siz:/);
   }
   c.expectNoErrors();
 });

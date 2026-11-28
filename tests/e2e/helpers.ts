@@ -81,3 +81,8 @@ export async function asInstructor(page: Page, name = "Test Hoca") {
     { name: "prova-ad", value: encodeURIComponent(name), domain: "localhost", path: "/" },
   ]);
 }
+
+/** Karnedeki "Kendini ne kadar hazır hissettin?" sorusunu cevaplar; ayrıntılar ancak bundan sonra görünür. */
+export async function answerSurvey(page: Page, value = 3) {
+  await page.getByTestId(`self-rating-${value}`).click();
+}

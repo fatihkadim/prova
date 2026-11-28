@@ -1,34 +1,10 @@
 "use client";
-import { useCallback, useSyncExternalStore } from "react";
 import { compareRatings } from "@/lib/self-rating";
-
-const KEY = (id: string) => `prova-self-rating:${id}`;
-const listeners = new Set<() => void>();
-const memory = new Map<string, number>(); // depolama kapalıysa bu sekmede yine de çalışsın
-
-function read(id: string): number | null {
-  try {
-    const v = Number(localStorage.getItem(KEY(id)));
-    if (v >= 1 && v <= 5) return v;
-  } catch { /* depolama kapalı */ }
-  return memory.get(id) ?? null;
-}
-
-function subscribe(cb: () => void) {
-  listeners.add(cb);
-  window.addEventListener("storage", cb);
-  return () => { listeners.delete(cb); window.removeEventListener("storage", cb); };
-}
+import { useSelfRating } from "@/lib/self-rating-store";
 
 /** Konuşma sonrası öz değerlendirme: kullanıcı 1–5 seçer, ardından sistem puanıyla karşılaştırma görür. Seçim bu tarayıcıda hatırlanır. */
 export function SelfRating({ sessionId, system }: { sessionId: string; system: number }) {
-  const self = useSyncExternalStore(subscribe, () => read(sessionId), () => null);
-
-  const choose = useCallback((v: number) => {
-    memory.set(sessionId, v);
-    try { localStorage.setItem(KEY(sessionId), String(v)); } catch { /* yok say */ }
-    listeners.forEach((l) => l());
-  }, [sessionId]);
+  const [self, choose] = useSelfRating(sessionId);
 
   const result = self !== null ? compareRatings(self, system) : null;
 

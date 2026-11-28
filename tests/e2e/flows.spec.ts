@@ -1,6 +1,6 @@
 // E2E — mock sağlayıcılarla (playwright.config.ts webServer env). proje.md 18.2.
 import { expect, test } from "@playwright/test";
-import { begin, asInstructor, createSession } from "./helpers";
+import { begin, asInstructor, createSession, answerSurvey } from "./helpers";
 
 test("E2E-1 Yazılı mod: senaryo → vaka → yazılı mod → 4 mesaj → Bitir → karne", async ({ page }) => {
   await page.goto("/");
@@ -20,6 +20,7 @@ test("E2E-1 Yazılı mod: senaryo → vaka → yazılı mod → 4 mesaj → Biti
   }
   await page.getByTestId("finish").click();
   await expect(page).toHaveURL(/\/report\//, { timeout: 30_000 });
+  await answerSurvey(page);
   await expect(page.getByTestId("spikes-list")).toBeVisible();
   await expect(page.getByTestId("tile-wpm")).toContainText("ölçülmedi");
   await expect(page.getByTestId("tile-interruptions")).toContainText("ölçülmedi");
@@ -47,6 +48,7 @@ test("E2E-3 Sahne modu: sahne-tanit → karnede dolgu sayısı", async ({ page }
   await expect(page.getByTestId("line-character")).toHaveCount(2, { timeout: 15_000 });
   await page.getByTestId("finish").click();
   await expect(page).toHaveURL(/\/report\//, { timeout: 30_000 });
+  await answerSurvey(page);
   await expect(page.getByTestId("tile-fillers")).toContainText("3");
 });
 
@@ -146,4 +148,23 @@ test.describe("rol girişi (rol seçilmemiş)", () => {
     await page.goto("/egitmen");
     await expect(page.getByTestId("instructor-only")).toBeVisible();
   });
+});
+
+test("E2E-17 Karne ayrıntıları anket cevaplanınca açılır; eğitmen anketsiz görür", async ({ page, request }) => {
+  const id = await createSession(request);
+  await page.goto(`/report/${id}`);
+  await expect(page.getByTestId("survey-gate")).toBeVisible();
+  await expect(page.getByTestId("spikes-list")).toHaveCount(0);
+  await expect(page.getByTestId("report-transcript")).toHaveCount(0);
+  await answerSurvey(page, 4);
+  await expect(page.getByTestId("self-rating-result")).toBeVisible();
+  await expect(page.getByTestId("spikes-list")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("spikes-list")).toBeVisible(); // seçim hatırlanır
+
+  const other = await createSession(request);
+  await asInstructor(page);
+  await page.goto(`/report/${other}`);
+  await expect(page.getByTestId("self-rating")).toHaveCount(0);
+  await expect(page.getByTestId("spikes-list")).toBeVisible();
 });

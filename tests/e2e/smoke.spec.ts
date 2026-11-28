@@ -3,7 +3,7 @@
 // Tek tek:        npx playwright test -g "SMOKE-05"
 // Liste ve açıklamalar: docs/test-plani.md
 import { expect, test } from "@playwright/test";
-import { begin, createSession, SCENARIOS, watchConsole, asInstructor } from "./helpers";
+import { begin, createSession, SCENARIOS, watchConsole, asInstructor, answerSurvey } from "./helpers";
 
 // ───────────── Sayfalar ─────────────
 
@@ -83,6 +83,7 @@ test("SMOKE-08 Kayıtlı oturumun karnesi açılır", async ({ page, request }) 
   const c = watchConsole(page);
   await page.goto(`/report/${id}`);
   await expect(page.getByTestId("report-title")).toContainText("Yoğun bakımdaki baba");
+  await answerSurvey(page);
   await expect(page.getByTestId("spikes-list")).toBeVisible();
   c.expectNoErrors();
 });
@@ -254,6 +255,6 @@ test("SMOKE-25 API transkript indirme: PDF ve Word dosyası döner, hatalı iste
   const docx = await request.get("/api/sessions/demo/transcript?format=docx");
   expect(docx.status()).toBe(200);
   expect((await docx.body()).subarray(0, 2).toString()).toBe("PK");
-  expect((await request.get("/api/sessions/demo/transcript?format=txt")).status()).toBe(400);
+  expect((await request.get("/api/sessions/demo/transcript?format=rtf")).status()).toBe(400);
   expect((await request.get("/api/sessions/20990101-000000-yokyok/transcript?format=pdf")).status()).toBe(404);
 });

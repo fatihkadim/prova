@@ -104,7 +104,7 @@ describe("INT-TRANSKRIPT", () => {
   });
 
   it("geçersiz format → 400, olmayan oturum → 404, kötü kimlik → 404", async () => {
-    expect((await call("demo", "txt")).status).toBe(400);
+    expect((await call("demo", "rtf")).status).toBe(400);
     expect((await call("20990101-000000-yokyok", "pdf")).status).toBe(404);
     expect((await call("../../etc", "pdf")).status).toBe(404);
   });
