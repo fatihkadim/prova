@@ -21,7 +21,10 @@ export default async function EgitmenPage() {
       <main className="mx-auto box-content max-w-page px-6 pb-24 pt-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h1 className="text-shine text-4xl font-semibold tracking-tight">Merhaba {name}</h1>
-          <Link href="/egitmen/senaryo" className="btn-primary" data-testid="open-studio">Senaryo üret</Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/telefon-botu" className="btn-outline" data-testid="open-phone-bot">Telefon botu</Link>
+            <Link href="/egitmen/senaryo" className="btn-primary" data-testid="open-studio">Senaryo üret</Link>
+          </div>
         </div>
         <p className="mt-3 text-muted" data-testid="waiting-count">
           {sessions.length === 0 ? "Henüz kaydedilmiş prova yok." : `${waiting} karne onay bekliyor, toplam ${sessions.length} prova.`}

@@ -8,6 +8,8 @@ export interface PlayerHooks {
   onEnd(turn: number, emotion: Emotion): void;
   /** Karakterin konuşma sesi (TTS) gerçekten duyulmaya başladı — gecikme ölçümü için. */
   onVoiceStart?(turn: number): void;
+  /** Her ses öğesi çalmadan önce: sesi başka yere yönlendirmek için (telefon botu → arayana giden akış). */
+  onElement?(a: HTMLAudioElement): void;
 }
 
 export class CharacterPlayer {
@@ -126,6 +128,7 @@ export class CharacterPlayer {
       a.volume = volume;
       this.baseVolume = volume;
       this.current = a;
+      this.hooks.onElement?.(a);
       if (onPlaying) a.addEventListener("playing", onPlaying, { once: true });
       const done = () => {
         if (this.current === a) this.current = null;

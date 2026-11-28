@@ -201,6 +201,10 @@ export interface Session {
   sttLog?: SttLogEntry[];
   /** Her tur: kullanıcı sustu → karakter sesi duyuldu (ms). */
   turnLatencyMs?: number[];
+  /** Görüşme kanalı: yoksa web. "telefon": santral üzerinden telefon botuyla yapıldı. */
+  channel?: "web" | "telefon";
+  /** Telefonda alınan açık rıza: sözlü ("evet") ya da tuşla (1). */
+  phoneConsent?: { method: "soz" | "tus"; at: string };
 }
 
 export interface SttLogEntry { t: number; text: string; dropped: "bos" | "prompt" | "yanki" | null; duringPlayback: boolean }

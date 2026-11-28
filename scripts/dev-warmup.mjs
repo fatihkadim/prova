@@ -23,6 +23,7 @@ export const WARMUP_TARGETS = [
   { method: "GET", path: "/gizlilik" },
   { method: "GET", path: "/cerezler" },
   { method: "GET", path: "/sss" }, // sıkça sorulan sorular
+  { method: "GET", path: "/telefon-botu" }, // eğitmen değilse yalnız uyarı gösterir; santrale bağlanmaz
   { method: "GET", path: "/senaryo-olustur" }, // kullanıcının kendi senaryosu (yalnız okur)
   { method: "GET", path: "/case/zk-kritik-baba" },
   { method: "GET", path: "/session/zk-kritik-baba?giris=ses" },
@@ -45,6 +46,7 @@ export const WARMUP_TARGETS = [
   { method: "GET", path: "/api/scenarios/generate" }, // yalnız POST → 405 (ücretli ajan çağrılmaz)
   { method: "GET", path: "/api/scenarios/dry-run" }, // yalnız POST → 405
   { method: "GET", path: "/api/consent" }, // yalnız rıza durumunu okur
+  { method: "GET", path: "/api/phone/config" }, // eğitmen çerezi yok → 403; şifre dönmez
   { method: "GET", path: "/api/role" }, // yalnız giriş durumunu okur, çerez yazmaz
   { method: "GET", path: "/api/sessions?id=isinma" }, // geçersiz/olmayan kimlik → 4xx, diske yazmaz
   { method: "GET", path: "/api/sessions/isinma/transcript?format=yok" }, // geçersiz format → 400

@@ -71,6 +71,19 @@ export const serverConfig = {
    * geliştirme ortamında şifresiz girilir (deneme), üretimde (NODE_ENV=production) eğitmen girişi kapalıdır.
    */
   instructorPassword: () => env("INSTRUCTOR_PASSWORD"),
+
+  // ── Santral (NCVAV) telefon botu ── Değerler yalnızca .env'de; tarayıcıya yalnızca eğitmenin bot sayfasına gider.
+  santralExtension: () => env("SANTRAL_SIP_EXTENSION"),
+  /** SIP kullanıcı adı (panelde "1099-SOLVEDEMO" gibi); boşsa dahili numarası. */
+  santralSipUsername: () => env("SANTRAL_SIP_USERNAME", env("SANTRAL_SIP_EXTENSION")),
+  santralSipPassword: () => env("SANTRAL_SIP_PASSWORD"),
+  santralSipDomain: () => env("SANTRAL_SIP_DOMAIN", "cls.ncvav.com"),
+  santralWssUrl: () => env("SANTRAL_WSS_URL", "wss://cls.ncvav.com:4443/ws"),
+  /** ICE için STUN sunucusu; "yok" yazılırsa kullanılmaz (STUN sunucusu yalnızca IP adresini görür). */
+  santralStunUrl: () => env("SANTRAL_STUN_URL", "stun:stun.l.google.com:19302"),
+  santralApiToken: () => env("SANTRAL_API_TOKEN"),
+  /** "Beni ara": botun dış arama öneki (santral panelinde Çağrı Yön Kuralları → Giden Çağrı). "0" → 05321234567. */
+  santralDialPrefix: () => env("SANTRAL_DIAL_PREFIX", "0"),
   /** Ücretli uç ve kayıt sınırlarını topluca ölçekler (1 = varsayılan; 2 = iki katı). lib/guard.ts */
   paidRateScale: () => {
     const n = Number(env("PAID_RATE_SCALE", "1"));

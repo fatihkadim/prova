@@ -43,6 +43,9 @@ const PostSchema = z.object({
   seal: z.string().max(100),
   sttLog: z.array(z.object({ t: z.number(), text: z.string().max(2000), dropped: z.enum(["bos", "prompt", "yanki"]).nullable(), duringPlayback: z.boolean() })).max(500).optional(),
   turnLatencyMs: z.array(z.number()).max(500).optional(),
+  // Telefon botundan gelen görüşme: rıza telefonda sözlü ya da tuşla alındı (arayan numarası hiç gönderilmez).
+  channel: z.enum(["web", "telefon"]).optional(),
+  phoneConsent: z.object({ method: z.enum(["soz", "tus"]), at: z.string().max(40) }).optional(),
 });
 
 /** Karneyi kaydeder: geçerli açık rıza şart; kayıt bu cihaza bağlanır. */
