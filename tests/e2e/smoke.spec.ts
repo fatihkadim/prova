@@ -7,13 +7,14 @@ import { begin, createSession, SCENARIOS, watchConsole, asInstructor, answerSurv
 
 // ───────────── Sayfalar ─────────────
 
-test("SMOKE-01 Ana sayfa açılır: başlık, iki mod kartı, senaryo kartları, konsol hatası yok", async ({ page }) => {
+test("SMOKE-01 Ana sayfa açılır: başlık, üç mod kartı, senaryo kartları, konsol hatası yok", async ({ page }) => {
   const c = watchConsole(page);
   await page.goto("/");
   await expect(page).toHaveTitle(/Prova/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ne prova etmek istiyorsunuz?");
   await expect(page.getByTestId("mode-zor-konusma")).toBeVisible();
   await expect(page.getByTestId("mode-sahne")).toBeVisible();
+  await expect(page.getByTestId("mode-satis")).toBeVisible();
   await expect(page.getByTestId("scenario-zk-kritik-baba")).toBeVisible();
   await expect(page.getByTestId("scenario-zk-ofkeli-ogul")).toBeVisible();
   c.expectNoErrors();
@@ -28,6 +29,10 @@ test("SMOKE-02 Mod geçişi: Sahne kartı Sahne senaryolarını, Zor Konuşma ka
   await expect(page.getByTestId("scenario-sahne-tanit")).toBeVisible();
   await expect(page.getByTestId("scenario-sahne-star")).toBeVisible();
   await expect(page.getByTestId("scenario-zk-kritik-baba")).toHaveCount(0);
+  await page.getByTestId("mode-satis").click();
+  await expect(page).toHaveURL(/\?mod=satis/);
+  await expect(page.getByTestId("scenario-satis-b2b-yazilim")).toBeVisible();
+  await expect(page.getByTestId("scenario-sahne-tanit")).toHaveCount(0);
   await page.getByTestId("mode-zor-konusma").click();
   await expect(page.getByTestId("scenario-zk-kritik-baba")).toBeVisible();
 });

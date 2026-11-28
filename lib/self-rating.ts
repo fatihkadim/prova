@@ -4,12 +4,13 @@ import { isUnsupported } from "@/lib/evidence";
 const POINTS: Record<StepStatus, number> = { yapildi: 1, kismen: 0.5, yapilmadi: 0 };
 
 /**
- * Karnenin yapı adımlarından (SPIKES / STAR / sunum yapısı) 1–5 arası sistem puanı.
+ * Karnenin yapı adımlarından (SPIKES / satış / STAR / sunum yapısı) 1–5 arası sistem puanı.
  * Kanıtsız adımlar yapılmamış sayılır. Puanlanacak adım yoksa null döner.
  */
 export function systemScore(ev: Evaluation): number | null {
   const pts: number[] = [];
   ev.spikes?.forEach((s) => pts.push(isUnsupported(s) ? 0 : POINTS[s.status]));
+  ev.sales?.forEach((s) => pts.push(isUnsupported(s) ? 0 : POINTS[s.status]));
   ev.star?.forEach((s) => pts.push(isUnsupported(s) ? 0 : POINTS[s.present]));
   if (ev.structure) {
     const st = ev.structure;

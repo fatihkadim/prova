@@ -3,6 +3,7 @@ import type { DialogueLine, Evaluation, Metrics, Scenario } from "@/lib/types";
 import { serverConfig } from "@/lib/config";
 import { buildSpikesEvaluatorPrompt } from "@/lib/prompts/evaluator-spikes";
 import { buildStageEvaluatorPrompt } from "@/lib/prompts/evaluator-stage";
+import { buildSalesEvaluatorPrompt } from "@/lib/prompts/evaluator-sales";
 import { EvaluationSchema, extractJson } from "@/lib/schemas";
 import { completeWithTimeout, getLLMProvider, type LLMProvider } from "@/lib/llm/client";
 import type { EvaluatorHint } from "@/lib/llm/mock";
@@ -16,8 +17,9 @@ export async function runEvaluation(
   metrics: Metrics,
   provider: LLMProvider = getLLMProvider(),
 ): Promise<Evaluation> {
-  const system = scenario.framework === "SPIKES"
-    ? buildSpikesEvaluatorPrompt(scenario, metrics, dialogue)
+  const system =
+    scenario.framework === "SPIKES" ? buildSpikesEvaluatorPrompt(scenario, metrics, dialogue)
+    : scenario.framework === "SATIS" ? buildSalesEvaluatorPrompt(scenario, metrics, dialogue)
     : buildStageEvaluatorPrompt(scenario, metrics, dialogue);
   const hint: EvaluatorHint = { kind: "evaluator", scenario, dialogue };
   let lastErr: unknown;

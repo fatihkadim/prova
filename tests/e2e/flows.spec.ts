@@ -169,3 +169,31 @@ test("E2E-17 Karne ayrıntıları anket cevaplanınca açılır; eğitmen ankets
   await expect(page.getByTestId("self-rating")).toHaveCount(0);
   await expect(page.getByTestId("spikes-list")).toBeVisible();
 });
+
+test("E2E-18 Satış (yazılı): mod kartı → B2B senaryo → 4 mesaj → müşteri pilotu kabul edip kapatır → satış karnesi", async ({ page }) => {
+  await page.goto("/?mod=satis");
+  await expect(page.getByTestId("scenario-satis-b2b-yazilim")).toContainText("Operasyon Direktörü, Kuzey Lojistik");
+  await page.getByTestId("scenario-satis-b2b-yazilim").click();
+  await expect(page.getByText("Satış · 10 dk")).toBeVisible();
+  await page.getByTestId("start-text").click();
+  await begin(page);
+  const msgs = [
+    "Merhaba Selin Hanım, zaman ayırdığınız için teşekkürler. Bugün sizi dinlemek istiyorum.",
+    "Filonuzu şu an nasıl yönetiyorsunuz, en çok nerede zorlanıyorsunuz?",
+    "Rotamatik yakıt tüketimini raporlayıp maliyeti düşürmenize yardım ediyor.",
+    "Önerim 20 araçla 30 günlük ücretsiz bir pilot; haftaya bir demo ayarlayalım mı?",
+  ];
+  for (const [i, m] of msgs.entries()) {
+    await page.getByTestId("text-input").fill(m);
+    await page.getByTestId("text-send").click();
+    await expect(page.getByTestId("line-character")).toHaveCount(i + 1, { timeout: 15_000 });
+  }
+  // Somut sonraki adım (pilot + demo) önerilince müşteri kabul edip görüşmeyi kapatır; karne kendiliğinden hazırlanır.
+  await expect(page.getByTestId("line-character").last()).toContainText("pilot");
+  await expect(page).toHaveURL(/\/report\//, { timeout: 30_000 });
+  await answerSurvey(page);
+  await expect(page.getByTestId("sales-list")).toBeVisible();
+  await expect(page.getByTestId("spikes-list")).toHaveCount(0);
+  await expect(page.getByTestId("sales-KAPANIS")).toHaveAttribute("data-status", "yapildi");
+  await expect(page.getByTestId("tile-sales")).toContainText("/5");
+});
