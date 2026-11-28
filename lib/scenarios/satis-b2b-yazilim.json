@@ -6,6 +6,10 @@
   "durationMin": 10,
   "brief": "Ankara merkezli Kuzey Lojistik, 120 araçlık filosunu Excel tabloları ve telefonla yönetiyor; geçen çeyrekte yakıt maliyetleri belirgin şekilde arttı. Operasyon Direktörü Selin Aydın'la ilk görüşmeniz. İhtiyacını keşfedin, ürününüzün değerini bu ihtiyaca bağlayın, itirazlarını karşılayın ve somut bir sonraki adım alın.",
   "learnerRole": "Rotamatik adlı filo yönetim yazılımı şirketinde satış temsilcisisiniz. Bu, Kuzey Lojistik ile ilk görüşmeniz.",
+  "counterparts": [
+    {"id": "kadin", "label": "Kadın", "name": "Selin", "avatar": "selin", "voice": {"provider": "freya", "voiceId": "zeynep", "fallbackElevenlabsVoiceId": "XrExE9yKIg1WjnnlVkGX", "fallbackOpenaiVoice": "coral"}},
+    {"id": "erkek", "label": "Erkek", "name": "Serkan", "age": 44, "avatar": "serkan", "voice": {"provider": "elevenlabs", "voiceId": "cjVigY5qzO86Huf0OWal", "fallbackFreyaVoiceId": "alper", "fallbackOpenaiVoice": "onyx"}, "brief": "Ankara merkezli Kuzey Lojistik, 120 araçlık filosunu Excel tabloları ve telefonla yönetiyor; geçen çeyrekte yakıt maliyetleri belirgin şekilde arttı. Operasyon Direktörü Serkan Aydın'la ilk görüşmeniz. İhtiyacını keşfedin, ürününüzün değerini bu ihtiyaca bağlayın, itirazlarını karşılayın ve somut bir sonraki adım alın."}
+  ],
   "framework": "SATIS",
   "character": {
     "name": "Selin",

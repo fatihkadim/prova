@@ -14,7 +14,7 @@ export const openaiTTS: TTSProvider = {
       const res = await client.audio.speech.create(
         {
           model: serverConfig.openaiTtsModel(),
-          voice: serverConfig.openaiTtsVoice() as "coral",
+          voice: (req.voiceId ?? serverConfig.openaiTtsVoice()) as "coral",
           input: stripAllTags(req.text),
           instructions: buildOpenAIInstructions(req.emotion),
           response_format: "mp3",

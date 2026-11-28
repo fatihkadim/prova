@@ -73,3 +73,19 @@ export function characterRole(s: Scenario): string {
   if (!c) return s.framework === "STAR" ? "Mülakat · STAR" : "Mülakat · kısa sunum";
   return s.mode === "zor-konusma" ? `hastanın ${c.relation}` : c.relation;
 }
+
+/** Konuşmayı kim başlatır: Sahne'de soru varsa mülakatçı, diğerlerinde kullanıcı. */
+export function firstSpeaker(s: Scenario): { who: "user" | "character"; title: string; detail: string } {
+  const name = s.character?.name ?? "Mülakatçı";
+  if (s.mode === "sahne" && s.question) {
+    return { who: "character", title: `Önce ${name} konuşacak`, detail: "İlk soruyu o sorar, siz dinleyip cevaplarsınız." };
+  }
+  const how = s.mode === "satis" ? "kendinizi ve şirketinizi tanıtarak başlayın" : "kendinizi tanıtarak başlayın";
+  return { who: "user", title: "Önce siz konuşacaksınız", detail: `${name} sizi bekliyor; ${how}.` };
+}
+
+/** "Mülakatçı" → "mulakatci": görsel dosya adları ASCII. */
+export function avatarSlug(name: string): string {
+  const map: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
+  return name.toLocaleLowerCase("tr-TR").replace(/[çğıöşü]/g, (c) => map[c] ?? c).replace(/[^a-z0-9]+/g, "-");
+}

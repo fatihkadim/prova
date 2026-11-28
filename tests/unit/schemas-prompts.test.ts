@@ -85,9 +85,9 @@ describe("prompt üreticiler", () => {
     star.followUps!.forEach((q, i) => expect(p).toContain(`${i + 1}. ${q}`));
     expect(p).toContain("Takip soruları bitmeden konuşmayı kapatma");
   });
-  it("bütün senaryolar eskisinin iki katı süreli", () => {
+  it("senaryo süreleri (uzatılmış)", () => {
     expect(Object.fromEntries(SCENARIOS.map((s) => [s.id, s.durationMin]))).toEqual({
-      "zk-kritik-baba": 10, "zk-ofkeli-ogul": 8, "sahne-tanit": 6, "sahne-star": 8, "satis-b2b-yazilim": 10,
+      "zk-kritik-baba": 10, "zk-ofkeli-ogul": 8, "sahne-tanit": 10, "sahne-star": 8, "satis-b2b-yazilim": 10,
     });
   });
   it("satış müşterisi prompt'u: müşteri rolü, ürün gerçekleri, satışa özgü tetikleyiciler; hastane metni yok", () => {
@@ -153,5 +153,33 @@ describe("config", () => {
     expect(serverConfig.freyaTurnSettleMs()).toBe(500);
     if (old === undefined) delete process.env.FREYA_TURN_SETTLE_MS;
     else process.env.FREYA_TURN_SETTLE_MS = old;
+  });
+});
+
+describe("konuşmayı kim başlatır", () => {
+  it("Sahne'de mülakatçı, Zor Konuşma ve Satış'ta kullanıcı başlar", async () => {
+    const { firstSpeaker } = await import("@/lib/labels");
+    expect(firstSpeaker(getScenario("sahne-tanit")!)).toMatchObject({ who: "character", title: "Önce Mülakatçı konuşacak" });
+    expect(firstSpeaker(getScenario("zk-kritik-baba")!)).toMatchObject({ who: "user", title: "Önce siz konuşacaksınız" });
+    expect(firstSpeaker(getScenario("satis-b2b-yazilim")!).detail).toContain("şirketinizi");
+  });
+  it("Kendinizi tanıtın: 10 dk, 9 takip sorusu, son soru adayın sorusu", () => {
+    const s = getScenario("sahne-tanit")!;
+    expect(s.durationMin).toBe(10);
+    expect(s.followUps).toHaveLength(9);
+    expect(s.followUps!.at(-1)).toContain("sormak istediğiniz");
+    expect(buildInterviewerSystemPrompt(s)).toContain("ayrıntı uydurma");
+  });
+});
+
+describe("karakter görselleri", () => {
+  it("dosya adı ASCII: Mülakatçı → mulakatci, Elif → elif", async () => {
+    const { avatarSlug } = await import("@/lib/labels");
+    expect(avatarSlug("Mülakatçı")).toBe("mulakatci");
+    expect(avatarSlug("Elif")).toBe("elif");
+  });
+  it("mülakatçının sentetik fotoğrafı var", async () => {
+    const { existsSync } = await import("node:fs");
+    expect(existsSync("public/characters/mulakatci-sakin.webp")).toBe(true);
   });
 });

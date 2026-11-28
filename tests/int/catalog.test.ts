@@ -47,6 +47,12 @@ describe("INT-CAT senaryo kataloğu", () => {
         );
         expect(missing).toEqual([]);
       });
+      it(`${s.id}: ${s.character.name} için her duygunun sentetik fotoğrafı (.webp) var`, () => {
+        const missing = EMOTIONS.filter(
+          (e) => !existsSync(path.resolve("public/characters", `${s.character!.name.toLocaleLowerCase("tr-TR")}-${e}.webp`)),
+        );
+        expect(missing).toEqual([]);
+      });
     }
   }
 
@@ -71,4 +77,17 @@ describe("INT-CAT demo karnesi (DEMO_REPLAY)", () => {
   it("bilinmeyen id → null (karne sayfası 404 gösterir)", async () => {
     expect(await loadSessionOrDemo("20990101-000000-yokyok")).toBeNull();
   });
+});
+
+describe("karşı kişi görselleri", () => {
+  for (const s of SCENARIOS) {
+    for (const o of s.counterparts ?? []) {
+      it(`${s.id} / ${o.id}: ${o.name} görselleri var`, () => {
+        // Sahne'de mülakatçının duygusu hep "sakin"
+        const emotions = s.character ? EMOTIONS : (["sakin"] as const);
+        const missing = emotions.filter((e) => !existsSync(path.resolve("public/characters", `${o.avatar}-${e}.webp`)));
+        expect(missing).toEqual([]);
+      });
+    }
+  }
 });

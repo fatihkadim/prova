@@ -47,6 +47,7 @@ for (const s of SCENARIOS) {
     await expect(page.getByTestId("perm-cam")).toBeVisible();
     await expect(page.getByTestId("start-voice")).toBeVisible();
     await expect(page.getByTestId("start-text")).toBeEnabled();
+    await expect(page.getByTestId("first-speaker")).toHaveAttribute("data-who", s.mode === "sahne" ? "character" : "user");
     if (s.character) await expect(page.getByText(s.character, { exact: false }).first()).toBeVisible();
     c.expectNoErrors();
   });

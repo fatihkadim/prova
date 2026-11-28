@@ -16,15 +16,28 @@ export function providerOrder(preferred: TTSName): TTSName[] {
   return [preferred, ...CHAIN.filter((n) => n !== preferred)];
 }
 
-/** Senaryodaki character.voice önceliklidir; yoksa TTS_PROVIDER + FREYA_VOICE. */
+/**
+ * Ses, senaryoda seçilen karşı kişiden gelir (character.voice ya da Sahne'de interviewer.voice):
+ * sağlayıcı o sesin sağlayıcısıdır; hata olursa zincirdeki sıradakine, o sağlayıcıdaki aynı cinsiyette
+ * yedek sesle geçilir (fallback*). ELEVENLABS_VOICE_<AD> ortam değişkeni ElevenLabs sesini yerelde değiştirir.
+ * Senaryoda ses yoksa TTS_PROVIDER + FREYA_VOICE.
+ */
 export function resolveVoice(scenario: Scenario | undefined): { preferred: TTSName; voiceByProvider: Partial<Record<TTSName, string>> } {
   const envPreferred = serverConfig.ttsProvider();
   if (envPreferred === "mock") return { preferred: "mock", voiceByProvider: {} };
-  const v = scenario?.character?.voice;
-  return {
-    preferred: v?.provider ?? envPreferred,
-    voiceByProvider: v ? { [v.provider]: v.voiceId } : {},
-  };
+  const v = scenario?.character?.voice ?? scenario?.interviewer?.voice;
+  if (!v) return { preferred: envPreferred, voiceByProvider: {} };
+  const voiceByProvider: Partial<Record<TTSName, string>> = { [v.provider]: v.voiceId };
+  // Yedekler: ana sağlayıcı düşerse karakter aynı cinsiyette bir sesle konuşmaya devam eder.
+  if (v.provider !== "freya" && v.fallbackFreyaVoiceId) voiceByProvider.freya = v.fallbackFreyaVoiceId;
+  if (v.provider !== "elevenlabs" && v.fallbackElevenlabsVoiceId) voiceByProvider.elevenlabs = v.fallbackElevenlabsVoiceId;
+  if (v.provider !== "openai" && v.fallbackOpenaiVoice) voiceByProvider.openai = v.fallbackOpenaiVoice;
+  if (voiceByProvider.elevenlabs) {
+    const name = scenario?.character?.name ?? scenario?.interviewer?.name;
+    const override = serverConfig.elevenlabsVoiceOverride(name);
+    if (override) voiceByProvider.elevenlabs = override;
+  }
+  return { preferred: v.provider, voiceByProvider };
 }
 
 export interface TTSResult { provider: TTSName; contentType: string; stream: ReadableStream<Uint8Array>; tried: { provider: TTSName; error: string }[] }
