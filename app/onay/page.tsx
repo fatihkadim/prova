@@ -48,8 +48,9 @@ export default async function OnayPage({ searchParams }: { searchParams: Promise
               <dt className="font-semibold">Yurt dışına aktarım</dt>
               <dd className="text-muted">
                 Konuşmanın canlı yazıya çevrilmesi ve sanal karakterin cevap vermesi için sesiniz ve konuşma metniniz, prova sırasında
-                yurt dışındaki yapay zekâ hizmet sağlayıcısına (OpenAI, ABD) gönderilir. Karakterin sesi ayrı bir ses hizmetiyle (Freya)
-                üretilir; oraya yalnızca karakterin cümleleri gider, sizin sesiniz ya da sözleriniz gitmez.
+                yurt dışındaki yapay zekâ hizmet sağlayıcısına (OpenAI, ABD) gönderilir. Karakterin sesi ayrı ses hizmetleriyle
+                (kadın karakterlerde Freya, erkek karakterlerde ElevenLabs; biri çalışmazsa diğeri ya da OpenAI) üretilir; oralara yalnızca karakterin cümleleri gider,
+                sizin sesiniz ya da sözleriniz gitmez.
               </dd>
             </div>
             <div>

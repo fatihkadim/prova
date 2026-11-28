@@ -7,7 +7,7 @@ import { DEMO_SESSION_ID } from "@/lib/storage";
 
 export const DEVICE_COOKIE = "prova-cihaz";
 /** Aydınlatma metni değişince sürüm artırılır; eski sürüme verilen rıza yeniden istenir. */
-export const CONSENT_VERSION = "2026-11-28";
+export const CONSENT_VERSION = "2026-11-28b"; // b: erkek karakter sesi için ElevenLabs eklendi
 
 export interface ConsentRecord { version: string; processing: boolean; transfer: boolean; grantedAt: string }
 
