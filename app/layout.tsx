@@ -7,6 +7,10 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { CookieNotice } from "@/components/CookieNotice";
 import { Suspense } from "react";
 import "./globals.css";
+import { Newsreader } from "next/font/google";
+
+// Açık temanın (kâğıt) serif başlık yazısı; Türkçe harfler için latin-ext.
+const serif = Newsreader({ subsets: ["latin", "latin-ext"], weight: ["400"], style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Prova — Türkçe İletişim Becerisi Koçu",
@@ -21,7 +25,7 @@ const splashScript = `(function(){var d=document.documentElement;try{if(sessionS
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr" data-theme="dark" suppressHydrationWarning>
+    <html lang="tr" data-theme="dark" className={serif.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: splashScript }} />

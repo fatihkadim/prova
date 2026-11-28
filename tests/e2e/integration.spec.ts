@@ -9,7 +9,7 @@ test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur �
   const c = watchConsole(page);
   await page.goto("/");
   await page.getByTestId("scenario-zk-kritik-baba").click();
-  await expect(page.getByTestId("start-voice")).toBeEnabled(); // izinler config'de önceden verili
+  await expect(page.getByTestId("start-voice")).toBeEnabled({ timeout: 30_000 }); // izinler config'de önceden verili; geliştirmede ilk derleme
   await page.getByTestId("perm-cam").click(); // kamera isteğe bağlı: kullanıcı açar
   // İzin eşzamansız gelir; "verildi" olmadan Başla'ya basılırsa adrese kamera=1 eklenmez.
   await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "verildi");

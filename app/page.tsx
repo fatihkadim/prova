@@ -32,14 +32,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
         )}
       </TopBar>
       <main className="mx-auto box-content max-w-page px-6 pb-24 pt-16 md:pt-24">
-        <div className="reveal" style={{ "--i": 0 } as React.CSSProperties}>
-          <span className="chip text-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-fg" />
-            Sesli iletişim koçu
-          </span>
-        </div>
         <h1
-          className="reveal text-shine mt-6 max-w-3xl text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl"
+          className="reveal text-shine max-w-3xl text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl"
           style={{ "--i": 1 } as React.CSSProperties}
         >
           Ne prova etmek istiyorsunuz?
@@ -63,7 +57,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
           </Link>
         )}
 
-        <Link href="/senaryo-olustur" className="reveal card group mt-4 flex max-w-xl items-center gap-4 p-4 pr-5" style={{ "--i": 3 } as React.CSSProperties} data-testid="home-create">
+        <Link href="/senaryo-olustur" className="reveal card chamber-dark group mt-4 flex max-w-xl items-center gap-4 p-4 pr-5" style={{ "--i": 3 } as React.CSSProperties} data-testid="home-create">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-coral text-white" aria-hidden>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
           </span>
