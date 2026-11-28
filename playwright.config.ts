@@ -26,6 +26,11 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: "http://localhost:3100",
+    // Rol seçilmiş gelir (yoksa "/" giriş ekranına yönlenir). Eğitmen testleri helpers.asInstructor kullanır.
+    storageState: {
+      cookies: [{ name: "prova-rol", value: "ogrenci", domain: "localhost", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" }],
+      origins: [],
+    },
     permissions: ["microphone", "camera"],
     channel,
     trace: "retain-on-failure",

@@ -3,7 +3,7 @@
 // Tek tek:        npx playwright test -g "SMOKE-05"
 // Liste ve açıklamalar: docs/test-plani.md
 import { expect, test } from "@playwright/test";
-import { begin, createSession, SCENARIOS, watchConsole } from "./helpers";
+import { begin, createSession, SCENARIOS, watchConsole, asInstructor, answerSurvey } from "./helpers";
 
 // ───────────── Sayfalar ─────────────
 
@@ -83,6 +83,7 @@ test("SMOKE-08 Kayıtlı oturumun karnesi açılır", async ({ page, request }) 
   const c = watchConsole(page);
   await page.goto(`/report/${id}`);
   await expect(page.getByTestId("report-title")).toContainText("Yoğun bakımdaki baba");
+  await answerSurvey(page);
   await expect(page.getByTestId("spikes-list")).toBeVisible();
   c.expectNoErrors();
 });
@@ -95,6 +96,7 @@ test("SMOKE-09 Bilinmeyen karne → 404 sayfası", async ({ page }) => {
 test("SMOKE-10 Eğitmen sayfası açılır: adım listesi ve Onayla düğmesi", async ({ page, request }) => {
   const id = await createSession(request);
   const c = watchConsole(page);
+  await asInstructor(page);
   await page.goto(`/instructor/${id}`);
   await expect(page.getByTestId("edit-P")).toBeVisible();
   await expect(page.getByTestId("approve")).toBeEnabled();
@@ -253,6 +255,36 @@ test("SMOKE-25 API transkript indirme: PDF ve Word dosyası döner, hatalı iste
   const docx = await request.get("/api/sessions/demo/transcript?format=docx");
   expect(docx.status()).toBe(200);
   expect((await docx.body()).subarray(0, 2).toString()).toBe("PK");
-  expect((await request.get("/api/sessions/demo/transcript?format=txt")).status()).toBe(400);
+  expect((await request.get("/api/sessions/demo/transcript?format=rtf")).status()).toBe(400);
   expect((await request.get("/api/sessions/20990101-000000-yokyok/transcript?format=pdf")).status()).toBe(404);
+});
+
+test("SMOKE-26 İzin kartı: kamera daha önce izinli olsa da kendiliğinden işaretlenmez; tıklayınca açılır, tekrar tıklayınca kapanır", async ({ page }) => {
+  const c = watchConsole(page);
+  await page.goto("/case/zk-kritik-baba"); // playwright.config.ts mikrofon + kamera iznini önceden veriyor
+  const mic = page.getByTestId("perm-mic");
+  const cam = page.getByTestId("perm-cam");
+  await expect(mic).toHaveAttribute("data-state", "verildi"); // mikrofon zorunlu: izinliyse işaretli gelir
+  await expect(cam).toHaveAttribute("data-state", "bekliyor");
+  await expect(cam).toContainText("Kapalı");
+  await expect(page.getByTestId("start-voice")).toBeEnabled();
+
+  await cam.click();
+  await expect(cam).toHaveAttribute("data-state", "verildi");
+  await expect(cam).toHaveAttribute("aria-pressed", "true");
+  await cam.click();
+  await expect(cam).toHaveAttribute("data-state", "bekliyor");
+
+  // Kamera kapalıyken Başla → kamerasız oturum
+  await page.getByTestId("start-voice").click();
+  await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=ses$/, { timeout: 30_000 });
+
+  // Açılırsa → kameralı oturum; sayfaya dönünce yine kapalı gelir
+  await page.goto("/case/zk-kritik-baba");
+  await expect(cam).toHaveAttribute("data-state", "bekliyor");
+  await cam.click();
+  await expect(cam).toHaveAttribute("data-state", "verildi");
+  await page.getByTestId("start-voice").click();
+  await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=ses&kamera=1$/, { timeout: 30_000 });
+  c.expectNoErrors();
 });

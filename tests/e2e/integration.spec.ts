@@ -3,13 +3,14 @@
 // Tek tek: npx playwright test -g "E2E-08"
 // Sahte kamera/mikrofon: playwright.config.ts (--use-fake-device-for-media-stream). Mock STT, mock LLM, mock TTS.
 import { expect, test } from "@playwright/test";
-import { begin, createSession, speakMockTurns, watchConsole } from "./helpers";
+import { begin, createSession, speakMockTurns, watchConsole, asInstructor, answerSurvey } from "./helpers";
 
 test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur → Bitir → karne (ölçülmüş metrikler + göz teması)", async ({ page }) => {
   const c = watchConsole(page);
   await page.goto("/");
   await page.getByTestId("scenario-zk-kritik-baba").click();
   await expect(page.getByTestId("start-voice")).toBeEnabled(); // izinler config'de önceden verili
+  await page.getByTestId("perm-cam").click(); // kamera isteğe bağlı: kullanıcı açar
   await page.getByTestId("start-voice").click();
   // Dev sunucusu oturum sayfasını ilk açılışta derler; yönlendirme birkaç saniye sürebilir.
   await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=ses&kamera=1/, { timeout: 30_000 });
@@ -18,6 +19,7 @@ test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur �
   await speakMockTurns(page, 2);
   await page.getByTestId("finish").click();
   await expect(page).toHaveURL(/\/report\//, { timeout: 60_000 });
+  await answerSurvey(page);
   await expect(page.getByTestId("spikes-list")).toBeVisible();
   await expect(page.getByTestId("tile-wpm")).not.toContainText("ölçülmedi");
   await expect(page.getByTestId("tile-interruptions")).not.toContainText("ölçülmedi");
@@ -28,6 +30,8 @@ test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur �
 test("E2E-09 Sahne sesli prova + kamera: soru sesli sorulur → 1 tur → Bitir → STAR karnesi, ton ve göz teması", async ({ page }) => {
   const c = watchConsole(page);
   await page.goto("/case/sahne-star");
+  await page.getByTestId("perm-cam").click(); // kamera isteğe bağlı: kullanıcı açar
+  await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "verildi");
   await page.getByTestId("start-voice").click();
   await begin(page);
   // Sahne'de karakter soruyu oturum başında kendisi sorar
@@ -36,6 +40,7 @@ test("E2E-09 Sahne sesli prova + kamera: soru sesli sorulur → 1 tur → Bitir 
   await speakMockTurns(page, 1);
   await page.getByTestId("finish").click();
   await expect(page).toHaveURL(/\/report\//, { timeout: 60_000 });
+  await answerSurvey(page);
   await expect(page.getByTestId("stage-report")).toBeVisible();
   await expect(page.getByTestId("tile-monotony")).toBeVisible();
   await expect(page.getByTestId("tile-gaze")).toBeVisible();
@@ -71,14 +76,18 @@ test("E2E-11 Tema seçimi bütün sayfalarda korunur ve ilk boyamada uygulanır 
   }
 });
 
-test("E2E-12 Karne gezinmesi: 'Eğitmen onayı bekliyor' → eğitmen sayfası → Onayla → rozet; 'Tekrar dene' → vaka sayfası", async ({ page, request }) => {
+test("E2E-12 Karne gezinmesi: kullanıcı 'onay bekliyor' görür; eğitmen 'İncele ve onayla' → Onayla → adıyla rozet; 'Tekrar dene' → vaka sayfası", async ({ page, request }) => {
   const id = await createSession(request);
   await page.goto(`/report/${id}`);
-  await page.getByRole("link", { name: "Eğitmen onayı bekliyor" }).click();
+  await expect(page.getByTestId("pending-badge")).toHaveText("Eğitmen onayı bekliyor");
+  await expect(page.getByTestId("review-link")).toHaveCount(0);
+  await asInstructor(page);
+  await page.reload();
+  await page.getByTestId("review-link").click();
   await expect(page).toHaveURL(new RegExp(`/instructor/${id}`));
   await page.getByTestId("approve").click();
   await expect(page).toHaveURL(new RegExp(`/report/${id}`));
-  await expect(page.getByTestId("approved-badge")).toBeVisible();
+  await expect(page.getByTestId("approved-badge")).toHaveText("Test Hoca onayladı");
   await page.getByRole("link", { name: "Tekrar dene" }).click();
   await expect(page).toHaveURL(/\/case\/zk-kritik-baba/);
 });
@@ -145,5 +154,48 @@ test("E2E-15 Konuşma biter → karnede transkript PDF ve Word olarak indirilir;
     expect(bytes.subarray(0, magic.length).toString()).toBe(magic);
     expect(bytes.length).toBeGreaterThan(1000);
   }
+  {
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-txt").click()]);
+    expect(dl.suggestedFilename()).toMatch(/^Prova - Yoğun bakımdaki baba - .*\.txt$/);
+    const { readFile } = await import("node:fs/promises");
+    const text = (await readFile((await dl.path())!)).toString("utf8");
+    expect(text.charCodeAt(0)).toBe(0xfeff); // BOM: Not Defteri Türkçe karakterleri doğru okur
+    expect(text).toContain("KONUŞMA TRANSKRİPTİ");
+    expect(text).toMatch(/\[\d{2}:\d{2}\] Siz:/);
+  }
+  c.expectNoErrors();
+});
+
+test("E2E-16 Bitir: süre hemen durur, karakter susar, tam ekran adım adım 'Karnen hazırlanıyor' görünür → karne", async ({ page }) => {
+  const c = watchConsole(page);
+  // Değerlendirmeyi 2 sn tut: bekleme ekranını ve donmuş süreyi gözlemleyebilmek için (deterministik)
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/api/evaluate", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/session/zk-kritik-baba?giris=ses&kamera=1");
+  await begin(page);
+  await speakMockTurns(page, 1);
+  await expect(page.getByTestId("timer")).not.toHaveText("⏱ 00:00");
+
+  await page.getByTestId("finish").click();
+  const overlay = page.getByTestId("finish-overlay");
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toHaveAttribute("data-step", "degerlendirme", { timeout: 15_000 });
+  await expect(page.getByTestId("finish-step-durdu")).toHaveAttribute("data-state", "bitti");
+  await expect(page.getByTestId("finish-step-yazi")).toHaveAttribute("data-state", "bitti");
+  await expect(page.getByTestId("finish-step-kayit")).toHaveAttribute("data-state", "bekliyor");
+
+  // Süre donmuş: değerlendirme beklerken 1.5 sn sonra da aynı
+  const frozen = await page.getByTestId("timer").innerText();
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId("timer")).toHaveText(frozen);
+  // Sayaç "⏱ 00:05 / 05:00" biçiminde; bekleme ekranı geçen süreyi (ilk mm:ss) gösterir
+  await expect(overlay).toContainText(`Konuşma süresi ${frozen.match(/\d{2}:\d{2}/)![0]}`);
+
+  release();
+  await expect(page).toHaveURL(/\/report\//, { timeout: 30_000 });
   c.expectNoErrors();
 });

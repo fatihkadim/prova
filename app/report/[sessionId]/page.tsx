@@ -15,7 +15,9 @@ import { EmotionLine } from "@/components/EmotionLine";
 import { ReportTranscript } from "@/components/ReportTranscript";
 import { userSegments } from "@/lib/audio/segments";
 import { SelfRating } from "@/components/SelfRating";
+import { SurveyGate } from "@/components/SurveyGate";
 import { systemScore } from "@/lib/self-rating";
+import { getRole } from "@/lib/role-server";
 
 const NOT_MEASURED = "ölçülmedi";
 const WPM_TEXT = { yavas: "yavaş", ideal: "ideal", hizli: "hızlı" } as const;
@@ -29,6 +31,8 @@ export default async function ReportPage({ params }: { params: Promise<{ session
   const evaluation = { ...ev, ...(session.instructor?.edits ?? {}) };
   const measured = m.measured;
   const sysScore = systemScore(evaluation);
+  const { role } = await getRole();
+  const askSurvey = sysScore !== null && role !== "egitmen";
   const topFiller = Object.entries(m.fillers.byWord).sort((a, b) => b[1] - a[1])[0];
   const markers = [
     ...(m.interruptions?.items.map((i) => ({ t: i.at, label: "araya girme" })) ?? []),
@@ -49,9 +53,13 @@ export default async function ReportPage({ params }: { params: Promise<{ session
       <TopBar>
         <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800" data-testid="no-unsupported-badge">✓ Kanıtsız puan yok</span>
         {session.instructor?.approved ? (
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-900" data-testid="approved-badge">Eğitmen onaylı</span>
+          <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-900" data-testid="approved-badge">
+            {session.instructor.by ? `${session.instructor.by} onayladı` : "Eğitmen onaylı"}
+          </span>
+        ) : role === "egitmen" ? (
+          <Link href={`/instructor/${session.id}`} className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900" data-testid="review-link">İncele ve onayla</Link>
         ) : (
-          <Link href={`/instructor/${session.id}`} className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-800">Eğitmen onayı bekliyor</Link>
+          <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-800" data-testid="pending-badge">Eğitmen onayı bekliyor</span>
         )}
         <Link href={`/case/${session.scenarioId}`} className="btn-primary">Tekrar dene</Link>
       </TopBar>
@@ -59,14 +67,14 @@ export default async function ReportPage({ params }: { params: Promise<{ session
       <main className="mx-auto box-content max-w-page px-6 py-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-3xl font-extrabold tracking-tight" data-testid="report-title">Karne · {scenario?.title ?? session.scenarioId}</h1>
-          <div className="flex items-center gap-2" data-testid="transcript-download">
+          <div className="flex flex-wrap items-center gap-2" data-testid="transcript-download">
             <span className="mr-1 text-sm text-muted">Transkripti indir</span>
-            {(["pdf", "docx"] as const).map((f) => (
+            {(["pdf", "docx", "txt"] as const).map((f) => (
               <a key={f} href={`/api/sessions/${session.id}/transcript?format=${f}`} download className="btn-outline gap-2" data-testid={`download-${f}`}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" />
                 </svg>
-                {f === "pdf" ? "PDF" : "Word"}
+                {f === "pdf" ? "PDF" : f === "docx" ? "Word" : "Metin"}
               </a>
             ))}
           </div>
@@ -74,12 +82,14 @@ export default async function ReportPage({ params }: { params: Promise<{ session
         {!measured && <p className="mt-2 text-sm text-muted">Yazılı mod: zamana dayalı metrikler ölçülmedi.</p>}
         {m.approximate && <p className="mt-2 text-sm text-amber-800">Zaman metrikleri yaklaşık (tur bazında) hesaplandı.</p>}
 
-        {sysScore !== null && (
+        {askSurvey && (
           <div className="mt-6">
             <SelfRating sessionId={session.id} system={sysScore} />
           </div>
         )}
 
+        {/* Kullanıcı önce kendi hissini verir, karnenin ayrıntıları sonra açılır. Eğitmen beklemeden görür. */}
+        <SurveyGate sessionId={session.id} enabled={askSurvey}>
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
           <div className="flex flex-col gap-6">
             {evaluation.spikes ? (
@@ -160,6 +170,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
           segments={session.inputMode === "voice" ? userSegments(session.dialogue, session.words ?? []) : []}
           characterName={scenario?.character?.name ?? "Mülakatçı"}
         />
+        </SurveyGate>
         <p className="mt-6 text-center text-xs text-muted">Bu bir eğitim aracıdır; son değerlendirme eğitmene aittir.</p>
       </main>
     </>

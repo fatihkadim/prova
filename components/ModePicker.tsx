@@ -51,6 +51,7 @@ export function ModePicker({ initialMode, scenarios }: { initialMode: Mode; scen
               <a
                 href={`/?mod=${m.id}`}
                 onClick={(e) => choose(e, m.id)}
+                data-no-progress // sayfa değişmez, yalnız adres güncellenir: geçiş göstergesi çıkmasın
                 data-testid={`mode-${m.id}`}
                 aria-current={active ? "page" : undefined}
                 className={`card tilt block h-full p-7 ${active ? "!border-fg/40 bg-glass-strong" : "opacity-70 hover:opacity-100"}`}

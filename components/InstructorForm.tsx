@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Session, SpikesStep, StepStatus } from "@/lib/types";
 import { STATUS_LABEL } from "@/lib/labels";
+import { startNavProgress } from "@/lib/nav-progress";
 
 export function InstructorForm({ session }: { session: Session }) {
   const router = useRouter();
@@ -18,7 +19,10 @@ export function InstructorForm({ session }: { session: Session }) {
       body: JSON.stringify({ id: session.id, instructor: { approved: true, edits: steps.length ? { spikes: steps } : {}, note } }),
     });
     setSaving(false);
-    if (res.ok) router.push(`/report/${session.id}`);
+    if (res.ok) {
+      startNavProgress();
+      router.push(`/report/${session.id}`);
+    }
   }
 
   return (

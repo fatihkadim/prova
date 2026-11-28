@@ -73,6 +73,7 @@ Tek tek çalıştırmak için: `npx playwright test -g "E2E-08"`
 | ☐ | E2E-13 | Kamera ve mikrofon reddedilir → uyarı, Başla kapalı; yazılı mod yine çalışır |
 | ☐ | E2E-14 | Yalnız kamera reddedilir → mikrofon verilse de Başla kapalı, uyarı kamerayı söyler |
 | ☐ | E2E-15 | Konuşma → Bitir → karnede "PDF" ve "Word" düğmeleri gerçek dosya indirir (doğru ad, geçerli dosya) |
+| ☐ | E2E-16 | Bitir → süre anında durur, karakter susar; tam ekran 'Karnen hazırlanıyor' adımları (durduruldu → yazıya döküldü → değerlendiriliyor → kaydediliyor) → karne |
 
 ---
 

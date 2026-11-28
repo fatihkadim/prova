@@ -9,7 +9,7 @@ import { streamingAudioUrl } from "@/lib/audio/stream-url";
 import { SessionRecorder, getMicStream } from "@/lib/audio/recorder";
 import { keepSessionAudio } from "@/lib/audio/session-audio";
 import { startPitchSampler } from "@/lib/audio/pitch";
-import { GazeWindow, startGazeSampler, type GazeSampler } from "@/lib/vision/gaze";
+import { GazeWindow, disposePreloadedFaceLandmarker, preloadFaceLandmarker, startGazeSampler, type GazeSampler } from "@/lib/vision/gaze";
 import { createLiveSTT, type LiveSTTClientConfig, type LiveSTTProvider } from "@/lib/stt/live";
 import { MockLiveSTT } from "@/lib/stt/live/mock";
 import { dropReason, isCharacterEcho, isPromptEcho } from "@/lib/stt/live/guard";
@@ -21,6 +21,7 @@ import { CharacterPanel } from "./CharacterPanel";
 import { EmotionLine } from "./EmotionLine";
 import { LiveTranscript } from "./LiveTranscript";
 import { Countdown } from "./Countdown";
+import { FinishOverlay, type FinishStep } from "./FinishOverlay";
 import { ListeningIndicator, type LoopStatus } from "./ListeningIndicator";
 import { TextModeChat } from "./TextModeChat";
 import { TopBar } from "./TopBar";
@@ -88,6 +89,8 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   const [markers, setMarkers] = useState<{ t: number; label: string }[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  // "Bitir"e basıldıktan sonra karnenin hangi adımda olduğu (null: konuşma sürüyor)
+  const [finishing, setFinishing] = useState<{ steps: FinishStep[]; current: FinishStep } | null>(null);
   const [mockStt, setMockStt] = useState<MockLiveSTT | null>(null);
   const [camStream, setCamStream] = useState<MediaStream | null>(null);
   const [camState, setCamState] = useState<CameraState>("yukleniyor");
@@ -127,6 +130,14 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     return engine.current;
   }, [scenario, startMood]);
 
+  // Kameralı sesli oturumda göz takibi modelini ekran açılır açılmaz yüklemeye başla (~2 sn):
+  // kullanıcı "Konuşmayı başlat" + 3-2-1 sayarken hazır olur, konuşma başında "yükleniyor"da beklenmez.
+  useEffect(() => {
+    if (!camera || initialInput !== "voice") return;
+    void preloadFaceLandmarker();
+    return () => disposePreloadedFaceLandmarker();
+  }, [camera, initialInput]);
+
   // Sayfadan çıkarken kaynakları bırak
   useEffect(() => () => {
     const e = engine.current;
@@ -148,6 +159,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   /** Karakter turu: /api/character → duygu çizgisi → klip + /api/tts. */
   const speakCharacter = useCallback(async (turn: CharacterTurn) => {
     const e = getEngine();
+    if (e.finished) return; // "Bitir"den sonra gelen cevap ne konuşulur ne transkripte eklenir
     const turnNo = e.turns.length + 1;
     const t = e.timeline.now();
     e.turns.push({ turn: turnNo, mood: turn.mood, emotion: turn.emotion, t });
@@ -172,6 +184,12 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
           return null;
         }
         url = streamingAudioUrl(res) ?? URL.createObjectURL(await res.blob());
+        if (e.finished) {
+          // Ses yüklenirken "Bitir"e basıldı → karakter konuşmaya başlamaz.
+          URL.revokeObjectURL(url);
+          url = null;
+          return null;
+        }
         return url;
       } catch {
         setNotice("Karakterin sesi üretilemedi; metin ekranda gösteriliyor.");
@@ -196,8 +214,14 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     const e = getEngine();
     if (e.finished) return;
     e.finished = true;
+    // Süre ve konuşma hemen durur: sayaç donar, karakter susar, mikrofon dinlemeyi bırakır.
+    setElapsed(Math.round(e.timeline.now() / 1000));
+    const steps: FinishStep[] = e.recorder ? ["durdu", "yazi", "degerlendirme", "kayit"] : ["durdu", "degerlendirme", "kayit"];
+    const step = (current: FinishStep) => setFinishing({ steps, current });
+    step("durdu");
     setStatus("bitiyor");
     setPartial("");
+    e.player.bargeIn();
     await e.stt?.stop().catch(() => undefined);
     e.stopPitch?.();
     stopCamera(e);
@@ -209,6 +233,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       const blob = await e.recorder.stop();
       recording = blob;
       e.stream?.getTracks().forEach((t) => t.stop());
+      step("yazi");
       try {
         const form = new FormData();
         form.append("file", blob, "kayit.webm");
@@ -224,6 +249,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       mode: scenario.mode, inputMode: mode, words, timeline: e.timeline.events,
       dialogue: e.dialogue, characterTurns: e.turns, approximate,
     });
+    step("degerlendirme");
     try {
       const evRes = await fetch("/api/evaluate", {
         method: "POST",
@@ -232,6 +258,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       });
       if (!evRes.ok) throw new Error((await evRes.json().catch(() => ({}))).error ?? "Karne üretilemedi");
       const evaluation = (await evRes.json()) as Evaluation;
+      step("kayit");
       const saveRes = await fetch("/api/sessions", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -242,6 +269,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       router.push(`/report/${saved.id}`);
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Karne üretilemedi");
+      setFinishing(null);
       e.finished = false;
       setStatus("dinliyor");
     }
@@ -436,9 +464,9 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     if (!started) return;
     const id = setInterval(() => {
       const e = getEngine();
+      if (e.finished) return; // "Bitir"e basıldı: süre donar (karne hazırlanırken süre işlemez)
       const sec = Math.round(e.timeline.now() / 1000);
       setElapsed(sec);
-      if (e.finished) return;
       if (sec >= targetSec && !timeWarned.current) {
         timeWarned.current = true;
         setNotice("Süre doldu. Konuşmayı toparlayın; 1 dakika içinde kendiliğinden bitecek.");
@@ -470,6 +498,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   return (
     <div className="flex h-screen flex-col">
       {countdown !== null && <Countdown value={countdown} characterName={characterName} />}
+      {finishing && <FinishOverlay steps={finishing.steps} current={finishing.current} durationSec={elapsed} />}
       <TopBar>
         <span className="hidden text-muted sm:inline">{scenario.title}</span>
         <span

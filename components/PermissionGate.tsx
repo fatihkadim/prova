@@ -1,6 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { startNavProgress } from "@/lib/nav-progress";
+import { Opening } from "./Opening";
 
 type PermState = "bekliyor" | "verildi" | "reddedildi";
 type Kind = "audio" | "video";
@@ -15,19 +17,30 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
   const [mic, setMic] = useState<PermState>("bekliyor");
   const [cam, setCam] = useState<PermState>("bekliyor");
   const [busy, setBusy] = useState(false);
+  // Oturum sayfası açılana kadar basılan düğme "Açılıyor…" der (ilk açılışta derleme birkaç sn sürebilir)
+  const [going, setGoing] = useState<"ses" | "yazi" | null>(null);
+  const [navPending, startTransition] = useTransition();
+  const opening = navPending && going !== null;
+  const go = (which: "ses" | "yazi", url: string) => {
+    setGoing(which);
+    startNavProgress();
+    startTransition(() => router.push(url));
+  };
 
   // Daha önce verilmiş/reddedilmiş izinleri baştan göster (tarayıcı destekliyorsa).
+  // Kamera isteğe bağlı: daha önce izin verilmiş olsa bile kendiliğinden işaretlenmez, kullanıcı açarsa açılır.
+  // Yalnız reddedilmişse bunu baştan söyleriz.
   useEffect(() => {
-    const q = (name: string, set: (s: PermState) => void) =>
+    const q = (name: string, set: (s: PermState) => void, prefillGranted: boolean) =>
       navigator.permissions
         ?.query({ name: name as PermissionName })
         .then((p) => {
-          if (p.state === "granted") set("verildi");
+          if (p.state === "granted" && prefillGranted) set("verildi");
           else if (p.state === "denied") set("reddedildi");
         })
         .catch(() => {});
-    q("microphone", setMic);
-    q("camera", setCam);
+    q("microphone", setMic, true);
+    q("camera", setCam, false);
   }, []);
 
   async function ask(kinds: Kind[]) {
@@ -72,7 +85,7 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
         <PermRow testId="perm-mic" label="Mikrofon" state={mic} disabled={busy} onClick={() => ask(["audio"])} icon={
           <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4" /></>
         } />
-        <PermRow testId="perm-cam" label="Kamera (isteğe bağlı)" state={cam} disabled={busy} onClick={() => ask(["video"])} icon={
+        <PermRow testId="perm-cam" label="Kamera (isteğe bağlı)" state={cam} disabled={busy} toggleable onClick={() => (cam === "verildi" ? setCam("bekliyor") : ask(["video"]))} icon={
           <><path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" /></>
         } />
       </div>
@@ -99,25 +112,28 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
       <button
         className="btn-primary"
         data-testid="start-voice"
-        disabled={!ready}
-        onClick={() => router.push(`/session/${scenarioId}?giris=ses${cam === "verildi" ? "&kamera=1" : ""}`)}
+        disabled={!ready || opening}
+        aria-busy={opening && going === "ses"}
+        onClick={() => go("ses", `/session/${scenarioId}?giris=ses${cam === "verildi" ? "&kamera=1" : ""}`)}
       >
-        Başla
+        {opening && going === "ses" ? <Opening /> : "Başla"}
       </button>
       {!ready && <p className="-mt-2 text-center text-xs text-muted">Başlamak için mikrofon izni gerekli</p>}
       <button
         className={defaultInputMode === "text" ? "btn-primary" : "btn-outline"}
         data-testid="start-text"
-        onClick={() => router.push(`/session/${scenarioId}?giris=yazi`)}
+        disabled={opening}
+        aria-busy={opening && going === "yazi"}
+        onClick={() => go("yazi", `/session/${scenarioId}?giris=yazi`)}
       >
-        Yazılı modla başla
+        {opening && going === "yazi" ? <Opening /> : "Yazılı modla başla"}
       </button>
     </div>
   );
 }
 
-function PermRow({ testId, label, state, disabled, onClick, icon }: {
-  testId: string; label: string; state: PermState; disabled: boolean; onClick: () => void; icon: React.ReactNode;
+function PermRow({ testId, label, state, disabled, onClick, icon, toggleable = false }: {
+  testId: string; label: string; state: PermState; disabled: boolean; onClick: () => void; icon: React.ReactNode; toggleable?: boolean;
 }) {
   const granted = state === "verildi";
   return (
@@ -126,7 +142,8 @@ function PermRow({ testId, label, state, disabled, onClick, icon }: {
       data-testid={testId}
       data-state={state}
       onClick={onClick}
-      disabled={disabled || granted}
+      disabled={disabled || (granted && !toggleable)}
+      aria-pressed={toggleable ? granted : undefined}
       className="glass flex items-center gap-3 rounded-2xl px-4 py-3 text-left transition-colors hover:bg-glass-strong disabled:cursor-default"
     >
       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-500 ${granted ? "bg-fg text-bg" : "glass text-fg"}`}>
@@ -135,7 +152,7 @@ function PermRow({ testId, label, state, disabled, onClick, icon }: {
       <span className="flex-1">
         <span className="block text-sm font-semibold">{label}</span>
         <span className={`block text-xs ${state === "reddedildi" ? "text-red-500" : "text-muted"}`}>
-          {granted ? "İzin verildi" : state === "reddedildi" ? "Reddedildi — tekrar dene" : "İzin ver"}
+          {granted ? (toggleable ? "Açık · kapatmak için tıklayın" : "İzin verildi") : state === "reddedildi" ? "Reddedildi — tekrar dene" : toggleable ? "Kapalı · açmak için tıklayın" : "İzin ver"}
         </span>
       </span>
       <span className={`flex h-5 w-5 items-center justify-center rounded-full border transition-all duration-500 ${granted ? "border-fg bg-fg text-bg" : state === "reddedildi" ? "border-red-500" : "border-glass-border"}`}>

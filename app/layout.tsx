@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Ambient } from "@/components/Ambient";
 import { Spotlight } from "@/components/Spotlight";
 import { MotionGuard } from "@/components/MotionGuard";
+import { NavProgress } from "@/components/NavProgress";
+import { Suspense } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,6 +25,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Ambient />
         <Spotlight />
         <MotionGuard />
+        {/* useSearchParams Suspense ister; gösterge sayfa içeriğini hiç bekletmez */}
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         {children}
       </body>
     </html>

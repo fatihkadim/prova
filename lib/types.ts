@@ -126,7 +126,7 @@ export interface Session {
   timeline: TimelineEvent[];
   metrics: Metrics;
   evaluation: Evaluation;
-  instructor?: { approved: boolean; edits: Partial<Evaluation>; note: string; at: string };
+  instructor?: { approved: boolean; edits: Partial<Evaluation>; note: string; at: string; /** Onaylayan eğitmenin adı (rol girişinden). */ by?: string };
   /** Tanı amaçlı: canlı STT'nin döndürdüğü her nihai metin ve atıldıysa nedeni (yankı, prompt…). */
   sttLog?: SttLogEntry[];
   /** Her tur: kullanıcı sustu → karakter sesi duyuldu (ms). */
