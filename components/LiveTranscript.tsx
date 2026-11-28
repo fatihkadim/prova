@@ -18,14 +18,14 @@ export function LiveTranscript({ lines, partial, characterName, highlightIndex }
         {lines.length === 0 && !partial && <p className="text-sm text-muted">Konuşma henüz başlamadı.</p>}
         {lines.map((l, i) =>
           l.speaker === "character" ? (
-            <div key={i} className={`max-w-[80%] rounded-xl border border-line bg-white px-4 py-3 ${highlightIndex === i ? "ring-2 ring-coral" : ""}`} data-testid="line-character">
+            <div key={i} className={`max-w-[80%] rounded-xl border border-line bg-surface px-4 py-3 ${highlightIndex === i ? "ring-2 ring-coral" : ""}`} data-testid="line-character">
               <p className="text-xs font-bold uppercase text-amber-700">
                 {characterName}{l.emotion ? ` · ${EMOTION_LABEL[l.emotion].toLocaleLowerCase("tr-TR")}` : ""}
               </p>
               <p className="mt-1">{l.text}</p>
             </div>
           ) : (
-            <div key={i} className={`ml-auto max-w-[80%] rounded-xl bg-petrol px-4 py-3 text-white ${highlightIndex === i ? "ring-2 ring-coral" : ""}`} data-testid="line-user">
+            <div key={i} className={`ml-auto max-w-[80%] rounded-xl bg-fg px-4 py-3 text-bg ${highlightIndex === i ? "ring-2 ring-coral" : ""}`} data-testid="line-user">
               {l.text}
             </div>
           ),

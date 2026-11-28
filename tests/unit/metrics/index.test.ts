@@ -31,6 +31,28 @@ describe("computeMetrics — whisper-zk-1 fixture (42 kelime, 2 dolgu, 1 uzun du
   });
 });
 
+describe("computeMetrics — göz teması her senaryoda", () => {
+  // Kullanıcı 0–4 sn konuşuyor; konuşma içindeki 3 örnekten 2'si kameraya bakıyor, konuşma dışındaki örnek sayılmaz.
+  const gazeTimeline: TimelineEvent[] = [
+    { t: 0, type: "user_speech_start" },
+    { t: 1000, type: "gaze", atCamera: true },
+    { t: 2000, type: "gaze", atCamera: true },
+    { t: 3000, type: "gaze", atCamera: false },
+    { t: 4000, type: "user_speech_end" },
+    { t: 6000, type: "gaze", atCamera: false },
+  ];
+  for (const mode of ["zor-konusma", "sahne"] as const) {
+    it(`${mode}: konuşurken kameraya bakma oranı hesaplanır`, () => {
+      const m = computeMetrics({ mode, inputMode: "voice", words: [], timeline: gazeTimeline, dialogue: [], characterTurns: [] });
+      expect(m.gaze).toEqual({ atCameraRatio: 0.67 });
+    });
+    it(`${mode}: kamera örneği yoksa gaze alanı yok`, () => {
+      const m = computeMetrics({ mode, inputMode: "voice", words: [], timeline: [], dialogue: [], characterTurns: [] });
+      expect(m.gaze).toBeUndefined();
+    });
+  }
+});
+
 describe("computeMetrics — yazılı mod", () => {
   it("zamana dayalı metrikler ölçülmez, dolgu ve jargon metinden sayılır", () => {
     const dialogue: DialogueLine[] = [

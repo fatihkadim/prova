@@ -46,7 +46,7 @@ interface Engine {
 export interface SessionRunnerProps {
   scenario: Scenario;
   initialInput: "voice" | "text";
-  /** Sahne + kamera izni: göz teması örneklenir. */
+  /** Kamera izni (?kamera=1): önizleme açılır, göz teması örneklenir. */
   camera?: boolean;
   live: LiveSTTClientConfig;
   startMood: number;
@@ -308,8 +308,8 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
           e.audioCtx = new AudioContext();
           const src = e.audioCtx.createMediaStreamSource(e.stream);
           e.stopPitch = startPitchSampler(e.audioCtx, src, (hz) => e.timeline.push({ t: e.timeline.now(), type: "pitch", hz }));
-          if (camera) void startCamera(e);
         }
+        if (camera) void startCamera(e);
         setStatus("dinliyor");
       } catch {
         await switchToText("Mikrofon ya da canlı ses tanıma başlatılamadı; yazılı moda geçildi.");
@@ -350,7 +350,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
         <div className="flex flex-col gap-4">
           <CharacterPanel name={characterName} emotion={emotion} intensity={intensity} speaking={status === "konusuyor"} hasAvatar={!!scenario.character} />
           {scenario.mode === "zor-konusma" && (
-            <p className="rounded-xl border-l-4 border-petrol bg-white/60 px-4 py-2 text-sm text-muted">
+            <p className="rounded-xl border-l-4 border-petrol bg-surface px-4 py-2 text-sm text-muted">
               Konuşurken onun sözünü kesersen bu “araya girme” sayılır.
             </p>
           )}

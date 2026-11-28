@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Scenario } from "@/lib/types";
 import { DIFFICULTY_LABEL } from "@/lib/labels";
 
-const TONE = { sakin: "bg-teal-100 text-teal-900", endiseli: "bg-amber-100 text-amber-900", ofkeli: "bg-red-100 text-red-800" } as const;
+const DOT = { sakin: "bg-teal-400", endiseli: "bg-amber-400", ofkeli: "bg-red-500" } as const;
 
 export function ScenarioCard({ scenario }: { scenario: Scenario }) {
   const who = scenario.character ? `${scenario.character.name}, ${scenario.character.age} · hastanın ${scenario.character.relation}` : scenario.framework === "STAR" ? "Mülakat · STAR" : "Mülakat · kısa sunum";
@@ -10,14 +10,23 @@ export function ScenarioCard({ scenario }: { scenario: Scenario }) {
     <Link
       href={`/case/${scenario.id}`}
       data-testid={`scenario-${scenario.id}`}
-      className="card block p-5 transition hover:-translate-y-0.5 hover:shadow-md"
+      className="card tilt group flex h-full flex-col p-6"
     >
-      <div className="mb-3 flex items-center gap-2 text-xs font-semibold">
-        <span className={`rounded-full px-2 py-0.5 ${TONE[scenario.difficulty]}`}>{DIFFICULTY_LABEL[scenario.difficulty]}</span>
-        <span className="rounded-full bg-cream px-2 py-0.5 text-muted">{scenario.durationMin} dk</span>
+      <div className="flex items-center gap-2">
+        <span className="chip">
+          <span className={`h-1.5 w-1.5 rounded-full ${DOT[scenario.difficulty]}`} />
+          {DIFFICULTY_LABEL[scenario.difficulty]}
+        </span>
+        <span className="chip text-muted">{scenario.durationMin} dk</span>
       </div>
-      <h3 className="text-lg font-bold text-ink">{scenario.title}</h3>
+      <h3 className="mt-6 text-xl font-semibold text-fg">{scenario.title}</h3>
       <p className="mt-1 text-sm text-muted">{who}</p>
+      <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-fg">
+        Provaya başla
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-1.5">
+          <path d="M5 12h14M13 5l7 7-7 7" />
+        </svg>
+      </span>
     </Link>
   );
 }

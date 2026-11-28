@@ -30,9 +30,9 @@ export function EmotionLine({ points, markers = [], height = 160, title = "Duygu
             <YAxis domain={[0, 100]} hide />
             <ReferenceLine y={50} stroke="#d8d2c8" strokeDasharray="4 4" />
             <Tooltip formatter={(v) => [`${v}`, "mood"]} labelFormatter={(l) => mmssFromSec(Number(l))} />
-            <Line type="linear" dataKey="mood" stroke="#0f4c5c" strokeWidth={3} dot={false} isAnimationActive={false} />
+            <Line type="linear" dataKey="mood" stroke="currentColor" strokeWidth={3} dot={false} isAnimationActive={false} />
             {markers.map((m, i) => (
-              <ReferenceDot key={i} x={m.t} y={moodAt(m.t)} r={6} fill="#e36414" stroke="white" />
+              <ReferenceDot key={i} x={m.t} y={moodAt(m.t)} r={6} fill="currentColor" />
             ))}
           </LineChart>
         </ResponsiveContainer>

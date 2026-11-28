@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { Emotion } from "@/lib/types";
-import { EMOTION_LABEL, EMOTION_TONE } from "@/lib/labels";
+import { EMOTION_DOT, EMOTION_LABEL } from "@/lib/labels";
 
 export function CharacterPanel({ name, emotion, intensity, speaking, hasAvatar }: {
   name: string; emotion: Emotion; intensity: number; speaking: boolean; hasAvatar: boolean;
@@ -13,19 +13,20 @@ export function CharacterPanel({ name, emotion, intensity, speaking, hasAvatar }
       {hasAvatar && !imgFailed ? (
         <img key={src} src={src} alt={`${name} — ${EMOTION_LABEL[emotion]}`} className="char-img h-48 w-48" onError={() => setImgFailed(true)} />
       ) : (
-        <div className="flex h-48 w-48 items-center justify-center rounded-full bg-petrol-soft text-7xl font-bold text-white ring-8 ring-sky-100">
+        <div className="flex h-48 w-48 items-center justify-center rounded-full glass text-7xl font-semibold text-fg">
           {name[0]}
         </div>
       )}
-      <p className="mt-4 text-2xl font-bold">{name}</p>
-      <span data-testid="emotion-badge" className={`mt-2 rounded-full px-3 py-1 text-sm font-semibold ${EMOTION_TONE[emotion]}`}>
+      <p className="mt-5 text-2xl font-semibold">{name}</p>
+      <span data-testid="emotion-badge" className="chip mt-3 text-sm">
+        <span className={`h-2 w-2 rounded-full ${EMOTION_DOT[emotion]}`} />
         {EMOTION_LABEL[emotion]} · yoğunluk {intensity.toFixed(1)}
       </span>
       <div className="mt-6 flex h-10 items-end gap-1" aria-hidden>
         {[0.5, 0.8, 1, 0.7, 0.4].map((h, i) => (
           <span
             key={i}
-            className={`w-2 rounded bg-petrol ${speaking ? "animate-pulse" : "opacity-20"}`}
+            className={`w-1.5 rounded-full bg-fg ${speaking ? "animate-pulse" : "opacity-20"}`}
             style={{ height: `${h * 100}%`, animationDelay: `${i * 120}ms` }}
           />
         ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anglesFromMatrix, EYE_LANDMARKS, GazeWindow, irisOffsetFromLandmarks, isLookingAtCamera, judgeFrame, type Point } from "@/lib/vision/gaze";
+import { anglesFromMatrix, EYE_LANDMARKS, GazeWindow, irisOffsetFromLandmarks, isLookingAtCamera, isMediapipeInfoLog, judgeFrame, type Point } from "@/lib/vision/gaze";
 
 const rad = (d: number) => (d * Math.PI) / 180;
 
@@ -89,5 +89,19 @@ describe("GazeWindow", () => {
     expect(w.ratio).toBe(0);
     w.push(true);
     expect(w.ratio).toBe(0.25);
+  });
+});
+
+describe("isMediapipeInfoLog — Next dev arayüzüne hata gibi düşen MediaPipe bilgi satırları", () => {
+  it("TFLite ve glog bilgi satırlarını tanır", () => {
+    expect(isMediapipeInfoLog("INFO: Created TensorFlow Lite XNNPACK delegate for CPU.")).toBe(true);
+    expect(isMediapipeInfoLog("I0000 00:00:1732780000.123456 1 gl_context.cc:369] GL version: 3.0")).toBe(true);
+    expect(isMediapipeInfoLog("W0000 00:00:1732780000.123456 1 landmark_projection_calculator.cc:186] Using NORM_RECT")).toBe(true);
+  });
+  it("gerçek hatalara dokunmaz", () => {
+    expect(isMediapipeInfoLog("Error: Failed to load model")).toBe(false);
+    expect(isMediapipeInfoLog("E0000 00:00:1 something failed")).toBe(false);
+    expect(isMediapipeInfoLog(new Error("INFO: kılık değiştirmiş hata"))).toBe(false);
+    expect(isMediapipeInfoLog("Warning: INFO: in the middle")).toBe(false);
   });
 });

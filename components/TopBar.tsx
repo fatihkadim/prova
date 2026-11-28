@@ -1,12 +1,22 @@
 import Link from "next/link";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function TopBar({ children }: { children?: React.ReactNode }) {
   return (
-    <header className="flex items-center justify-between border-b border-line bg-white px-6 py-4 md:px-12">
-      <Link href="/" className="text-2xl font-extrabold tracking-tight text-petrol">
-        Prova<span className="text-coral">.</span>
-      </Link>
-      <div className="flex flex-wrap items-center justify-end gap-3">{children}</div>
-    </header>
+    <div className="sticky top-0 z-40 px-4 pt-4 md:px-8">
+      <header className="glass mx-auto flex max-w-page items-center justify-between rounded-full py-2 pl-6 pr-2">
+        <Link href="/" className="group flex items-center gap-2 font-display text-xl font-semibold tracking-tight text-fg">
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-fg opacity-30" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-fg transition-transform duration-500 group-hover:scale-125" />
+          </span>
+          Prova
+        </Link>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {children}
+          <ThemeToggle />
+        </div>
+      </header>
+    </div>
   );
 }

@@ -13,35 +13,37 @@ export default async function CasePage({ params }: { params: Promise<{ scenarioI
   return (
     <>
       <TopBar />
-      <main className="mx-auto grid max-w-5xl gap-6 px-6 py-10 md:grid-cols-[1fr_320px]">
-        <section className="card p-6">
-          <p className="text-sm font-semibold text-coral">{s.mode === "zor-konusma" ? "Zor Konuşma" : "Sahne"} · {s.durationMin} dk</p>
-          <h1 className="mt-1 text-2xl font-extrabold">{s.title}</h1>
-          <h2 className="mt-6 text-sm font-bold uppercase tracking-wide text-muted">Vaka özeti</h2>
-          <p className="mt-2 leading-relaxed">{s.brief}</p>
-          <h2 className="mt-6 text-sm font-bold uppercase tracking-wide text-muted">Rolünüz</h2>
-          <p className="mt-2">{s.learnerRole}</p>
-          <p className="mt-8 rounded-xl bg-cream p-4 text-sm text-muted">
-            Ses{s.mode === "sahne" ? " ve kamera" : ""} yalnızca bu oturumda analiz için kullanılır; ham kayıt saklanmaz.
+      <main className="mx-auto box-content grid max-w-page gap-6 px-6 pb-24 pt-12 md:grid-cols-[1fr_320px]">
+        <section className="card reveal p-8" style={{ "--i": 0 } as React.CSSProperties}>
+          <span className="chip text-muted"><span className="h-1.5 w-1.5 rounded-full bg-fg" />{s.mode === "zor-konusma" ? "Zor Konuşma" : "Sahne"} · {s.durationMin} dk</span>
+          <h1 className="text-shine mt-5 text-4xl font-semibold leading-tight tracking-tight">{s.title}</h1>
+          <h2 className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-muted">Vaka özeti</h2>
+          <p className="mt-3 text-[17px] leading-relaxed">{s.brief}</p>
+          <h2 className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-muted">Rolünüz</h2>
+          <p className="mt-3 text-[17px] leading-relaxed">{s.learnerRole}</p>
+          <p className="glass mt-8 rounded-2xl p-4 text-sm leading-relaxed text-muted">
+            Ses ve kamera yalnızca bu oturumda analiz için kullanılır; ham kayıt saklanmaz.
             Bütün senaryolar sentetiktir. Bu bir eğitim aracıdır; son değerlendirme eğitmene aittir.
           </p>
         </section>
 
         <aside className="flex flex-col gap-4">
           {c && (
-            <div className="card p-5 text-center">
-              <img src={`/characters/${c.name.toLocaleLowerCase("tr-TR")}-${c.startEmotion}.svg`} alt="" className="mx-auto h-28 w-28" />
-              <p className="mt-3 text-lg font-bold">{c.name}, {c.age}</p>
+            <div className="card reveal p-6 text-center" style={{ "--i": 1 } as React.CSSProperties}>
+              <img src={`/characters/${c.name.toLocaleLowerCase("tr-TR")}-${c.startEmotion}.svg`} alt="" className="mx-auto h-28 w-28 rounded-full ring-1 ring-glass-border" />
+              <p className="mt-4 text-lg font-semibold">{c.name}, {c.age}</p>
               <p className="text-sm text-muted">Hastanın {c.relation}</p>
             </div>
           )}
           {s.question && (
-            <div className="card p-5">
-              <p className="text-sm font-bold text-muted">Mülakat sorusu</p>
+            <div className="card reveal p-6" style={{ "--i": 1 } as React.CSSProperties}>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Mülakat sorusu</p>
               <p className="mt-2">“{s.question}”</p>
             </div>
           )}
-          <PermissionGate scenarioId={s.id} needsCamera={s.mode === "sahne"} defaultInputMode={serverConfig.defaultInputMode()} />
+          <div className="reveal" style={{ "--i": 2 } as React.CSSProperties}>
+            <PermissionGate scenarioId={s.id} defaultInputMode={serverConfig.defaultInputMode()} />
+          </div>
         </aside>
       </main>
     </>

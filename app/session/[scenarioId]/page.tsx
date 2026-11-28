@@ -18,8 +18,9 @@ export default async function SessionPage({ params, searchParams }: {
     <SessionRunner
       scenario={s}
       initialInput={input}
-      // Kamera yalnızca Sahne + sesli modda: göz teması kullanıcı konuşurken ölçülür.
-      camera={s.mode === "sahne" && kamera === "1"}
+      // Kamera her senaryoda sesli modda açılır (vaka sayfası kamera iznini zorunlu ister).
+      // Göz teması metriği karnede şimdilik yalnızca Sahne'de raporlanır.
+      camera={kamera === "1"}
       startMood={startMood(s)}
       characterName={characterName(s)}
       live={{

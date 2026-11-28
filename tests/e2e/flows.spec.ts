@@ -27,7 +27,7 @@ test("E2E-1 Yazılı mod: senaryo → vaka → yazılı mod → 4 mesaj → Biti
 test("E2E-2 Sesli mod (sahte mikrofon): transkript → karakter cevabı → karne", async ({ page }) => {
   test.skip(!process.env.E2E_AUDIO, "tests/fixtures/audio/zk-demo.wav kaydedilince E2E_AUDIO=1 ile çalıştırın");
   await page.goto("/case/zk-kritik-baba");
-  await page.getByTestId("perm-mic").click();
+  await page.getByTestId("perm-all").click();
   await page.getByTestId("start-voice").click();
   await page.getByTestId("begin").click();
   await expect(page.getByTestId("line-user").first()).toBeVisible({ timeout: 30_000 });
@@ -50,8 +50,8 @@ test("E2E-3 Sahne modu: sahne-tanit → karnede dolgu sayısı", async ({ page }
 
 test("E2E-4 Yedek: canlı STT kopar → yazılı moda otomatik geçiş bildirimi", async ({ page }) => {
   await page.goto("/case/zk-kritik-baba");
-  await page.getByTestId("perm-mic").click();
-  await page.goto("/session/zk-kritik-baba?giris=ses&mockFail=500");
+  await page.getByTestId("perm-all").click();
+  await page.goto("/session/zk-kritik-baba?giris=ses&kamera=1&mockFail=500");
   await page.getByTestId("begin").click();
   await expect(page.getByTestId("notice")).toContainText("yazılı moda", { timeout: 10_000 });
   await expect(page.getByTestId("text-input")).toBeVisible();
@@ -77,7 +77,7 @@ test("E2E-5 Eğitmen: adım değiştir → Onayla → rozet", async ({ page, req
 test("E2E-6 Sahne + kamera: izinler → önizleme ve göz teması göstergesi", async ({ page }) => {
   await page.goto("/case/sahne-tanit");
   await page.getByTestId("perm-mic").click();
-  await expect(page.getByTestId("start-voice")).toBeDisabled(); // kamera kararı verilmeden başlamaz
+  await expect(page.getByTestId("start-voice")).toBeDisabled(); // kamera izni olmadan başlamaz
   await page.getByTestId("perm-cam").click();
   await page.getByTestId("start-voice").click();
   await expect(page).toHaveURL(/giris=ses&kamera=1/);
@@ -87,10 +87,17 @@ test("E2E-6 Sahne + kamera: izinler → önizleme ve göz teması göstergesi", 
   await expect(page.getByTestId("gaze-indicator")).not.toHaveText("Yüz takibi yükleniyor…", { timeout: 30_000 });
 });
 
-test("E2E-7 Sahne: kamerasız devam → kamera parametresi yok", async ({ page }) => {
-  await page.goto("/case/sahne-tanit");
-  await page.getByTestId("perm-mic").click();
-  await page.getByTestId("skip-cam").click();
+test("E2E-7 Kamera ve mikrofon zorunlu: biri eksikken sesli prova başlamaz, kamerasız devam yok", async ({ page }) => {
+  for (const id of ["zk-kritik-baba", "sahne-tanit"]) {
+    await page.goto(`/case/${id}`);
+    await expect(page.getByTestId("skip-cam")).toHaveCount(0);
+    await expect(page.getByTestId("start-voice")).toBeDisabled();
+    await page.getByTestId("perm-cam").click();
+    await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "verildi");
+    await expect(page.getByTestId("start-voice")).toBeDisabled(); // yalnız kamera yetmez
+    await page.getByTestId("perm-mic").click();
+    await expect(page.getByTestId("start-voice")).toBeEnabled();
+  }
   await page.getByTestId("start-voice").click();
-  await expect(page).toHaveURL(/giris=ses$/);
+  await expect(page).toHaveURL(/giris=ses&kamera=1$/);
 });

@@ -1,18 +1,28 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Ambient } from "@/components/Ambient";
+import { Spotlight } from "@/components/Spotlight";
 import "./globals.css";
-
-const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "Prova — Türkçe İletişim Becerisi Koçu",
   description: "Zor konuşmaları ve sunumları sesli olarak prova edin.",
 };
 
+// İlk boyamadan önce kayıtlı temayı uygula (yanıp sönmeyi önler). Varsayılan: koyu.
+const themeScript = `(function(){try{var t=localStorage.getItem("prova-theme");document.documentElement.dataset.theme=t==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}})()`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr" className={inter.variable}>
-      <body className="min-h-screen font-sans antialiased">{children}</body>
+    <html lang="tr" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      {/* suppressHydrationWarning: tarayıcı eklentileri (ör. ColorZilla'nın cz-shortcut-listen) body'ye öznitelik ekliyor */}
+      <body className="min-h-screen font-sans antialiased" suppressHydrationWarning>
+        <Ambient />
+        <Spotlight />
+        {children}
+      </body>
     </html>
   );
 }

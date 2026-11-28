@@ -30,6 +30,15 @@ export default async function ReportPage({ params }: { params: Promise<{ session
     ...(m.longPauses.items.map((p) => ({ t: p.at, label: "uzun duraklama" })) ?? []).slice(0, 2),
   ];
 
+  const gazeTile = (
+    <MetricTile
+      value={m.gaze ? `%${Math.round(m.gaze.atCameraRatio * 100)}` : "—"}
+      label={!m.gaze ? `göz teması · ${NOT_MEASURED}` : m.gaze.atCameraRatio < THRESHOLDS.gazeWarnBelow ? "göz teması · konuşurken kameraya daha sık bakın" : "göz teması"}
+      tone={m.gaze && m.gaze.atCameraRatio < THRESHOLDS.gazeWarnBelow ? "coral" : "petrol"}
+      testId="tile-gaze"
+    />
+  );
+
   return (
     <>
       <TopBar>
@@ -42,7 +51,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
         <Link href={`/case/${session.scenarioId}`} className="btn-primary">Tekrar dene</Link>
       </TopBar>
 
-      <main className="mx-auto max-w-7xl px-6 py-8 md:px-12">
+      <main className="mx-auto box-content max-w-page px-6 py-8">
         <h1 className="text-3xl font-extrabold tracking-tight" data-testid="report-title">Karne · {scenario?.title ?? session.scenarioId}</h1>
         {!measured && <p className="mt-2 text-sm text-muted">Yazılı mod: zamana dayalı metrikler ölçülmedi.</p>}
         {m.approximate && <p className="mt-2 text-sm text-amber-800">Zaman metrikleri yaklaşık (tur bazında) hesaplandı.</p>}
@@ -104,14 +113,10 @@ export default async function ReportPage({ params }: { params: Promise<{ session
             {session.mode === "sahne" && (
               <div className="grid grid-cols-2 gap-4">
                 <MetricTile value={measured ? String(m.longPauses.count) : "—"} label={measured ? "uzun duraklama (> 2 sn)" : `uzun duraklama · ${NOT_MEASURED}`} />
-                <MetricTile
-                  value={m.gaze ? `%${Math.round(m.gaze.atCameraRatio * 100)}` : "—"}
-                  label={!m.gaze ? `göz teması · ${NOT_MEASURED}` : m.gaze.atCameraRatio < THRESHOLDS.gazeWarnBelow ? "göz teması · konuşurken kameraya daha sık bakın" : "göz teması"}
-                  tone={m.gaze && m.gaze.atCameraRatio < THRESHOLDS.gazeWarnBelow ? "coral" : "petrol"}
-                  testId="tile-gaze"
-                />
+                {gazeTile}
               </div>
             )}
+            {session.mode === "zor-konusma" && gazeTile}
             {measured && <FillerTimeline at={m.fillers.at} durationSec={Math.max(m.speakingTimeSec, ...m.moodCurve.map((p) => p.t))} byWord={m.fillers.byWord} />}
             {evaluation.jargonReview && evaluation.jargonReview.length > 0 && (
               <div className="card p-5">

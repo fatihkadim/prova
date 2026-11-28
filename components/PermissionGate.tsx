@@ -1,51 +1,103 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type PermState = "bekliyor" | "verildi" | "reddedildi";
+type Kind = "audio" | "video";
 
-export function PermissionGate({ scenarioId, needsCamera, defaultInputMode }: { scenarioId: string; needsCamera: boolean; defaultInputMode: "voice" | "text" }) {
+/**
+ * Sesli prova için kamera VE mikrofon izni zorunludur; ikisi de verilmeden "Başla" açılmaz.
+ * Yazılı mod izinsiz yedek yol olarak kalır.
+ */
+export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: string; defaultInputMode: "voice" | "text" }) {
   const router = useRouter();
   const [mic, setMic] = useState<PermState>("bekliyor");
   const [cam, setCam] = useState<PermState>("bekliyor");
+  const [busy, setBusy] = useState(false);
 
-  async function ask(kind: "audio" | "video") {
+  // Daha önce verilmiş/reddedilmiş izinleri baştan göster (tarayıcı destekliyorsa).
+  useEffect(() => {
+    const q = (name: string, set: (s: PermState) => void) =>
+      navigator.permissions
+        ?.query({ name: name as PermissionName })
+        .then((p) => {
+          if (p.state === "granted") set("verildi");
+          else if (p.state === "denied") set("reddedildi");
+        })
+        .catch(() => {});
+    q("microphone", setMic);
+    q("camera", setCam);
+  }, []);
+
+  async function ask(kinds: Kind[]) {
+    setBusy(true);
+    const setters = { audio: setMic, video: setCam };
     try {
-      const s = await navigator.mediaDevices.getUserMedia(kind === "audio" ? { audio: true } : { video: true });
+      const s = await navigator.mediaDevices.getUserMedia({ audio: kinds.includes("audio"), video: kinds.includes("video") });
       s.getTracks().forEach((t) => t.stop());
-      (kind === "audio" ? setMic : setCam)("verildi");
+      kinds.forEach((k) => setters[k]("verildi"));
     } catch {
-      (kind === "audio" ? setMic : setCam)("reddedildi");
+      // İkisi birlikte istendiyse hangisinin reddedildiğini ayrı ayrı dene.
+      if (kinds.length > 1) {
+        for (const k of kinds) {
+          try {
+            const s = await navigator.mediaDevices.getUserMedia(k === "audio" ? { audio: true } : { video: true });
+            s.getTracks().forEach((t) => t.stop());
+            setters[k]("verildi");
+          } catch {
+            setters[k]("reddedildi");
+          }
+        }
+      } else {
+        kinds.forEach((k) => setters[k]("reddedildi"));
+      }
+    } finally {
+      setBusy(false);
     }
   }
 
-  // Kamera isteğe bağlı: izin yoksa oturum yine başlar, yalnızca göz teması ölçülmez.
-  const camDecided = !needsCamera || cam !== "bekliyor";
-  const voiceReady = mic === "verildi" && camDecided;
-  const voiceUrl = `/session/${scenarioId}?giris=ses${needsCamera && cam === "verildi" ? "&kamera=1" : ""}`;
+  const ready = mic === "verildi" && cam === "verildi";
+  const pending = (["audio", "video"] as Kind[]).filter((k) => (k === "audio" ? mic : cam) !== "verildi");
+  const denied = mic === "reddedildi" || cam === "reddedildi";
 
   return (
-    <div className="card flex flex-col gap-3 p-5">
-      <button className="btn-outline" onClick={() => ask("audio")} data-testid="perm-mic" disabled={mic === "verildi"}>
-        {mic === "verildi" ? "✓ Mikrofon izni verildi" : "Mikrofon izni ver"}
-      </button>
-      {needsCamera && (
-        <>
-          <button className="btn-outline" onClick={() => ask("video")} data-testid="perm-cam" disabled={cam === "verildi"}>
-            {cam === "verildi" ? "✓ Kamera izni verildi" : "Kamera izni ver"}
-          </button>
-          {cam === "bekliyor" && (
-            <button className="text-xs text-muted underline" onClick={() => setCam("reddedildi")} data-testid="skip-cam">
-              Kamerasız devam et (göz teması ölçülmez)
-            </button>
-          )}
-          {cam === "reddedildi" && <p className="text-sm text-muted">Kamera kullanılmayacak; göz teması karnede “ölçülmedi” görünür.</p>}
-        </>
+    <div className="card flex flex-col gap-4 p-5" data-testid="permission-gate">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Gerekli izinler</p>
+        <p className="mt-1 text-sm text-muted">Sesli prova için kamera ve mikrofonun ikisi de gerekli.</p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <PermRow testId="perm-mic" label="Mikrofon" state={mic} disabled={busy} onClick={() => ask(["audio"])} icon={
+          <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4" /></>
+        } />
+        <PermRow testId="perm-cam" label="Kamera" state={cam} disabled={busy} onClick={() => ask(["video"])} icon={
+          <><path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" /></>
+        } />
+      </div>
+
+      {pending.length === 2 && !denied && (
+        <button className="btn-outline" data-testid="perm-all" disabled={busy} onClick={() => ask(pending)}>
+          Kamera ve mikrofon izni ver
+        </button>
       )}
-      {mic === "reddedildi" && <p className="text-sm text-red-700">Mikrofon izni alınamadı. Yazılı modla devam edebilirsiniz.</p>}
-      <button className="btn-primary" data-testid="start-voice" disabled={!voiceReady} onClick={() => router.push(voiceUrl)}>
+
+      {denied && (
+        <p className="glass rounded-2xl p-3 text-sm leading-relaxed text-red-500" data-testid="perm-denied">
+          {mic === "reddedildi" && cam === "reddedildi" ? "Kamera ve mikrofon" : mic === "reddedildi" ? "Mikrofon" : "Kamera"} izni
+          verilmedi. Adres çubuğundaki kilit simgesinden izni açıp sayfayı yenileyin. Bu sırada yazılı modla devam edebilirsiniz.
+        </p>
+      )}
+
+      <button
+        className="btn-primary"
+        data-testid="start-voice"
+        disabled={!ready}
+        onClick={() => router.push(`/session/${scenarioId}?giris=ses&kamera=1`)}
+      >
         Başla
       </button>
+      {!ready && <p className="-mt-2 text-center text-xs text-muted">Başlamak için iki izin de gerekli</p>}
       <button
         className={defaultInputMode === "text" ? "btn-primary" : "btn-outline"}
         data-testid="start-text"
@@ -54,5 +106,36 @@ export function PermissionGate({ scenarioId, needsCamera, defaultInputMode }: { 
         Yazılı modla başla
       </button>
     </div>
+  );
+}
+
+function PermRow({ testId, label, state, disabled, onClick, icon }: {
+  testId: string; label: string; state: PermState; disabled: boolean; onClick: () => void; icon: React.ReactNode;
+}) {
+  const granted = state === "verildi";
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      data-state={state}
+      onClick={onClick}
+      disabled={disabled || granted}
+      className="glass flex items-center gap-3 rounded-2xl px-4 py-3 text-left transition-colors hover:bg-glass-strong disabled:cursor-default"
+    >
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-500 ${granted ? "bg-fg text-bg" : "glass text-fg"}`}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{icon}</svg>
+      </span>
+      <span className="flex-1">
+        <span className="block text-sm font-semibold">{label}</span>
+        <span className={`block text-xs ${state === "reddedildi" ? "text-red-500" : "text-muted"}`}>
+          {granted ? "İzin verildi" : state === "reddedildi" ? "Reddedildi — tekrar dene" : "İzin ver"}
+        </span>
+      </span>
+      <span className={`flex h-5 w-5 items-center justify-center rounded-full border transition-all duration-500 ${granted ? "border-fg bg-fg text-bg" : state === "reddedildi" ? "border-red-500" : "border-glass-border"}`}>
+        {granted && (
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6L9 17l-5-5" /></svg>
+        )}
+      </span>
+    </button>
   );
 }

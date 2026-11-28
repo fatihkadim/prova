@@ -50,15 +50,16 @@ export function computeMetrics(input: MetricsInput): Metrics {
     moodCurve,
   };
   if (input.approximate) metrics.approximate = true;
+  // Göz teması her senaryoda ölçülür (kamera açıksa); örnek yoksa alan hiç eklenmez.
+  const gaze = computeGaze(timeline);
+  if (gaze) metrics.gaze = gaze;
   if (mode === "zor-konusma") {
     metrics.interruptions = computeInterruptions(timeline);
     metrics.silenceTolerance = computeSilenceTolerance(words, timeline);
     metrics.jargon = jargon;
   } else {
     const monotony = computeMonotony(timeline);
-    const gaze = computeGaze(timeline);
     if (monotony) metrics.monotony = monotony;
-    if (gaze) metrics.gaze = gaze;
   }
   return metrics;
 }

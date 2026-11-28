@@ -11,15 +11,15 @@ export const EMOTION_LABEL: Record<Emotion, string> = {
   rahatlamis: "Rahatlamış",
 };
 
-/** Duygu rozeti renkleri (tailwind sınıfları). */
-export const EMOTION_TONE: Record<Emotion, string> = {
-  sakin: "bg-teal-100 text-teal-900",
-  rahatlamis: "bg-emerald-100 text-emerald-900",
-  endiseli: "bg-amber-100 text-amber-900",
-  uzgun: "bg-sky-100 text-sky-900",
-  agliyor: "bg-rose-100 text-rose-800",
-  ofkeli: "bg-red-100 text-red-800",
-  sokta: "bg-violet-100 text-violet-900",
+/** Duygu rozetindeki nokta rengi (tailwind sınıfı); rozetin kendisi cam (chip). */
+export const EMOTION_DOT: Record<Emotion, string> = {
+  sakin: "bg-teal-400",
+  rahatlamis: "bg-emerald-400",
+  endiseli: "bg-amber-400",
+  uzgun: "bg-sky-400",
+  agliyor: "bg-rose-400",
+  ofkeli: "bg-red-500",
+  sokta: "bg-violet-400",
 };
 
 export const STATUS_LABEL: Record<StepStatus, string> = {

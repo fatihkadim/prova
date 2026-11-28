@@ -77,15 +77,25 @@ export interface GazeSampler { stop(): void }
 
 /** Video akışından ~10 Hz göz teması örnekleri üretir. Model yüklenemezse hata fırlatır (çağıran yakalar). */
 export async function startGazeSampler(video: HTMLVideoElement, onSample: (atCamera: boolean) => void, intervalMs = 100): Promise<GazeSampler> {
-  const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
-  const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
-  const create = (delegate: "GPU" | "CPU") => FaceLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: MODEL_URL, delegate },
-    runningMode: "VIDEO",
-    numFaces: 1,
-    outputFacialTransformationMatrixes: true,
-  });
-  const landmarker = await create("GPU").catch(() => create("CPU"));
+  // MediaPipe'ın WASM'ı bilgi satırlarını ("INFO: Created TensorFlow Lite XNNPACK delegate…", "I0000 …")
+  // console.error'a yazıyor; Next dev arayüzü bunları "Console Error" sanıyor. Örnekleyici açıkken
+  // bu satırları console.debug'a yönlendir, gerçek hatalara dokunma.
+  const restoreConsole = routeMediapipeInfoLogs();
+  let landmarker: import("@mediapipe/tasks-vision").FaceLandmarker;
+  try {
+    const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
+    const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+    const create = (delegate: "GPU" | "CPU") => FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: MODEL_URL, delegate },
+      runningMode: "VIDEO",
+      numFaces: 1,
+      outputFacialTransformationMatrixes: true,
+    });
+    landmarker = await create("GPU").catch(() => create("CPU"));
+  } catch (err) {
+    restoreConsole();
+    throw err;
+  }
 
   let lastTs = -1;
   let stopped = false;
@@ -107,6 +117,21 @@ export async function startGazeSampler(video: HTMLVideoElement, onSample: (atCam
       stopped = true;
       clearInterval(id);
       landmarker.close();
+      restoreConsole();
     },
+  };
+}
+
+/** MediaPipe/TFLite bilgi satırı mı? (glog "I0000 …"/"W0000 …" ya da TFLite "INFO: …") */
+export function isMediapipeInfoLog(first: unknown): boolean {
+  return typeof first === "string" && /^(INFO: |[IW]\d{4} )/.test(first);
+}
+
+function routeMediapipeInfoLogs(): () => void {
+  const original = console.error;
+  const patched = (...args: unknown[]) => (isMediapipeInfoLog(args[0]) ? console.debug(...args) : original(...args));
+  console.error = patched;
+  return () => {
+    if (console.error === patched) console.error = original;
   };
 }
