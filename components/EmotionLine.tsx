@@ -26,10 +26,16 @@ export function EmotionLine({ points, markers = [], height = 160, title = "Duygu
       <div style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -28 }}>
-            <XAxis dataKey="t" type="number" domain={[0, "dataMax"]} tickFormatter={mmssFromSec} fontSize={11} stroke="#9aa5ae" />
+            <XAxis dataKey="t" type="number" domain={[0, "dataMax"]} tickFormatter={mmssFromSec} fontSize={11} stroke="var(--soft)" />
             <YAxis domain={[0, 100]} hide />
-            <ReferenceLine y={50} stroke="#d8d2c8" strokeDasharray="4 4" />
-            <Tooltip formatter={(v) => [`${v}`, "mood"]} labelFormatter={(l) => mmssFromSec(Number(l))} />
+            <ReferenceLine y={50} stroke="var(--line)" strokeDasharray="4 4" />
+            <Tooltip
+              formatter={(v) => [`${v}`, "mood"]}
+              labelFormatter={(l) => mmssFromSec(Number(l))}
+              contentStyle={{ background: "var(--surface-2)", border: "1px solid var(--line)", borderRadius: 12, color: "var(--fg)" }}
+              itemStyle={{ color: "var(--fg)" }}
+              cursor={{ stroke: "var(--soft)" }}
+            />
             <Line type="linear" dataKey="mood" stroke="currentColor" strokeWidth={3} dot={false} isAnimationActive={false} />
             {markers.map((m, i) => (
               <ReferenceDot key={i} x={m.t} y={moodAt(m.t)} r={6} fill="currentColor" />

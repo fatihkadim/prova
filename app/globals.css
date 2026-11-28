@@ -245,6 +245,18 @@ h3 {
   animation-delay: calc(var(--i, 0) * 80ms + 120ms);
 }
 
+/* Mod değişiminde senaryo kartları: kısa, bulanıklıksız giriş (components/ModePicker.tsx) */
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.swap-in {
+  animation: swap-in 320ms var(--ease-apple) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
 /* Tema değişimi: düğmeden yayılan daire (components/ThemeToggle.tsx) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -414,6 +426,7 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   .page-transition,
   .reveal,
+  .swap-in,
   .ambient .orb {
     animation: none;
   }

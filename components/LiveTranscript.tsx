@@ -12,14 +12,14 @@ export function LiveTranscript({ lines, partial, characterName, highlightIndex }
   }, [lines.length, partial]);
 
   return (
-    <div className="card flex min-h-0 flex-1 flex-col p-5">
+    <div className="card flex min-h-[240px] flex-1 flex-col p-5">
       <h2 className="mb-3 font-bold">Canlı transkript</h2>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1" data-testid="transcript">
         {lines.length === 0 && !partial && <p className="text-sm text-muted">Konuşma henüz başlamadı.</p>}
         {lines.map((l, i) =>
           l.speaker === "character" ? (
             <div key={i} className={`max-w-[80%] rounded-xl border border-line bg-surface px-4 py-3 ${highlightIndex === i ? "ring-2 ring-coral" : ""}`} data-testid="line-character">
-              <p className="text-xs font-bold uppercase text-amber-700">
+              <p className="text-xs font-bold uppercase text-muted">
                 {characterName}{l.emotion ? ` · ${EMOTION_LABEL[l.emotion].toLocaleLowerCase("tr-TR")}` : ""}
               </p>
               <p className="mt-1">{l.text}</p>
@@ -30,7 +30,7 @@ export function LiveTranscript({ lines, partial, characterName, highlightIndex }
             </div>
           ),
         )}
-        {partial && <div className="ml-auto max-w-[80%] rounded-xl bg-petrol-soft px-4 py-3 text-white">{partial} ▍</div>}
+        {partial && <div className="ml-auto max-w-[80%] rounded-xl border border-dashed border-line px-4 py-3 text-muted">{partial} ▍</div>}
         <div ref={end} />
       </div>
     </div>

@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 
 export type CameraState = "yukleniyor" | "aktif" | "hata";
 
-/** Sahne modunda sağ üstteki kamera önizlemesi + göz teması göstergesi. Kare kaydedilmez. */
+/** Oturum ekranındaki kamera önizlemesi + göz teması göstergesi. Kare kaydedilmez. */
 export function CameraPreview({ stream, state, ratio }: { stream: MediaStream | null; state: CameraState; ratio: number | null }) {
   const ref = useRef<HTMLVideoElement>(null);
 
@@ -22,12 +22,23 @@ export function CameraPreview({ stream, state, ratio }: { stream: MediaStream | 
     : looking ? "Kameraya bakıyorsunuz" : "Kameraya bakın";
   const dot = state !== "aktif" || ratio === null ? "bg-slate-400" : looking ? "bg-emerald-500" : "bg-amber-500";
 
+  const pct = ratio === null ? null : Math.round(ratio * 100);
+
+  // Yatay kart: solda görüntü, sağda göz teması durumu (oturum ekranında sağ sütunun en üstü)
   return (
-    <div className="card overflow-hidden" data-testid="camera-preview">
-      <video ref={ref} muted playsInline className="aspect-video w-full -scale-x-100 bg-slate-900 object-cover" />
-      <div className="flex items-center gap-2 px-3 py-2 text-sm" role="status" data-testid="gaze-indicator">
-        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} aria-hidden />
-        <span>{label}</span>
+    <div className="card flex items-stretch overflow-hidden" data-testid="camera-preview">
+      <video ref={ref} muted playsInline className="aspect-video h-40 shrink-0 -scale-x-100 bg-surface object-cover" />
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 px-6 py-4">
+        <h2 className="font-bold">Kamera</h2>
+        <div className="flex items-center gap-2 text-sm" role="status" data-testid="gaze-indicator">
+          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} aria-hidden />
+          <span>{label}</span>
+        </div>
+        <p className="text-sm text-muted">
+          Göz teması{" "}
+          <span className="text-lg font-semibold tabular-nums text-fg">{pct === null ? "—" : `%${pct}`}</span>
+          <span className="ml-2 text-xs">· görüntü kaydedilmez</span>
+        </p>
       </div>
     </div>
   );

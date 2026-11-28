@@ -329,7 +329,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     <div className="flex h-screen flex-col">
       <TopBar>
         <span className="hidden text-muted sm:inline">{scenario.title}</span>
-        <span className={`rounded-full px-3 py-1 font-semibold ${elapsed > limitSec ? "bg-red-100 text-red-800" : "bg-sky-100 text-petrol"}`} data-testid="timer">
+        <span className={`rounded-full px-3 py-1 font-semibold ${elapsed > limitSec ? "bg-red-500/15 text-red-500" : "border border-line bg-surface-2 text-fg"}`} data-testid="timer">
           ⏱ {mmssFromSec(elapsed)}
         </span>
         {inputMode === "voice" && started && (
@@ -346,22 +346,21 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
         </div>
       )}
 
-      <main className="grid min-h-0 flex-1 gap-6 px-6 py-6 md:grid-cols-[minmax(240px,1fr)_2.5fr] md:px-12">
-        <div className="flex flex-col gap-4">
+      {/* Sol: kim konuşuyor ve duygusu nasıl değişiyor. Sağ: kamera, transkript, kontroller. Her şey kaydırmadan görünür. */}
+      <main className="grid min-h-0 flex-1 gap-6 overflow-y-auto px-6 py-6 md:grid-cols-[minmax(300px,1fr)_2.2fr] md:overflow-hidden md:px-12">
+        <div className="flex min-h-0 flex-col gap-4">
           <CharacterPanel name={characterName} emotion={emotion} intensity={intensity} speaking={status === "konusuyor"} hasAvatar={!!scenario.character} />
           {scenario.mode === "zor-konusma" && (
             <p className="rounded-xl border-l-4 border-petrol bg-surface px-4 py-2 text-sm text-muted">
               Konuşurken onun sözünü kesersen bu “araya girme” sayılır.
             </p>
           )}
+          <EmotionLine points={curve} markers={markers} height={110} />
         </div>
         <div className="flex min-h-0 flex-col gap-4">
           {camera && started && inputMode === "voice" && camStream && (
-            <div className="w-full max-w-[240px] self-end">
-              <CameraPreview stream={camStream} state={camState} ratio={gazeRatio} />
-            </div>
+            <CameraPreview stream={camStream} state={camState} ratio={gazeRatio} />
           )}
-          <EmotionLine points={curve} markers={markers} height={110} />
           <LiveTranscript lines={dialogue} partial={partial} characterName={characterName} />
           {!started ? (
             <button className="btn-coral self-center px-8 py-3 text-base" onClick={() => void start()} data-testid="begin">
