@@ -7,7 +7,6 @@ import WebSocket from "ws";
 import { decodeWav } from "../../lib/audio/wav";
 import { downsample, floatTo16BitPCM } from "../../lib/audio/pcm16";
 import { countFillersInText } from "../../lib/metrics/fillers";
-import { FILLER_PRESERVING_PROMPT } from "../../lib/stt/postcall/provider";
 import { appendWithOverlap } from "../../lib/stt/live/freya-turn";
 import { fmtMs, fmtPct, listAudio, p50, p90, REPS, requireEnv, wer, writeSection } from "./common";
 
@@ -74,7 +73,7 @@ async function realtimeRun(wavPath: string): Promise<{ latencyMs: number; text: 
     type: "session.update",
     session: {
       type: "transcription",
-      audio: { input: { format: { type: "audio/pcm", rate: 24000 }, transcription: { model: process.env.REALTIME_TRANSCRIBE_MODEL ?? "gpt-4o-transcribe", language: "tr", prompt: FILLER_PRESERVING_PROMPT }, turn_detection: { type: "server_vad", silence_duration_ms: 600 } } },
+      audio: { input: { format: { type: "audio/pcm", rate: 24000 }, transcription: { model: process.env.REALTIME_TRANSCRIBE_MODEL ?? "gpt-4o-transcribe", language: "tr" }, noise_reduction: { type: "near_field" }, turn_detection: { type: "server_vad", threshold: 0.6, prefix_padding_ms: 300, silence_duration_ms: 700 } } },
     },
   }));
   for (const c of pcmChunks(wavPath, 24000)) { ws.send(JSON.stringify({ type: "input_audio_buffer.append", audio: c.toString("base64") })); await sleep(200); }

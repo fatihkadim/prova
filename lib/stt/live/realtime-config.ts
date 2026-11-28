@@ -1,7 +1,8 @@
 // OpenAI Realtime transkripsiyon oturumu ayarları (sunucu tarafı, /api/realtime-token kullanır).
 import { serverConfig } from "@/lib/config";
-import { FILLER_PRESERVING_PROMPT } from "@/lib/stt/postcall/provider";
 
+// İpucu prompt'u (FILLER_PRESERVING_PROMPT) burada KULLANILMAZ: gpt-4o-transcribe sessizlikte onu
+// kullanıcı cümlesi gibi geri döndürüyordu. Dolgu sayımı konuşma sonrası whisper-1'den gelir.
 export function realtimeSessionConfig() {
   return {
     expires_after: { anchor: "created_at", seconds: 600 },
@@ -9,8 +10,9 @@ export function realtimeSessionConfig() {
       type: "transcription",
       audio: {
         input: {
-          transcription: { model: serverConfig.realtimeTranscribeModel(), language: "tr", prompt: FILLER_PRESERVING_PROMPT },
-          turn_detection: { type: "server_vad", silence_duration_ms: 600 },
+          transcription: { model: serverConfig.realtimeTranscribeModel(), language: "tr" },
+          // threshold 0.6: oda gürültüsü ve hoparlör sızıntısı konuşma sayılmasın
+          turn_detection: { type: "server_vad", threshold: 0.6, prefix_padding_ms: 300, silence_duration_ms: 700 },
           noise_reduction: { type: "near_field" },
         },
       },

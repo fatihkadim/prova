@@ -4,6 +4,12 @@ import type { ClipId, Emotion } from "@/lib/types";
 import { splitSentences } from "@/lib/metrics/normalize";
 
 export const FREYA_TAGS = ["[pause]", "[eee]", "[throat clearing]", "[mm-hmm]", "[laughter]", "[deep breath]", "[hmm]", "[cough]", "[breath]"] as const;
+/**
+ * tts-1-hd'de sesli OKUNAN ya da sonraki kelimeyi bozan etiketler (28 Kasım, Freya çıktısı whisper ile geri dinlendi):
+ * "[pause]"→"paus", "[breath]"→"Breath/Bref" (12'de 11 bozuk), "[deep breath]"→"Deep breath" (12'de 6 bozuk),
+ * "[hmm]" ilk kelimeyi bozabiliyor ("Ne…"→"He, nes"). Etiketsiz metin 12/12 doğru → Freya'ya etiket GÖNDERİLMEZ.
+ */
+export const FREYA_SPOKEN_TAGS = ["[pause]", "[cough]", "[throat clearing]", "[breath]", "[deep breath]", "[hmm]"] as const;
 
 interface FreyaRule {
   prefix: string | null;
@@ -15,15 +21,15 @@ interface FreyaRule {
 
 export const FREYA_RULES: Record<Emotion, FreyaRule> = {
   sakin: { prefix: null, betweenSentences: null, clip: null, ellipsis: false },
-  rahatlamis: { prefix: "[breath]", betweenSentences: null, clip: null, ellipsis: false },
-  endiseli: { prefix: "[hmm]", betweenSentences: null, clip: null, ellipsis: false },
-  uzgun: { prefix: "[deep breath]", betweenSentences: "[pause]", clip: "sigh_heavy", ellipsis: true },
-  agliyor: { prefix: "[breath]", betweenSentences: "[pause]", clip: "sob", ellipsis: true },
-  sokta: { prefix: "[pause]", betweenSentences: "[pause]", clip: "gasp", ellipsis: false },
-  ofkeli: { prefix: "[deep breath]", betweenSentences: null, clip: "angry_exhale", ellipsis: false },
+  rahatlamis: { prefix: null, betweenSentences: null, clip: null, ellipsis: false },
+  endiseli: { prefix: null, betweenSentences: null, clip: null, ellipsis: false },
+  uzgun: { prefix: null, betweenSentences: null, clip: "sigh_heavy", ellipsis: true },
+  agliyor: { prefix: null, betweenSentences: null, clip: "sob", ellipsis: true },
+  sokta: { prefix: null, betweenSentences: null, clip: "gasp", ellipsis: true },
+  ofkeli: { prefix: null, betweenSentences: null, clip: "angry_exhale", ellipsis: false },
 };
 
-/** Freya'ya gidecek metin: duyguya göre etiket + noktalama. */
+/** Freya'ya gidecek metin: duygu yalnızca noktalamayla verilir (etiketler okunuyor, bkz. FREYA_SPOKEN_TAGS). */
 export function applyFreyaTags(text: string, emotion: Emotion): string {
   const rule = FREYA_RULES[emotion];
   let sentences = splitSentences(stripAllTags(text));

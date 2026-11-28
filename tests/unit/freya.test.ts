@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { EMOTIONS } from "@/lib/types";
 import {
-  applyFreyaTags, buildElevenLabsText, buildOpenAIInstructions, clipForEmotion, FREYA_TAGS, providerHandlesEmotionAudio, stripAllTags,
+  applyFreyaTags, buildElevenLabsText, buildOpenAIInstructions, clipForEmotion, FREYA_SPOKEN_TAGS, FREYA_TAGS, providerHandlesEmotionAudio, stripAllTags,
 } from "@/lib/tts/freya-tags";
 import { appendWithOverlap, FreyaTurnAssembler, parseFreyaMessage } from "@/lib/stt/live/freya-turn";
 import frames from "../fixtures/freya-ws-frames.json";
@@ -11,12 +11,20 @@ const hasFreyaTag = (s: string) => FREYA_TAGS.some((t) => s.includes(t));
 describe("freya-tags", () => {
   it("her duygu için doğru etiket eklenir", () => {
     expect(applyFreyaTags("Merhaba.", "sakin")).toBe("Merhaba.");
-    expect(applyFreyaTags("Merhaba.", "rahatlamis")).toBe("[breath] Merhaba.");
-    expect(applyFreyaTags("Ne oldu?", "endiseli")).toBe("[hmm] Ne oldu?");
-    expect(applyFreyaTags("Anlamıyorum. Nasıl olur.", "uzgun")).toBe("[deep breath] Anlamıyorum… [pause] Nasıl olur…");
-    expect(applyFreyaTags("Hayır. Olamaz.", "agliyor")).toBe("[breath] Hayır… [pause] Olamaz…");
-    expect(applyFreyaTags("Ne?", "sokta")).toBe("[pause] Ne?");
-    expect(applyFreyaTags("Bir dakika!", "ofkeli")).toBe("[deep breath] Bir dakika!");
+    expect(applyFreyaTags("Merhaba.", "rahatlamis")).toBe("Merhaba.");
+    expect(applyFreyaTags("Ne oldu?", "endiseli")).toBe("Ne oldu?");
+    expect(applyFreyaTags("Anlamıyorum. Nasıl olur.", "uzgun")).toBe("Anlamıyorum… Nasıl olur…");
+    expect(applyFreyaTags("Hayır. Olamaz.", "agliyor")).toBe("Hayır… Olamaz…");
+    expect(applyFreyaTags("Ne?", "sokta")).toBe("Ne?");
+    expect(applyFreyaTags("Ne. Nasıl yani.", "sokta")).toBe("Ne… Nasıl yani…");
+    expect(applyFreyaTags("Bir dakika!", "ofkeli")).toBe("Bir dakika!");
+  });
+
+  it("sesli okunan etiketler ([pause] vb.) hiçbir duyguda kullanılmaz", () => {
+    for (const emo of EMOTIONS) {
+      const out = applyFreyaTags("Bir. İki. Üç.", emo);
+      for (const tag of FREYA_SPOKEN_TAGS) expect(out).not.toContain(tag);
+    }
   });
 
   it("yerel klipler tabloyla uyumlu", () => {

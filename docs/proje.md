@@ -433,7 +433,7 @@ export interface Session {
 
 | Route | Metot | Girdi | Çıktı | Not |
 |---|---|---|---|---|
-| `/api/realtime-token` | POST | `{}` | `{ clientSecret, expiresAt }` | Transkripsiyon oturumu: `gpt-4o-transcribe`, `language:"tr"`, server VAD (`silence_duration_ms: 600`). Prompt alanına dolgu kelimelerini koruma talimatı verilir (bkz. 9.4). |
+| `/api/realtime-token` | POST | `{}` | `{ clientSecret, expiresAt }` | Transkripsiyon oturumu: `gpt-4o-transcribe`, `language:"tr"`, server VAD (`threshold: 0.6`, `silence_duration_ms: 700`). Prompt KULLANILMAZ: gpt-4o-transcribe sessizlikte prompt metnini kullanıcı cümlesi gibi döndürüyordu (28 Kasım testi). Dolgular konuşma sonrası whisper-1 ile sayılır. |
 | `/api/character` | POST | `{ scenarioId, history: DialogueLine[], userText }` | `CharacterTurn` | JSON şeması zorunlu, geçersiz JSON'da 1 kez yeniden dene, ikinci hatada `{emotion: önceki, text:"Anlamadım, tekrar eder misiniz?"}` döndür. Zaman aşımı 6 sn. |
 | `/api/tts` | POST | `{ text, emotion, intensity, scenarioId }` | `audio/wav` veya `audio/mpeg` stream | Sağlayıcı ve ses, senaryodaki `character.voice` alanından okunur; yoksa `TTS_PROVIDER` + `FREYA_VOICE`. Hata olursa sıradaki sağlayıcıya geç (freya → elevenlabs → openai). |
 | `/api/transcribe` | POST (multipart) | `file: webm` | `{ text, words: WhisperWord[], segments }` | `whisper-1`, `language:"tr"`, `prompt` = dolgu kelimeli örnek (9.4). |

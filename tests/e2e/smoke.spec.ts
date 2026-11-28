@@ -222,7 +222,7 @@ test("SMOKE-22 API /api/realtime-token: mock modda kısa ömürlü anahtar döne
 
 test("SMOKE-23 Statik dosyalar: her karakterin her duygu görseli yüklenir", async ({ request }) => {
   const emotions = ["sakin", "endiseli", "uzgun", "agliyor", "ofkeli", "sokta", "rahatlamis"];
-  for (const name of ["elif", "murat"]) {
+  for (const name of ["elif", "derya"]) {
     for (const e of emotions) {
       const res = await request.get(`/characters/${name}-${e}.svg`);
       expect(res.status(), `${name}-${e}.svg`).toBe(200);

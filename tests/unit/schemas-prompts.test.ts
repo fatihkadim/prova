@@ -54,9 +54,9 @@ describe("senaryolar", () => {
     expect(scenariosByMode("sahne").length).toBeGreaterThanOrEqual(1);
     expect(new Set(SCENARIOS.map((s) => s.id)).size).toBe(SCENARIOS.length);
   });
-  it("Elif = freya/leyla, Murat = freya/ali", () => {
+  it("Elif = freya/leyla, Derya = freya/zeynep", () => {
     expect(getScenario("zk-kritik-baba")?.character?.voice).toEqual({ provider: "freya", voiceId: "leyla" });
-    expect(getScenario("zk-ofkeli-ogul")?.character?.voice).toEqual({ provider: "freya", voiceId: "ali" });
+    expect(getScenario("zk-ofkeli-ogul")?.character?.voice).toEqual({ provider: "freya", voiceId: "zeynep" });
   });
 });
 

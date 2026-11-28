@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img">
 <circle cx="100" cy="100" r="98" fill="#efe2d3"/>
+<path d="M52 104 Q44 42 100 40 Q156 42 148 104 L150 150 Q132 158 128 140 L72 140 Q68 158 50 150 Z" fill="#2a2420"/>
 
 <path d="M70 168 Q100 200 130 168 L134 200 L66 200 Z" fill="#0f4c5c"/>
 <ellipse cx="100" cy="112" rx="44" ry="52" fill="#e3b896"/>
-<path d="M58 88 Q60 48 100 46 Q140 48 142 88 Q128 70 100 70 Q72 70 58 88 Z" fill="#2a2420"/><path d="M78 160 Q100 172 122 160 L120 150 Q100 160 80 150 Z" fill="#2a2420" opacity=".55"/>
+<path d="M58 88 Q60 48 100 46 Q140 48 142 88 Q128 70 100 70 Q72 70 58 88 Z" fill="#2a2420"/>
 <ellipse cx="76" cy="128" rx="10" ry="6" fill="#e3641455"/><ellipse cx="124" cy="128" rx="10" ry="6" fill="#e3641455"/>
 <line x1="70" y1="98" x2="90" y2="107" stroke="#2a2420" stroke-width="4" stroke-linecap="round"/><line x1="110" y1="107" x2="130" y2="98" stroke="#2a2420" stroke-width="4" stroke-linecap="round"/>
 <ellipse cx="80" cy="108" rx="7" ry="3.5" fill="#1f2933"/><ellipse cx="120" cy="108" rx="7" ry="3.5" fill="#1f2933"/>

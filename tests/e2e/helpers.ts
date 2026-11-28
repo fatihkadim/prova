@@ -62,7 +62,7 @@ export async function speakMockTurns(page: Page, n: number) {
 
 export const SCENARIOS = [
   { id: "zk-kritik-baba", mode: "zor-konusma", title: "Yoğun bakımdaki baba", character: "Elif" },
-  { id: "zk-ofkeli-ogul", mode: "zor-konusma", title: "Ertelenen ameliyat", character: "Murat" },
+  { id: "zk-ofkeli-ogul", mode: "zor-konusma", title: "Ertelenen ameliyat", character: "Derya" },
   { id: "sahne-tanit", mode: "sahne", title: "Kendinizi tanıtın", character: null },
   { id: "sahne-star", mode: "sahne", title: "Zorlandığınız bir proje", character: null },
 ] as const;

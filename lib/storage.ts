@@ -30,10 +30,19 @@ export async function saveSession(s: Session): Promise<void> {
   await fs.writeFile(fileFor(s.id), JSON.stringify(s, null, 2), "utf8");
 }
 
+/** Kayıtlı demo oturumu (DEMO_REPLAY). Eğitmen onayı sonrası kopyası sessions klasörüne yazılır. */
+export const DEMO_SESSION_ID = "demo";
+const DEMO_FILE = () => path.resolve(process.cwd(), "data/demo/demo.json");
+
 export async function loadSession(id: string): Promise<Session | null> {
   if (!isValidSessionId(id)) return null;
   try {
     return JSON.parse(await fs.readFile(fileFor(id), "utf8")) as Session;
+  } catch {
+    if (id !== DEMO_SESSION_ID) return null;
+  }
+  try {
+    return JSON.parse(await fs.readFile(DEMO_FILE(), "utf8")) as Session;
   } catch {
     return null;
   }

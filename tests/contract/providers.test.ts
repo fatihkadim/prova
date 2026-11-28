@@ -36,7 +36,7 @@ describe("Freya TTS", () => {
     const bytes = await streamToBytes(await freyaTTS.synthesize({ text: "Hayır. Olamaz.", emotion: "agliyor", intensity: 0.8, voiceId: "leyla" }));
     expect(bytes.length).toBe(3);
     expect(seen!.auth).toBe("Bearer freya-test-key");
-    expect(seen!.body).toMatchObject({ model: "tts-1", voice: "leyla", response_format: "mp3", input: "[breath] Hayır… [pause] Olamaz…" });
+    expect(seen!.body).toMatchObject({ model: "tts-1", voice: "leyla", response_format: "mp3", input: "Hayır… Olamaz…" });
   });
 
   it("400 → TTSProviderError (status 400)", async () => {
