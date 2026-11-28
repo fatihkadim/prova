@@ -3,7 +3,7 @@
 // Tek tek:        npx playwright test -g "SMOKE-05"
 // Liste ve açıklamalar: docs/test-plani.md
 import { expect, test } from "@playwright/test";
-import { createSession, SCENARIOS, watchConsole } from "./helpers";
+import { begin, createSession, SCENARIOS, watchConsole } from "./helpers";
 
 // ───────────── Sayfalar ─────────────
 
@@ -56,7 +56,7 @@ test("SMOKE-05 Yazılı oturum açılır: başlat → yazı kutusu, karakter pan
   const c = watchConsole(page);
   await page.goto("/session/zk-kritik-baba?giris=yazi");
   await expect(page.getByTestId("character-panel")).toBeVisible();
-  await page.getByTestId("begin").click();
+  await begin(page);
   await expect(page.getByTestId("text-input")).toBeVisible();
   await expect(page.getByTestId("timer")).toBeVisible();
   c.expectNoErrors();
@@ -65,7 +65,7 @@ test("SMOKE-05 Yazılı oturum açılır: başlat → yazı kutusu, karakter pan
 test("SMOKE-06 Sesli oturum açılır: başlat → dinliyor durumu ve kamera önizlemesi", async ({ page }) => {
   const c = watchConsole(page);
   await page.goto("/session/zk-kritik-baba?giris=ses&kamera=1");
-  await page.getByTestId("begin").click();
+  await begin(page);
   await expect(page.getByTestId("loop-status")).toHaveAttribute("data-status", "dinliyor", { timeout: 15_000 });
   await expect(page.getByTestId("camera-preview")).toBeVisible({ timeout: 15_000 });
   c.expectNoErrors();
@@ -228,4 +228,31 @@ test("SMOKE-23 Statik dosyalar: her karakterin her duygu görseli yüklenir", as
       expect(res.status(), `${name}-${e}.svg`).toBe(200);
     }
   }
+});
+
+test("SMOKE-24 Konuşma öncesi 3-2-1 geri sayım: sırayla 3, 2, 1 → sonra konuşma başlar", async ({ page }) => {
+  const c = watchConsole(page);
+  await page.goto("/session/zk-kritik-baba?giris=ses&kamera=1");
+  await page.getByTestId("begin").click();
+  const value = page.getByTestId("countdown-value");
+  await expect(value).toHaveText("3");
+  await expect(page.getByTestId("begin")).toBeDisabled();
+  await expect(page.getByTestId("loop-status")).toHaveCount(0); // sayım bitmeden konuşma başlamaz
+  await expect(value).toHaveText("2");
+  await expect(value).toHaveText("1");
+  await expect(page.getByTestId("countdown")).toBeHidden({ timeout: 3_000 });
+  await expect(page.getByTestId("loop-status")).toHaveAttribute("data-status", "dinliyor", { timeout: 15_000 });
+  c.expectNoErrors();
+});
+
+test("SMOKE-25 API transkript indirme: PDF ve Word dosyası döner, hatalı istekler reddedilir", async ({ request }) => {
+  const pdf = await request.get("/api/sessions/demo/transcript?format=pdf");
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  const docx = await request.get("/api/sessions/demo/transcript?format=docx");
+  expect(docx.status()).toBe(200);
+  expect((await docx.body()).subarray(0, 2).toString()).toBe("PK");
+  expect((await request.get("/api/sessions/demo/transcript?format=txt")).status()).toBe(400);
+  expect((await request.get("/api/sessions/20990101-000000-yokyok/transcript?format=pdf")).status()).toBe(404);
 });

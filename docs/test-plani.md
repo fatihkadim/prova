@@ -47,6 +47,8 @@ Tek tek çalıştırmak için: `npx playwright test -g "SMOKE-05"`
 | ☐ | SMOKE-21 | API `/api/sessions`: kaydet, oku, listele, eğitmen onayı |
 | ☐ | SMOKE-22 | API `/api/realtime-token`: mock modda kısa ömürlü anahtar |
 | ☐ | SMOKE-23 | Her karakterin (Elif, Murat) 7 duygu görseli yüklenir |
+| ☐ | SMOKE-24 | "Konuşmayı başlat" → tam ekran 3, 2, 1 geri sayımı; sayım bitmeden konuşma başlamaz |
+| ☐ | SMOKE-25 | API `/api/sessions/<id>/transcript`: PDF ve Word döner; hatalı format 400, olmayan oturum 404 |
 
 ---
 
@@ -70,6 +72,7 @@ Tek tek çalıştırmak için: `npx playwright test -g "E2E-08"`
 | ☐ | E2E-12 | Karne → "Eğitmen onayı bekliyor" → Onayla → rozet; "Tekrar dene" → vaka sayfası |
 | ☐ | E2E-13 | Kamera ve mikrofon reddedilir → uyarı, Başla kapalı; yazılı mod yine çalışır |
 | ☐ | E2E-14 | Yalnız kamera reddedilir → mikrofon verilse de Başla kapalı, uyarı kamerayı söyler |
+| ☐ | E2E-15 | Konuşma → Bitir → karnede "PDF" ve "Word" düğmeleri gerçek dosya indirir (doğru ad, geçerli dosya) |
 
 ---
 
@@ -84,6 +87,7 @@ Tek tek çalıştırmak için: `npx vitest run --project int -t "INT-PIPE sahne-
 | ☐ | `pipeline.test.ts` · INT-PIPE sahne-tanit | Aynı 7 adım, Sahne (karakter hep sakin, SUNUM karnesi) |
 | ☐ | `pipeline.test.ts` · INT-PIPE sahne-star | Aynı 7 adım, Sahne (STAR karnesi) |
 | ☐ | `pipeline.test.ts` · INT-PIPE yazılı mod | Yazılı oturumda zamana dayalı metrikler ölçülmez; karne yine üretilir ve kaydedilir |
+| ☐ | `transcript.test.ts` · INT-TRANSKRIPT | PDF açılır, Noto Sans tam gömülü (Türkçe harfler çizilir); Word'de metin birebir; 60 turluk konuşma çok sayfaya taşar; 400/404 |
 | ☐ | `catalog.test.ts` · INT-CAT | Senaryo kataloğu tutarlı (id, çerçeve, mood); her karakterin her duygu görseli var; demo karnesi geçerli |
 | ☐ | `character.test.ts` | `/api/character`: bozuk JSON yeniden deneme, zaman aşımı, rolden çıkma, mood sınırı, 400/404 |
 | ☐ | `evaluate-sessions.test.ts` | `/api/evaluate` uydurma alıntıyı yakalar; `/api/sessions` path traversal ve geçersiz gövdeyi reddeder |
@@ -91,7 +95,7 @@ Tek tek çalıştırmak için: `npx vitest run --project int -t "INT-PIPE sahne-
 | ☐ | `security.test.ts` | Realtime anahtarı: asıl anahtar yanıta sızmaz |
 | ☐ | `ws-proxy.test.ts` | Freya WS vekili: token URL'de değil başlıkta; bağlantı kopması iletilir |
 
-Unit (17 dosya) ve contract testleri `tests/unit/` ve `tests/contract/` altında; `npm run test:unit` ve `npm run test:contract` ile çalışır.
+Unit (19 dosya) ve contract testleri `tests/unit/` ve `tests/contract/` altında; `npm run test:unit` ve `npm run test:contract` ile çalışır.
 
 ---
 
@@ -100,5 +104,7 @@ Unit (17 dosya) ve contract testleri `tests/unit/` ve `tests/contract/` altında
 Smoke ve E2E testleri konsol hatası görürse başarısız olur. Yalnızca şu durum yok sayılır (`tests/e2e/helpers.ts`, gerekçesiyle):
 
 - **Duygu klibi 404 (`/clips/*.mp3`)**: klip dosyaları depoda yok (`public/clips/LICENSES.md`); oynatıcı yoksa sessizce atlar.
+
+Oturum başlatan her test `begin()` yardımcısını kullanır: düğmeye basar ve 3-2-1 geri sayımının bitmesini bekler.
 
 Chrome'un sahte mikrofonu periyodik bip çalar; mock STT bunu bazen konuşma sayıp ek tur üretir. Sesli akış testleri bu yüzden "tam N" değil "en az N" tur bekler.

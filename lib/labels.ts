@@ -44,3 +44,23 @@ export function mmssFromSec(sec: number): string {
   const s = Math.max(0, Math.round(sec));
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
+
+/** Duygu çizgisi değerinin (0 kriz – 100 sakin) sözlü karşılığı. */
+export function moodBand(mood: number): "kriz" | "gergin" | "dengeli" | "sakin" {
+  if (mood < 25) return "kriz";
+  if (mood < 50) return "gergin";
+  if (mood < 75) return "dengeli";
+  return "sakin";
+}
+
+/** t anındaki değer: noktalar arasında doğrusal, uçlarda en yakın nokta. */
+export function moodAtTime(points: { t: number; mood: number }[], t: number): number {
+  if (points.length === 0) return 50;
+  if (t <= points[0]!.t) return points[0]!.mood;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    if (t <= b.t) return b.t === a.t ? b.mood : a.mood + ((b.mood - a.mood) * (t - a.t)) / (b.t - a.t);
+  }
+  return points.at(-1)!.mood;
+}

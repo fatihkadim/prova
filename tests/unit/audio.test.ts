@@ -79,6 +79,18 @@ describe("vad", () => {
     const vad = new EnergyVAD();
     expect(vad.process(sine(220, 16_000, 0.1, 0.3), 0, 100).map((e) => e.type)).toEqual(["speech_start"]);
   });
+  it("varsayılan eşik 1 sn: 900 ms duraklama turu bölmez, 1.1 sn sessizlik turu bitirir", () => {
+    const vad = new EnergyVAD();
+    const types: string[] = [];
+    let t = 0;
+    for (const [voiced, ms] of [[true, 800], [false, 900], [true, 800], [false, 1100]] as const) {
+      for (let e = 0; e < ms; e += 20) {
+        types.push(...vad.process(voiced ? sine(220, 16_000, 0.02, 0.3) : new Float32Array(320), t, 20).map((x) => x.type));
+        t += 20;
+      }
+    }
+    expect(types).toEqual(["speech_start", "speech_end"]);
+  });
   it("600 ms'den kısa sessizlik turu bölmez", () => {
     const ev = runVad([{ voiced: true, ms: 500 }, { voiced: false, ms: 400 }, { voiced: true, ms: 500 }, { voiced: false, ms: 700 }]);
     expect(ev.map((e) => e.type)).toEqual(["speech_start", "speech_end"]);

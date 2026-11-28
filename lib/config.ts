@@ -69,7 +69,8 @@ export const THRESHOLDS = {
   silence: { rushedBelowSec: 2, goodMaxSec: 6, longAboveSec: 8 },
   monotony: { monotoneBelow: 2.0, livelyAbove: 4.5, minSamples: 10 },
   gazeWarnBelow: 0.5,
-  vad: { rmsThreshold: 0.02, minSilenceMs: 600 },
+  // minSilenceMs: bu kadar sessizlik olunca kullanıcının turu bitmiş sayılır (düşünürken verilen kısa duraklamalar turu bölmesin).
+  vad: { rmsThreshold: 0.02, minSilenceMs: 1000 },
   evidenceSimilarity: 0.85,
   moodMaxDeltaPerTurn: 25,
 } as const;

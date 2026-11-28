@@ -57,7 +57,20 @@ export default async function ReportPage({ params }: { params: Promise<{ session
       </TopBar>
 
       <main className="mx-auto box-content max-w-page px-6 py-8">
-        <h1 className="text-3xl font-extrabold tracking-tight" data-testid="report-title">Karne · {scenario?.title ?? session.scenarioId}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-3xl font-extrabold tracking-tight" data-testid="report-title">Karne · {scenario?.title ?? session.scenarioId}</h1>
+          <div className="flex items-center gap-2" data-testid="transcript-download">
+            <span className="mr-1 text-sm text-muted">Transkripti indir</span>
+            {(["pdf", "docx"] as const).map((f) => (
+              <a key={f} href={`/api/sessions/${session.id}/transcript?format=${f}`} download className="btn-outline gap-2" data-testid={`download-${f}`}>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" />
+                </svg>
+                {f === "pdf" ? "PDF" : "Word"}
+              </a>
+            ))}
+          </div>
+        </div>
         {!measured && <p className="mt-2 text-sm text-muted">Yazılı mod: zamana dayalı metrikler ölçülmedi.</p>}
         {m.approximate && <p className="mt-2 text-sm text-amber-800">Zaman metrikleri yaklaşık (tur bazında) hesaplandı.</p>}
 
@@ -98,7 +111,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
           </div>
 
           <div className="flex flex-col gap-6">
-            {m.moodCurve.length > 0 && <EmotionLine title="Duygu eğrisi" points={m.moodCurve} markers={markers} height={150} />}
+            {m.moodCurve.length > 0 && <EmotionLine title="Duygu eğrisi" points={m.moodCurve} markers={markers} height={150} characterName={scenario?.character?.name} />}
             <div className="grid grid-cols-3 gap-4">
               <MetricTile
                 value={measured ? String(m.wpm) : "—"}

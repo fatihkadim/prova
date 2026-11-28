@@ -1,11 +1,12 @@
 // E2E — mock sağlayıcılarla (playwright.config.ts webServer env). proje.md 18.2.
 import { expect, test } from "@playwright/test";
+import { begin } from "./helpers";
 
 test("E2E-1 Yazılı mod: senaryo → vaka → yazılı mod → 4 mesaj → Bitir → karne", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("scenario-zk-kritik-baba").click();
   await page.getByTestId("start-text").click();
-  await page.getByTestId("begin").click();
+  await begin(page);
   const msgs = [
     "Merhaba, ben Ayşe, babanızın hemşiresiyim. Şöyle oturalım mı?",
     "Babanızın durumu hakkında size ne anlatıldı?",
@@ -30,7 +31,7 @@ test("E2E-2 Sesli mod (sahte mikrofon): transkript → karakter cevabı → karn
   // playwright.config.ts izinleri önceden veriyor → kart "İzin verildi" gösterir, Başla açıktır.
   await expect(page.getByTestId("start-voice")).toBeEnabled();
   await page.getByTestId("start-voice").click();
-  await page.getByTestId("begin").click();
+  await begin(page);
   await expect(page.getByTestId("line-user").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("line-character").first()).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("finish").click();
@@ -39,7 +40,7 @@ test("E2E-2 Sesli mod (sahte mikrofon): transkript → karakter cevabı → karn
 
 test("E2E-3 Sahne modu: sahne-tanit → karnede dolgu sayısı", async ({ page }) => {
   await page.goto("/session/sahne-tanit?giris=yazi");
-  await page.getByTestId("begin").click();
+  await begin(page);
   await expect(page.getByTestId("line-character")).toHaveCount(1);
   await page.getByTestId("text-input").fill("Iıı, şey, ben yani bilgisayar mühendisliği öğrencisiyim.");
   await page.getByTestId("text-send").click();
@@ -51,7 +52,7 @@ test("E2E-3 Sahne modu: sahne-tanit → karnede dolgu sayısı", async ({ page }
 
 test("E2E-4 Yedek: canlı STT kopar → yazılı moda otomatik geçiş bildirimi", async ({ page }) => {
   await page.goto("/session/zk-kritik-baba?giris=ses&kamera=1&mockFail=500");
-  await page.getByTestId("begin").click();
+  await begin(page);
   await expect(page.getByTestId("notice")).toContainText("yazılı moda", { timeout: 10_000 });
   await expect(page.getByTestId("text-input")).toBeVisible();
 });
@@ -85,7 +86,7 @@ test.describe("izin kartı (önceden verilmiş izin yok)", () => {
     await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "verildi");
     await page.getByTestId("start-voice").click();
     await expect(page).toHaveURL(/giris=ses&kamera=1/);
-    await page.getByTestId("begin").click();
+    await begin(page);
     await expect(page.getByTestId("camera-preview")).toBeVisible({ timeout: 15_000 });
     // Model internetten yüklenir: aktif olur ya da "ölçülemiyor" der; her iki durumda da oturum sürer.
     await expect(page.getByTestId("gaze-indicator")).not.toHaveText("Yüz takibi yükleniyor…", { timeout: 30_000 });
