@@ -13,7 +13,7 @@ import { allScenarios, getScenario, scenariosByMode } from "@/lib/scenarios";
 import { buildScenarioPrompt, dryRunScenario, lookFor } from "@/lib/agents/scenario";
 import { resetRateLimitsForTests } from "@/lib/rate-limit";
 import type { Scenario } from "@/lib/types";
-import { INSTRUCTOR_COOKIE } from "./viewer";
+import { consentCookie, INSTRUCTOR_COOKIE } from "./viewer";
 
 const req = (url: string, method: string, body?: unknown, cookie = INSTRUCTOR_COOKIE) =>
   new Request(`http://test${url}`, { method, headers: { cookie, "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -148,12 +148,13 @@ describe("INT-AJAN-5 kaydet / sil / katalog", () => {
 
     expect(getScenario(saved.id)?.title).toBe(draft.title);
     expect(scenariosByMode("zor-konusma").map((s) => s.id)).toContain(saved.id);
-    expect(allScenarios().slice(0, 5).map((s) => s.id)).toEqual(["zk-kritik-baba", "zk-ofkeli-ogul", "sahne-tanit", "sahne-star", "satis-b2b-yazilim"]);
+    expect(allScenarios().slice(0, 6).map((s) => s.id)).toEqual(["zk-kritik-baba", "zk-ofkeli-ogul", "sahne-tanit", "sahne-star", "sahne-cv", "satis-b2b-yazilim"]);
     const list = (await (await scenariosGET(req("/api/scenarios", "GET"))).json()) as { scenarios: Scenario[] };
     expect(list.scenarios.map((s) => s.id)).toEqual([saved.id]);
     expect((await scenariosGET(req("/api/scenarios", "GET", undefined, ""))).status).toBe(403);
 
-    const turn = await characterPOST(new Request("http://test/api/character", { method: "POST", body: JSON.stringify({ scenarioId: saved.id, history: [], userText: "Merhaba, ben hemşire Ayşe.", prevMood: 45 }) }));
+    // Karakter ucu ücretli: rıza vermiş bir cihaz olarak çağrılır.
+    const turn = await characterPOST(new Request("http://test/api/character", { method: "POST", headers: { cookie: await consentCookie() }, body: JSON.stringify({ scenarioId: saved.id, history: [], userText: "Merhaba, ben hemşire Ayşe.", prevMood: 45 }) }));
     expect(turn.status).toBe(200);
     expect(((await turn.json()) as { text: string }).text.length).toBeGreaterThan(0);
 
@@ -199,6 +200,6 @@ describe("INT-AJAN-5 kaydet / sil / katalog", () => {
     writeFileSync(path.join(dir, "egt-baska-ad.json"), JSON.stringify(d));
     writeFileSync(path.join(dir, "egt-bozuk.json"), "{ bozuk");
     writeFileSync(path.join(dir, `${d.id}.json`), JSON.stringify({ ...d, mode: "sahne" }));
-    expect(allScenarios()).toHaveLength(5);
+    expect(allScenarios()).toHaveLength(6);
   });
 });

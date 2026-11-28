@@ -59,11 +59,17 @@ function expiryFor(createdAt: string): string {
  * Erişim kayıtları karneden bağımsız saklanır (hesap verebilirlik: karne silinse de kimin ne yaptığı görünür);
  * kendi saklama süreleri (RETENTION_DAYS) dolunca silinir. Silinen karne sayısını döner.
  */
+/** Saklama süresi dolunca yapılan otomatik silmenin erişim kaydındaki adı. */
+export const SYSTEM_RETENTION_ACTOR = "sistem:saklama-suresi";
+
 export function purgeExpired(now = new Date()): number {
   const db = getDb();
   const iso = now.toISOString();
   db.prepare("DELETE FROM access_log WHERE at < ?").run(new Date(now.getTime() - serverConfig.retentionDays() * 86_400_000).toISOString());
+  const expired = db.prepare("SELECT id FROM sessions WHERE expires_at < ?").all(iso) as { id: string }[];
   const r = db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(iso);
+  // Otomatik silme de kayda geçer (KVKK: kim, neyi, ne zaman sildi).
+  for (const { id } of expired) logAccess(id, SYSTEM_RETENTION_ACTOR, "silme");
   return Number(r.changes);
 }
 

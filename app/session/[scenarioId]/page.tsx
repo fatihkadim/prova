@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { activeConsent } from "@/lib/privacy/consent";
 import { getViewer } from "@/lib/privacy/viewer-server";
-import { characterName, getScenario, startMood } from "@/lib/scenarios";
+import { canUseScenario, characterName, getScenario, startMood } from "@/lib/scenarios";
 import { serverConfig } from "@/lib/config";
 import { SessionRunner } from "@/components/SessionRunner";
 
@@ -12,9 +12,11 @@ export default async function SessionPage({ params, searchParams }: {
   const { scenarioId } = await params;
   const { giris, mockFail, kamera } = await searchParams;
   const s = getScenario(scenarioId);
-  if (!s) notFound();
+  const viewer = await getViewer();
+  // Kullanıcının kendi senaryosu yalnızca sahibine açılır.
+  if (!s || !canUseScenario(s, viewer.owner)) notFound();
   // Kayıt ve yurt dışı aktarım için açık rıza yoksa prova başlamadan aydınlatma/onay ekranına gidilir.
-  if (!activeConsent((await getViewer()).owner)) {
+  if (!activeConsent(viewer.owner)) {
     const qs = new URLSearchParams(Object.entries({ giris, mockFail, kamera }).filter(([, v]) => v) as [string, string][]).toString();
     redirect(`/onay?next=${encodeURIComponent(`/session/${scenarioId}${qs ? `?${qs}` : ""}`)}`);
   }

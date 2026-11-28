@@ -7,13 +7,13 @@
   "brief": "Bir iş ya da staj mülakatının tanışma bölümü. Mülakatçı önce kendinizi tanıtmanızı isteyecek; ardından motivasyonunuzu, deneyiminizi, güçlü ve gelişime açık yanlarınızı, ekip çalışmanızı ve hedeflerinizi soracak. İlk cevabınızda 1–2 dakika konuşun; diğer cevaplarda somut bir örnek vermeye çalışın. Sonunda mülakatçıya bir soru sormanız beklenir.",
   "learnerRole": "Bir iş ya da staj mülakatındaki adaysınız.",
   "counterparts": [
-    {"id": "kadin", "label": "Kadın", "name": "Mülakatçı", "avatar": "mulakatci-kadin", "voice": {"provider": "freya", "voiceId": "leyla", "fallbackElevenlabsVoiceId": "Xb7hH8MSUJpSbSDYk0k2", "fallbackOpenaiVoice": "coral"}},
-    {"id": "erkek", "label": "Erkek", "name": "Mülakatçı", "avatar": "mulakatci", "voice": {"provider": "elevenlabs", "voiceId": "onwK4e9ZLuTAKqWW03F9", "fallbackFreyaVoiceId": "ali", "fallbackOpenaiVoice": "onyx"}}
+    {"id": "kadin", "label": "Kadın", "name": "İrem Aksoy", "relation": "İnsan Kaynakları Uzmanı", "avatar": "mulakatci-kadin", "voice": {"provider": "freya", "voiceId": "leyla", "fallbackElevenlabsVoiceId": "Xb7hH8MSUJpSbSDYk0k2", "fallbackOpenaiVoice": "coral"}},
+    {"id": "erkek", "label": "Erkek", "name": "Murat Kaya", "relation": "İnsan Kaynakları Uzmanı", "avatar": "mulakatci", "voice": {"provider": "elevenlabs", "voiceId": "onwK4e9ZLuTAKqWW03F9", "fallbackFreyaVoiceId": "ali", "fallbackOpenaiVoice": "onyx"}}
   ],
   "framework": "SUNUM",
-  "question": "Merhaba, hoş geldiniz. Kendinizden kısaca bahseder misiniz?",
+  "question": "Kendinizden kısaca bahseder misiniz?",
   "followUps": [
-    "Teşekkürler. Neden bu alanı seçtiniz?",
+    "Neden bu alanı seçtiniz?",
     "Eğitiminizde ya da önceki deneyimlerinizde sizi en çok geliştiren şey neydi?",
     "En güçlü yanınız nedir? Bir örnekle anlatır mısınız?",
     "Geliştirmek istediğiniz bir yanınız var mı? Bunun için neler yapıyorsunuz?",

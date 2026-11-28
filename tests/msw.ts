@@ -13,7 +13,7 @@ export function setupMswServer() {
 export const FREYA_TTS = "https://tts.freyavoice.ai/v1/audio/speech";
 export const FREYA_STT = "https://stt.freyavoice.ai/v1/audio/transcriptions";
 export const OPENAI = "https://api.openai.com/v1";
-export const ELEVEN = "https://api.elevenlabs.io/v1/text-to-speech/:voice";
+export const ELEVEN = "https://api.elevenlabs.io/v1/text-to-speech/:voice/stream";
 
 export function setEnv(vars: Record<string, string>) {
   const old: Record<string, string | undefined> = {};

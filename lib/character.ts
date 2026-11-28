@@ -4,6 +4,7 @@ import { gateEnd } from "@/lib/agents/director";
 import { EMOTIONS } from "@/lib/types";
 import { serverConfig, THRESHOLDS, TIMEOUTS } from "@/lib/config";
 import { buildCharacterSystemPrompt, historyToMessages, withInterruptMark } from "@/lib/prompts/character";
+import type { CvPlan } from "@/lib/cv/plan";
 import { CharacterTurnSchema, extractJson, limitMoodDelta } from "@/lib/schemas";
 import { completeWithTimeout, getLLMProvider, type LLMProvider } from "@/lib/llm/client";
 import type { CharacterHint } from "@/lib/llm/mock";
@@ -50,6 +51,8 @@ export interface CharacterTurnRequest {
   direction?: Direction | null;
   /** Konuşmanın geçen süresi (sn): süre sınırı aşıldıysa bitişe her zaman izin verilir. */
   elapsedSec?: number;
+  /** CV'ye dayalı mülakatta adayın CV planı (lib/cv). */
+  cv?: CvPlan | null;
 }
 
 export interface CharacterTurnResult { turn: CharacterTurn; attempts: number; fallback: boolean; reason?: string }
@@ -81,7 +84,7 @@ export async function runCharacterTurn(
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const raw = await completeWithTimeout(
-        { purpose: "character", model: serverConfig.characterModel(), system: buildCharacterSystemPrompt(scenario, req.direction), messages, timeoutMs: TIMEOUTS.characterMs, hint },
+        { purpose: "character", model: serverConfig.characterModel(), system: buildCharacterSystemPrompt(scenario, req.direction, req.cv), messages, timeoutMs: TIMEOUTS.characterMs, hint },
         provider,
       );
       let json: unknown;

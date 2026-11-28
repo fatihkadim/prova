@@ -8,13 +8,26 @@ export const StepStatusSchema = z.enum(["yapildi", "kismen", "yapilmadi"]);
 
 const clamp = (min: number, max: number) => (n: number) => Math.min(max, Math.max(min, n));
 
-/** LLM çıktısı: mood/intensity aralık dışıysa kırpılır, text 2 cümleden uzunsa kısaltılır. */
+/**
+ * Sesli konuşmada replik kısa kalsın: en fazla 3 cümle. Kısaltırken sondaki soru korunur — önceden ilk 2 cümle
+ * tutuluyordu ve "Memnun oldum. [cevaba değinme]. [soru]?" biçimindeki replikte soru düşüyor, karakter cevabı
+ * umursamıyor ya da sohbeti tıkıyor gibi görünüyordu.
+ */
+export function shortenTurnText(text: string, max = 3): string {
+  const parts = splitSentences(text.trim());
+  if (parts.length <= max) return parts.join(" ");
+  const last = parts[parts.length - 1]!;
+  if (last.trim().endsWith("?")) return [...parts.slice(0, max - 1), last].join(" ");
+  return parts.slice(0, max).join(" ");
+}
+
+/** LLM çıktısı: mood/intensity aralık dışıysa kırpılır, text 3 cümleden uzunsa kısaltılır (soru korunur). */
 export const CharacterTurnSchema = z.object({
   emotion: EmotionSchema,
   intensity: z.coerce.number().transform(clamp(0, 1)),
   mood: z.coerce.number().transform((n) => Math.round(clamp(0, 100)(n))),
   clip: ClipSchema.nullable().catch(null),
-  text: z.string().min(1).transform((t) => splitSentences(t.trim()).slice(0, 2).join(" ")),
+  text: z.string().min(1).transform((t) => shortenTurnText(t)),
   end: z.boolean().catch(false),
 });
 

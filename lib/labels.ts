@@ -71,17 +71,28 @@ export const MODE_LABEL: Record<Mode, string> = { "zor-konusma": "Zor Konuşma",
 export function characterRole(s: Scenario): string {
   const c = s.character;
   if (!c) return s.framework === "STAR" ? "Mülakat · STAR" : "Mülakat · kısa sunum";
-  return s.mode === "zor-konusma" ? `hastanın ${c.relation}` : c.relation;
+  return s.mode === "zor-konusma" && (s.context ?? "saglik") === "saglik" ? `hastanın ${c.relation}` : c.relation;
 }
 
 /** Konuşmayı kim başlatır: Sahne'de soru varsa mülakatçı, diğerlerinde kullanıcı. */
 export function firstSpeaker(s: Scenario): { who: "user" | "character"; title: string; detail: string } {
-  const name = s.character?.name ?? "Mülakatçı";
+  const name = s.character?.name ?? s.interviewer?.name ?? "Mülakatçı";
   if (s.mode === "sahne" && s.question) {
     return { who: "character", title: `Önce ${name} konuşacak`, detail: "İlk soruyu o sorar, siz dinleyip cevaplarsınız." };
   }
   const how = s.mode === "satis" ? "kendinizi ve şirketinizi tanıtarak başlayın" : "kendinizi tanıtarak başlayın";
   return { who: "user", title: "Önce siz konuşacaksınız", detail: `${name} sizi bekliyor; ${how}.` };
+}
+
+/** Mülakatçının ilk repliği: kendini tanıtır, sonra ilk soruyu sorar ("Merhaba, hoş geldiniz. Ben İrem Aksoy, …"). */
+export function interviewerOpening(s: Scenario): string {
+  const q = s.question ?? "Kendinizden kısaca bahseder misiniz?";
+  const i = s.interviewer;
+  if (!i || i.name === "Mülakatçı") return q;
+  const title = i.title ? `, ${i.title.toLocaleLowerCase("tr-TR")}` : "";
+  // Soru zaten selamlamayla başlıyorsa ikinci kez "Merhaba" denmez.
+  const bare = q.replace(/^\s*merhaba[\s,.!]*(?:ho[şs] ?geldiniz[\s,.!]*)?/i, "").replace(/^\s*ho[şs] ?geldiniz[\s,.!]*/i, "");
+  return `Merhaba, hoş geldiniz. Ben ${i.name}${title}. ${bare ? bare[0]!.toLocaleUpperCase("tr-TR") + bare.slice(1) : q}`;
 }
 
 /** "Mülakatçı" → "mulakatci": görsel dosya adları ASCII. */

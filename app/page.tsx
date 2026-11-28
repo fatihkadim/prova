@@ -1,11 +1,19 @@
 import Link from "next/link";
 import type { Mode } from "@/lib/types";
 import { scenariosByMode } from "@/lib/scenarios";
+import { personalScenarios } from "@/lib/scenarios/custom";
 import { serverConfig } from "@/lib/config";
 import { ModePicker } from "@/components/ModePicker";
 import { TopBar } from "@/components/TopBar";
 import { listSessions } from "@/lib/storage";
 import { getViewer } from "@/lib/privacy/viewer-server";
+
+/** Herkese açık senaryolar + bu cihazın kendi senaryoları (kendi senaryoları kendi modunun başında). */
+function withMine(owner: string | null): Record<Mode, ReturnType<typeof scenariosByMode>> {
+  const mine = personalScenarios(owner);
+  const of = (m: Mode) => [...mine.filter((s) => s.mode === m), ...scenariosByMode(m)];
+  return { "zor-konusma": of("zor-konusma"), sahne: of("sahne"), satis: of("satis") };
+}
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ mod?: string }> }) {
   const { mod } = await searchParams;
@@ -55,7 +63,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
           </Link>
         )}
 
-        <ModePicker initialMode={mode} scenarios={{ "zor-konusma": scenariosByMode("zor-konusma"), sahne: scenariosByMode("sahne"), satis: scenariosByMode("satis") }} />
+        <Link href="/senaryo-olustur" className="reveal card group mt-4 flex max-w-xl items-center gap-4 p-4 pr-5" style={{ "--i": 3 } as React.CSSProperties} data-testid="home-create">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-coral text-white" aria-hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Kendi senaryonu oluştur</span>
+            <span className="block text-sm text-muted">Hazırlandığın gerçek görüşmeyi anlat; yapay zekâ karşındaki kişiyi yazsın, sen prova et</span>
+          </span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="transition-transform duration-500 group-hover:translate-x-1.5"><path d="M5 12h14M13 5l7 7-7 7" /></svg>
+        </Link>
+
+        <ModePicker initialMode={mode} scenarios={withMine(viewer.owner)} />
       </main>
     </>
   );

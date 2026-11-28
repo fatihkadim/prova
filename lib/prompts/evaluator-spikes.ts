@@ -1,9 +1,17 @@
 import type { DialogueLine, Metrics, Scenario } from "@/lib/types";
 import { formatDialogue } from "./format";
+import { contextOf } from "@/lib/scenarios/contexts";
 
 /** SPIKES değerlendirici — proje.md 9.2. */
 export function buildSpikesEvaluatorPrompt(s: Scenario, metrics: Metrics, dialogue: DialogueLine[]): string {
-  return `Sen bir hemşirelik iletişim eğitmenisin. Aşağıdaki diyaloğu SPIKES protokolüne göre değerlendir.
+  const ctx = contextOf(s);
+  const who = ctx === "saglik" ? "bir hemşirelik iletişim eğitmenisin"
+    : ctx === "is" ? "iş hayatında zor konuşmalar üzerine çalışan bir iletişim koçusun"
+    : "günlük hayatta zor konuşmalar üzerine çalışan bir iletişim koçusun";
+  return `Sen ${who}. Aşağıdaki diyaloğu SPIKES protokolüne göre değerlendir.${ctx === "saglik" ? "" : `
+(Bu bir hastane konuşması değil. SPIKES'ı genel bir zor konuşma çerçevesi olarak kullan: uygun ortam ve giriş, karşı tarafın
+ne bildiğini/nasıl gördüğünü öğrenme, konuya girmek için izin/hazırlık, zor bilgiyi açık ve sade verme, duyguya yanıt,
+özet ve birlikte sonraki adım.)`}
 Sayısal metrikler (hız, duraklama, araya girme, dolgu) sana HAZIR verilmiştir; bunları yeniden
 hesaplama, yalnızca yorumunda kullan.${metrics.measured ? "" : " (Yazılı modda zamana dayalı metrikler ölçülmedi; onlara değinme.)"}
 
@@ -18,7 +26,7 @@ KURALLAR:
    karakter ağladıktan sonra 2 saniyeden kısa bekleme empatiyi zayıflatır.
 5. suggestions: 2–4 öneri. original = kullanıcının sorunlu cümlesi (birebir),
    better = "şöyle söyleyebilirdin" önerisi, why = 1 cümle.
-6. jargonReview: metriklerdeki jargon terimleri için sade Türkçe karşılık.
+6. jargonReview: ${ctx === "saglik" ? "metriklerdeki jargon terimleri için sade Türkçe karşılık." : "boş liste döndür."}
 7. Türkçe, kısa, yargılamayan ve yapıcı bir dil kullan. strengths en fazla 3, summary 2–3 cümle.
 
 ÇIKTI: Yalnızca şu şemada JSON:

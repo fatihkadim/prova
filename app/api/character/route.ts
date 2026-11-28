@@ -6,6 +6,7 @@ import { EmotionSchema } from "@/lib/schemas";
 import { maskLines, maskPII } from "@/lib/privacy/mask";
 import { DirectionSchema, directorApplies } from "@/lib/agents/director";
 import { jsonBody, paidGate } from "@/lib/guard";
+import { CvPlanSchema } from "@/lib/cv/plan";
 
 const MAX_BODY = 2_000_000;
 
@@ -17,6 +18,8 @@ const BodySchema = z.object({
   // Yönetmen ajanının son kararı (istemci geri gönderir). Ayrı doğrulanır: bozuksa tur yönetmensiz sürer, istek reddedilmez.
   direction: z.unknown().optional(),
   elapsedSec: z.number().min(0).max(4 * 3600).optional(),
+  // CV'ye dayalı mülakat: adayın CV planı (istemcide tutulur, her turda gönderilir). Bozuksa CV'siz sürer.
+  cv: z.unknown().optional(),
 });
 
 export async function POST(req: Request) {
@@ -33,10 +36,12 @@ export async function POST(req: Request) {
   // Kişisel veriler (TC, telefon…) dil modeline gitmeden maskelenir.
   const { history, userText } = parsed.data;
   const dir = directorApplies(scenario) ? DirectionSchema.safeParse(parsed.data.direction) : null;
+  const cv = scenario.needsCv && parsed.data.cv ? CvPlanSchema.safeParse(parsed.data.cv) : null;
   const result = await runCharacterTurn({
     scenario, prevMood: parsed.data.prevMood, elapsedSec: parsed.data.elapsedSec,
     history: maskLines(history), userText: maskPII(userText),
     direction: dir?.success ? dir.data : null,
+    cv: cv?.success ? cv.data : null,
   });
   return NextResponse.json(result.turn, {
     headers: { "x-prova-attempts": String(result.attempts), "x-prova-fallback": result.fallback ? (result.reason ?? "1") : "0" },

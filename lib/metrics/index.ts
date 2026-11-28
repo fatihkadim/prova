@@ -8,6 +8,8 @@ import { computeJargon } from "./jargon";
 import { computeMonotony } from "./monotony";
 import { computeGaze } from "./gaze";
 import { computeMoodCurve } from "./mood";
+import { computePlaza } from "./plaza";
+import { computeAddress, type Counterpart } from "./address";
 
 export interface MetricsInput {
   mode: Mode;
@@ -19,13 +21,20 @@ export interface MetricsInput {
   characterTurns: CharacterTurnLog[];
   /** whisper düştüyse canlı STT'den tur bazlı yaklaşık hesap. */
   approximate?: boolean;
+  /** Karşıdaki kişi (hitap denetimi için): "Ayşe Korkmaz", Hanım. */
+  counterpart?: Counterpart;
+  /** Senaryo bağlamı: tıbbi jargon yalnızca sağlıkta ölçülür. */
+  context?: string;
 }
 
 /** Bütün sayısal metrikler kodla hesaplanır, LLM'e hazır verilir (proje.md 0.5). */
 export function computeMetrics(input: MetricsInput): Metrics {
   const { mode, inputMode, words, timeline, dialogue, characterTurns } = input;
   const moodCurve = computeMoodCurve(characterTurns, timeline);
-  const jargon = mode === "zor-konusma" ? computeJargon(dialogue) : undefined;
+  const jargon = mode === "zor-konusma" && (input.context ?? "saglik") === "saglik" ? computeJargon(dialogue) : undefined;
+  // Türkçeye özgü: plaza dili ve hitap. Konuşma metninden hesaplanır; yazılı modda da geçerli.
+  const plaza = computePlaza(dialogue);
+  const address = computeAddress(dialogue, input.counterpart);
 
   if (inputMode === "text") {
     const userText = dialogue.filter((d) => d.speaker === "user").map((d) => d.text).join(" ");
@@ -36,6 +45,8 @@ export function computeMetrics(input: MetricsInput): Metrics {
       longPauses: { count: 0, items: [] },
       fillers: countFillersInText(userText),
       jargon,
+      plaza,
+      address,
       moodCurve,
     };
   }
@@ -47,6 +58,8 @@ export function computeMetrics(input: MetricsInput): Metrics {
     wpm,
     longPauses: computeLongPauses(words, timeline),
     fillers: countFillersInWords(words, speakingTimeSec),
+    plaza,
+    address,
     moodCurve,
   };
   if (input.approximate) metrics.approximate = true;

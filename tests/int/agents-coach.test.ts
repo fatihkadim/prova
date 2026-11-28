@@ -1,6 +1,7 @@
 // INT-AJAN-6 — canlı koç: önce ücretsiz kurallar, sonra ajan; çoğu turda susar; konuşmayı bekletmez.
 // Tek tek: npx vitest run --project int -t "INT-AJAN-6"
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { consentCookie } from "./viewer";
 import { POST as coachPOST } from "@/app/api/coach/route";
 import { setLLMProviderForTests, type LLMProvider, type LLMRequest } from "@/lib/llm/client";
 import { ruleHint, runCoach } from "@/lib/agents/coach";
@@ -12,7 +13,10 @@ const satis = getScenario("satis-b2b-yazilim")!;
 const sahne = getScenario("sahne-star")!;
 const u = (text: string, t = 1000): DialogueLine => ({ speaker: "user", text, t });
 const c = (text: string, emotion: DialogueLine["emotion"] = "endiseli", t = 2000): DialogueLine => ({ speaker: "character", text, t, emotion });
-const post = (body: unknown) => new Request("http://test/api/coach", { method: "POST", body: JSON.stringify(body) });
+// Ajan uçları ücretli: açık rıza vermiş bir cihaz gibi istek atılır (lib/guard.ts paidGate).
+let cookie = "";
+beforeAll(async () => { cookie = await consentCookie(); });
+const post = (body: unknown) => new Request("http://test/api/coach", { method: "POST", headers: { cookie }, body: JSON.stringify(body) });
 
 function recorder(reply: string | (() => Promise<string>)) {
   const calls: LLMRequest[] = [];

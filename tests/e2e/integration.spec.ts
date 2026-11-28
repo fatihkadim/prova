@@ -15,7 +15,7 @@ test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur �
   await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "verildi");
   await page.getByTestId("start-voice").click();
   // Dev sunucusu oturum sayfasını ilk açılışta derler; yönlendirme birkaç saniye sürebilir.
-  await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=ses&kamera=1/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/session\/zk-kritik-baba(~kadin)?\?giris=ses&kamera=1/, { timeout: 30_000 });
   await begin(page);
   await expect(page.getByTestId("camera-preview")).toBeVisible({ timeout: 15_000 });
   await speakMockTurns(page, 2);
@@ -86,12 +86,17 @@ test("E2E-12 Karne gezinmesi: kullanıcı 'onay bekliyor' görür; eğitmen 'İn
   await asInstructor(page);
   await page.reload();
   await page.getByTestId("review-link").click();
-  await expect(page).toHaveURL(new RegExp(`/instructor/${id}`));
+  await expect(page).toHaveURL(new RegExp(`/instructor/${id}`), { timeout: 30_000 }); // geliştirmede ilk derleme
   await page.getByTestId("approve").click();
   await expect(page).toHaveURL(new RegExp(`/report/${id}`));
   await expect(page.getByTestId("approved-badge")).toHaveText("Test Hoca onayladı");
+  // Karnenin altındaki "Sırada ne var?" kartı: Tekrar dene ve Ana sayfaya dön (üst çubukta artık yok).
+  await expect(page.getByTestId("report-next")).toBeVisible();
+  await page.getByTestId("report-home").click();
+  await expect(page).toHaveURL(/\/$/, { timeout: 30_000 });
+  await page.goto(`/report/${id}`);
   await page.getByRole("link", { name: "Tekrar dene" }).click();
-  await expect(page).toHaveURL(/\/case\/zk-kritik-baba/);
+  await expect(page).toHaveURL(/\/case\/zk-kritik-baba/, { timeout: 30_000 });
 });
 
 test.describe("izin reddi (önceden verilmiş izin yok, tarayıcı reddediyor)", () => {

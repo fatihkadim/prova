@@ -73,7 +73,8 @@ export interface Scenario {
     avatar?: string;
   };
   /** Eğitmenin senaryo üretici ajanla oluşturduğu senaryo (lib/scenarios/custom.ts). */
-  custom?: { createdBy: string; createdAt: string };
+  /** owner: kullanıcının kendi oluşturduğu senaryoda cihaz özeti; yalnızca o cihaz görür ve açar. */
+  custom?: { createdBy: string; createdAt: string; owner?: string };
   question?: string;
   /** Açık karar: Sahne modunda mülakatçının tek takip sorusu. */
   followUp?: string;
@@ -85,8 +86,13 @@ export interface Scenario {
   baseId?: string;
   counterpartId?: CounterpartId;
   /** Sahne modunda (karakter yoksa) seçilen mülakatçı. */
-  interviewer?: { name: string; avatar: string; voice: CounterpartVoice };
+  /** Sahne modunda mülakatçı: adı, unvanı (ör. "İnsan Kaynakları Uzmanı"), görseli, sesi. */
+  interviewer?: { name: string; title?: string; avatar: string; voice: CounterpartVoice };
   framework: Framework;
+  /** CV'ye dayalı mülakat: başlamadan önce CV yüklenir, mülakatçı sorularını CV'den çıkarır (lib/cv). */
+  needsCv?: boolean;
+  /** Hayat alanı (lib/scenarios/contexts.ts): sağlık, iş, gündelik, satış, pazarlık, mülakat. Yoksa moddan çıkarılır. */
+  context?: import("@/lib/scenarios/contexts").ScenarioContext;
   /** Karakterin tutarlı kalması gereken gerçekler: Zor Konuşma'da vaka, Satış'ta ürün ve müşteri şirket bilgisi. */
   medicalFacts?: string;
 }
@@ -130,6 +136,13 @@ export interface Metrics {
   interruptions?: { count: number; items: { at: number; overlapSec: number }[] };
   silenceTolerance?: { afterEmotionalTurns: { turn: number; waitSec: number }[]; avgSec: number };
   jargon?: { term: string; at: number; sentence: string }[];
+  /** Plaza dili: Türkçeye karışan İngilizce iş kelimeleri ve Türkçe karşılıkları (lib/metrics/plaza.ts). */
+  plaza?: { term: string; alternative: string; at: number; sentence: string }[];
+  /** Hitap: siz/sen işaret sayıları, "Hanım/Bey" kullanımı ve uyarılar (lib/metrics/address.ts). */
+  address?: {
+    siz: number; sen: number; honorific: number;
+    issues: { kind: "sen" | "samimi" | "yalin-ad" | "soyad" | "bay-bayan"; term: string; at: number; sentence: string; tip: string }[];
+  };
   monotony?: { semitoneStd: number; label: "monoton" | "dengeli" | "canli" };
   gaze?: { atCameraRatio: number };
   moodCurve: { t: number; mood: number }[];
@@ -228,7 +241,13 @@ export interface Direction {
 
 export type CoachKind = "empati" | "jargon" | "acele" | "soru" | "yapi" | "olumlu" | "diger";
 /** Canlı koçun tek fısıltısı. */
-export interface CoachHint { hint: string; kind: CoachKind; tone: "ipucu" | "uyari" | "tebrik"; source: "kural" | "ajan" }
+export interface CoachHint {
+  hint: string; kind: CoachKind; tone: "ipucu" | "uyari" | "tebrik"; source: "kural" | "ajan";
+  /** Kullanıcının söyleyebileceği kısa bir başlangıç ("Bunu duymak zor olmalı…"). */
+  example?: string;
+}
+/** Canlı koçun çerçeve adımlarına bakışı: yapılanlar ve sıradaki adım (lib/agents/coach-live.ts COACH_STEPS anahtarları). */
+export interface CoachProgress { done: string[]; next: string | null }
 
 /** Kanıt denetçisinin karneye yaptığı düzeltme. */
 export interface ReviewCorrection { section: "spikes" | "sales" | "star"; key: string; from: StepStatus; to: StepStatus; reason: string }

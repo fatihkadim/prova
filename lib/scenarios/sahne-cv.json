@@ -1,0 +1,22 @@
+{
+  "id": "sahne-cv",
+  "mode": "sahne",
+  "title": "CV'nize göre mülakat",
+  "difficulty": "endiseli",
+  "durationMin": 12,
+  "brief": "CV'nizi yükleyin; insan kaynakları uzmanı CV'nizi okuyup size özel sorular hazırlar. Deneyimleriniz, projeleriniz ve kullandığınız araçlar üzerine derinleşen, gerçek bir ilk görüşme gibi bir mülakat. Cevaplarınızda somut örnek verin: ne yaptınız, sizin payınız neydi, sonuç ne oldu.",
+  "learnerRole": "Bir iş ya da staj mülakatındaki adaysınız; mülakatçı CV'nizi okudu.",
+  "counterparts": [
+    {"id": "kadin", "label": "Kadın", "name": "Ayşe Korkmaz", "relation": "İnsan Kaynakları Uzmanı", "avatar": "mulakatci-kadin", "voice": {"provider": "freya", "voiceId": "leyla", "fallbackElevenlabsVoiceId": "Xb7hH8MSUJpSbSDYk0k2", "fallbackOpenaiVoice": "coral"}},
+    {"id": "erkek", "label": "Erkek", "name": "Burak Şahin", "relation": "İnsan Kaynakları Uzmanı", "avatar": "mulakatci", "voice": {"provider": "elevenlabs", "voiceId": "onwK4e9ZLuTAKqWW03F9", "fallbackFreyaVoiceId": "ali", "fallbackOpenaiVoice": "onyx"}}
+  ],
+  "framework": "STAR",
+  "needsCv": true,
+  "question": "CV'nizi inceledim. En güncel deneyiminizden bahseder misiniz?",
+  "followUps": [
+    "O işte sizin sorumluluğunuz tam olarak neydi?",
+    "Orada karşılaştığınız bir zorluğu ve nasıl çözdüğünüzü anlatır mısınız?",
+    "Bu deneyimden ne öğrendiniz?",
+    "Bu pozisyonda ne arıyorsunuz?"
+  ]
+}

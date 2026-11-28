@@ -2,11 +2,13 @@
 // Canlı konuşma döngüsü (proje.md 4.2) + konuşma sonu akışı (4.3).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { CharacterTurn, CharacterTurnLog, CoachHint, DialogueLine, Direction, DirectorPhase, Emotion, Evaluation, Scenario, SttLogEntry, WhisperWord } from "@/lib/types";
+import type { CharacterTurn, CharacterTurnLog, CoachHint, CoachProgress, DialogueLine, Direction, DirectorPhase, Emotion, Evaluation, Scenario, SttLogEntry, WhisperWord } from "@/lib/types";
 import { SessionTimeline } from "@/lib/timeline";
 import { CharacterPlayer } from "@/lib/audio/player";
 import { streamingAudioUrl } from "@/lib/audio/stream-url";
 import { SessionRecorder, getMicStream } from "@/lib/audio/recorder";
+import { micProblemMessage, watchMic, type MicProblem, type MicWatch } from "@/lib/audio/mic-watch";
+import { useRealUnmount } from "@/lib/use-real-unmount";
 import { keepSessionAudio } from "@/lib/audio/session-audio";
 import { startPitchSampler } from "@/lib/audio/pitch";
 import { GazeWindow, disposePreloadedFaceLandmarker, preloadFaceLandmarker, startGazeSampler, type GazeSampler } from "@/lib/vision/gaze";
@@ -24,10 +26,15 @@ import { Countdown } from "./Countdown";
 import { FirstSpeaker } from "./FirstSpeaker";
 import { firstSpeaker } from "@/lib/labels";
 import { FinishOverlay, type FinishStep } from "./FinishOverlay";
-import { ListeningIndicator, type LoopStatus } from "./ListeningIndicator";
+import { AutoListenToggle, ListeningIndicator, type LoopStatus } from "./ListeningIndicator";
+import { readAutoListen, useAutoListen, writeAutoListen } from "@/lib/auto-listen";
+import { interviewerOpening } from "@/lib/labels";
+import { readCvPlan, useCvPlan } from "@/lib/cv/store";
 import { TextModeChat } from "./TextModeChat";
 import { TopBar } from "./TopBar";
-import { CoachToggle, CoachWhisper } from "./CoachWhisper";
+import { CoachToggle } from "./CoachWhisper";
+import { CoachPanel } from "./CoachPanel";
+import { liveNudge, type LiveNudge } from "@/lib/agents/coach-live";
 import { CameraPreview, type CameraState } from "./CameraPreview";
 
 interface Engine {
@@ -40,6 +47,15 @@ interface Engine {
   camStream: MediaStream | null;
   gaze: GazeSampler | null;
   audioCtx: AudioContext | null;
+  /** Mikrofon gerçekten ses veriyor mu (sessiz ya da kopmuş mikrofon uyarısı). */
+  micWatch: MicWatch | null;
+  /** Canlı yazıya çevirmeye giden mikrofon kopyası: kapatılınca STT sessizlik duyar (dinleme kapısı). */
+  sttTrack: MediaStreamTrack | null;
+  micOpen: boolean;
+  /** speech_start geldi, speech_end henüz gelmedi. */
+  userSpeaking: boolean;
+  /** Sesi bekleyen karakter satırını ekranda gösterir (ses başlayınca ya da hiç çalmazsa). */
+  revealLine: (() => void) | null;
   dialogue: DialogueLine[];
   turns: CharacterTurnLog[];
   mood: number;
@@ -66,11 +82,15 @@ interface Engine {
   directorCtrl: AbortController | null;
   /** Canlı koç açık mı (yalnızca bu sekmede, bellekte) ve süren koç isteği. */
   coachOn: boolean;
+  /** Son verilen koç ipuçları (koç aynı şeyi tekrarlamasın). */
+  coachPrev: string[];
   coachCtrl: AbortController | null;
 }
 
-/** Koç ipucu ekranda bu kadar kalır. */
-const COACH_HINT_MS = 9000;
+/** Konuşurken çıkan anlık koç uyarısı, söz bitince bu kadar daha görünür. */
+const NUDGE_LINGER_MS = 4000;
+/** Karne kaydedildikten sonra karne sayfasına geçiş bu süre içinde olmazsa tam yüklemeyle gidilir. */
+const REPORT_NAV_FALLBACK_MS = 12_000;
 
 /** Karakter sustuktan sonra bu süre içinde gelen metin hâlâ yankı şüphelisi. */
 const ECHO_TAIL_MS = 1500;
@@ -112,6 +132,14 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   const [curve, setCurve] = useState<{ t: number; mood: number }[]>([{ t: 0, mood: startMood }]);
   const [markers, setMarkers] = useState<{ t: number; label: string }[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Mikrofon sorunu (sessiz/kopmuş): ekranda açıklama + yazılı moda geçiş düğmesi. */
+  const [micProblem, setMicProblem] = useState<MicProblem | null>(null);
+  /** Kullanıcıdan hiç konuşma gelmeden bitirildi: karne oluşturulmadı. */
+  const [endedEmpty, setEndedEmpty] = useState(false);
+  const autoListen = useAutoListen();
+  const [micOpen, setMicOpenState] = useState(true);
+  /** Sesi henüz duyulmamış karakter satırı: ekranda gizli tutulur. */
+  const [voicePending, setVoicePending] = useState<DialogueLine | null>(null);
   const [elapsed, setElapsed] = useState(0);
   // "Bitir"e basıldıktan sonra karnenin hangi adımda olduğu (null: konuşma sürüyor)
   const [finishing, setFinishing] = useState<{ steps: FinishStep[]; current: FinishStep } | null>(null);
@@ -123,6 +151,8 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   const [phase, setPhase] = useState<DirectorPhase | null>(null);
   const [coachOn, setCoachOn] = useState(false);
   const [coachHint, setCoachHint] = useState<CoachHint | null>(null);
+  const [coachProgress, setCoachProgress] = useState<CoachProgress | null>(null);
+  const [nudge, setNudge] = useState<LiveNudge | null>(null);
   const directed = hasDirector(scenario);
   const engine = useRef<Engine | null>(null);
   const autoEnded = useRef(false);
@@ -140,6 +170,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
             if (engine.current) engine.current.lastCharEndAt = timeline.now();
           },
           onVoiceStart: (turn) => {
+            engine.current?.revealLine?.();
             const e = engine.current;
             if (!e || e.userDoneAt === null) return;
             // Kullanıcının susması → karakterin sesinin duyulması (VAD bekleme süresi hariç).
@@ -149,11 +180,11 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
             console.info(`[prova-gecikme] tur ${turn}: kullanıcı sustu → karakter sesi ${ms} ms`);
           },
         }, `/clips/${scenario.character?.voice.voiceId ?? "leyla"}`),
-        stt: null, recorder: null, stream: null, stopPitch: null, camStream: null, gaze: null, audioCtx: null,
+        stt: null, recorder: null, stream: null, stopPitch: null, camStream: null, gaze: null, audioCtx: null, micWatch: null, revealLine: null, sttTrack: null, micOpen: true, userSpeaking: false,
         dialogue: [], turns: [], mood: startMood, emotion: scenario.character?.startEmotion ?? "sakin",
         queue: Promise.resolve(), finished: false,
         sttLog: [], lastCharEndAt: -Infinity, segmentDuringPlayback: false, pendingBarge: null, inflight: null,
-        userDoneAt: null, turnLatencyMs: [], direction: null, directorCtrl: null, coachOn: false, coachCtrl: null,
+        userDoneAt: null, turnLatencyMs: [], direction: null, directorCtrl: null, coachOn: false, coachCtrl: null, coachPrev: [],
       };
     }
     return engine.current;
@@ -167,17 +198,22 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     return () => disposePreloadedFaceLandmarker();
   }, [camera, initialInput]);
 
-  // Sayfadan çıkarken kaynakları bırak
-  useEffect(() => () => {
+  // Sayfadan çıkarken kaynakları bırak. Fast Refresh/StrictMode'un efekt yeniden çalıştırmasında DEĞİL
+  // (o durumda prova ortasında mikrofon duruyor ve ses hiç gitmiyordu): bkz. lib/use-real-unmount.ts
+  useRealUnmount(() => {
     const e = engine.current;
     if (!e) return;
+    e.finished = true; // yolda gelen karakter cevabı ne konuşulur ne yazılır
+    e.sttTrack?.stop();
+    e.player.dispose(); // sayfadan çıkınca karakterin sesi devam ediyordu
     void e.stt?.stop();
     e.stopPitch?.();
+    e.micWatch?.stop();
     e.gaze?.stop();
     e.stream?.getTracks().forEach((t) => t.stop());
     e.camStream?.getTracks().forEach((t) => t.stop());
     void e.audioCtx?.close();
-  }, []);
+  });
 
   const pushLine = useCallback((line: DialogueLine) => {
     const e = getEngine();
@@ -226,17 +262,58 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     void fetch("/api/coach", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ scenarioId: scenario.id, history }),
+      body: JSON.stringify({ scenarioId: scenario.id, history, previous: e.coachPrev.slice(-3) }),
       signal: ctrl.signal,
     })
-      .then((res) => (res.ok ? (res.json() as Promise<{ hint: CoachHint | null }>) : null))
+      .then((res) => (res.ok ? (res.json() as Promise<{ hint: CoachHint | null; progress?: CoachProgress | null }>) : null))
       .then((body) => {
         if (e.coachCtrl === ctrl) e.coachCtrl = null;
-        if (ctrl.signal.aborted || e.finished || !e.coachOn || !body?.hint) return;
+        if (ctrl.signal.aborted || e.finished || !e.coachOn || !body) return;
+        if (body.progress) setCoachProgress(body.progress);
+        if (!body.hint) return;
+        e.coachPrev = [...e.coachPrev, body.hint.hint].slice(-5);
         setCoachHint(body.hint);
       })
       .catch(() => undefined);
   }, [getEngine, scenario.id]);
+
+  /** Dinleme kapısı: kapalıyken STT yalnızca sessizlik duyar (karakterin sesi de söz sayılmaz). */
+  const setMic = useCallback((e: Engine, open: boolean) => {
+    e.micOpen = open;
+    if (e.sttTrack) e.sttTrack.enabled = open;
+    if (!open) e.userSpeaking = false;
+    setMicOpenState(open);
+  }, []);
+
+  /** Siyah daire: dinlerken basınca söz biter; kapalıyken basınca dinleme başlar (karakter konuşuyorsa susar). */
+  const pressListen = useCallback(() => {
+    const e = getEngine();
+    if (e.finished || !e.stt) return;
+    if (e.micOpen) {
+      const wasSpeaking = e.userSpeaking;
+      setMic(e, false); // STT sessizlik duyar → söz kısa sürede kapanır, metin gelir
+      if (wasSpeaking) setStatus("dusunuyor");
+      return;
+    }
+    if (e.player.isPlaying) {
+      const idx = e.dialogue.map((l) => l.speaker).lastIndexOf("character");
+      if (idx >= 0) {
+        e.dialogue = e.dialogue.map((l, i) => (i === idx ? { ...l, interrupted: true } : l));
+        setDialogue(e.dialogue);
+      }
+      if (e.player.playingTurn !== null) e.timeline.push({ t: e.timeline.now(), type: "barge_in", turn: e.player.playingTurn });
+      e.player.bargeIn();
+    }
+    setMic(e, true);
+    setStatus("dinliyor");
+  }, [getEngine, setMic]);
+
+  const toggleAutoListen = useCallback((on: boolean) => {
+    writeAutoListen(on);
+    const e = engine.current;
+    // Açınca ve sıra kullanıcıdaysa hemen dinlemeye başla.
+    if (on && e && e.stt && !e.finished && !e.player.isPlaying && !e.micOpen) setMic(e, true);
+  }, [setMic]);
 
   const toggleCoach = useCallback((on: boolean) => {
     const e = getEngine();
@@ -246,15 +323,16 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       e.coachCtrl?.abort();
       e.coachCtrl = null;
       setCoachHint(null);
+      setNudge(null);
     }
   }, [getEngine]);
 
-  // İpucu birkaç saniye sonra kendiliğinden kaybolur.
+  // Anlık uyarı söz bitince biraz daha görünür, sonra kaybolur. Sıradaki hamle ipucu kullanıcı cevap verene kadar kalır.
   useEffect(() => {
-    if (!coachHint) return;
-    const id = setTimeout(() => setCoachHint(null), COACH_HINT_MS);
+    if (!nudge || partial) return;
+    const id = setTimeout(() => setNudge(null), NUDGE_LINGER_MS);
     return () => clearTimeout(id);
-  }, [coachHint]);
+  }, [nudge, partial]);
 
   /** Karakter turu: /api/character → duygu çizgisi → /api/tts. */
   const speakCharacter = useCallback(async (turn: CharacterTurn) => {
@@ -268,7 +346,11 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     setEmotion(turn.emotion);
     setIntensity(turn.intensity);
     setCurve((c) => [...c, { t: t / 1000, mood: turn.mood }]);
-    pushLine({ speaker: "character", text: turn.text, t, emotion: turn.emotion, mood: turn.mood });
+    const line: DialogueLine = { speaker: "character", text: turn.text, t, emotion: turn.emotion, mood: turn.mood };
+    // Satır konuşma geçmişine hemen girer (sıradaki istek için), ama ekranda ses duyulunca görünür:
+    // önceden yazı 2–3 sn önce gelip ses arkadan geliyordu.
+    setVoicePending(line);
+    pushLine(line);
     requestDirection();
     requestCoach();
 
@@ -299,11 +381,17 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       }
     })();
     setStatus("konusuyor");
+    e.revealLine = () => setVoicePending((p) => (p === line ? null : p));
     // Hazır duygu klibi çalınmaz: cümleden kopuk "hmm"/iç çekme sesleri yapay duyuluyordu. Duygu sesin tonunda.
     await e.player.playTurn(turnNo, turn.emotion, null, ttsUrl);
+    e.revealLine?.(); // ses hiç çalmadıysa (hata, kesinti) yazı yine görünür
+    e.revealLine = null;
     if (url) URL.revokeObjectURL(url);
-    if (!e.finished) setStatus("dinliyor");
-  }, [getEngine, pushLine, requestDirection, requestCoach, scenario.id]);
+    if (!e.finished) {
+      setStatus("dinliyor");
+      if (readAutoListen()) setMic(e, true); // otomatik dinleme: karakter susunca mikrofon dinler
+    }
+  }, [getEngine, pushLine, requestDirection, requestCoach, scenario.id, setMic]);
 
   const stopCamera = useCallback((e: Engine) => {
     e.gaze?.stop();
@@ -332,7 +420,18 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     setCoachHint(null);
     await e.stt?.stop().catch(() => undefined);
     e.stopPitch?.();
+    e.micWatch?.stop();
+    e.micWatch = null;
     stopCamera(e);
+    // Kullanıcıdan tek cümle gelmediyse yapay zekâ değerlendirmesi anlamsız (ve 30–40 sn sürüyordu): karne oluşturulmaz.
+    if (!e.dialogue.some((l) => l.speaker === "user")) {
+      await e.recorder?.stop().catch(() => undefined);
+      e.stream?.getTracks().forEach((t) => t.stop());
+      setFinishing(null);
+      setStatus("bitiyor");
+      setEndedEmpty(true);
+      return;
+    }
     let words: WhisperWord[] = [];
     let approximate = false;
     const mode = e.recorder ? "voice" : "text";
@@ -356,6 +455,8 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     const metrics = computeMetrics({
       mode: scenario.mode, inputMode: mode, words, timeline: e.timeline.events,
       dialogue: e.dialogue, characterTurns: e.turns, approximate,
+      context: scenario.context,
+      counterpart: { name: characterName, honorific: scenario.counterpartId === "erkek" ? "Bey" : scenario.counterpartId === "kadin" ? "Hanım" : undefined },
     });
     step("degerlendirme");
     try {
@@ -377,14 +478,20 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       if (!saveRes.ok) throw new Error((await saveRes.json().catch(() => ({}))).error ?? "Karne kaydedilemedi");
       const saved = (await saveRes.json()) as { id: string };
       if (recording) keepSessionAudio(saved.id, recording);
-      router.push(`/report/${saved.id}`);
+      const reportUrl = `/report/${saved.id}`;
+      router.push(reportUrl);
+      // Güvenlik ağı: istemci tarafı geçiş yarıda kalırsa (geliştirmede derleme sırasında oluyordu) "Karne kaydediliyor"
+      // ekranında sonsuza kadar beklenmesin; karne kaydedildiği için sayfa doğrudan açılır.
+      window.setTimeout(() => {
+        if (window.location.pathname.startsWith("/session/")) window.location.assign(reportUrl);
+      }, REPORT_NAV_FALLBACK_MS);
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Karne üretilemedi");
       setFinishing(null);
       e.finished = false;
       setStatus("dinliyor");
     }
-  }, [getEngine, router, scenario.id, scenario.mode, stopCamera]);
+  }, [characterName, getEngine, router, scenario.context, scenario.counterpartId, scenario.id, scenario.mode, stopCamera]);
 
   /**
    * Kullanıcı cümlesi geldi (STT final ya da yazılı mod). Turlar sırayla işlenir.
@@ -394,6 +501,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   const handleUserText = useCallback((text: string) => {
     const e = getEngine();
     if (e.finished || !text.trim()) return;
+    setCoachHint(null); // ipucu bu tur içindi; kullanıcı cevap verdi
     let userLine: DialogueLine = { speaker: "user", text: text.trim(), t: e.timeline.now() };
     if (!e.stt) e.userDoneAt = userLine.t; // yazılı mod: gönderme anı (sesli modda speech_end anı kullanılır)
     if (e.inflight) {
@@ -419,6 +527,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             scenarioId: scenario.id, history, userText: line.text, prevMood: e.mood,
+            cv: scenario.needsCv ? readCvPlan(scenario.baseId ?? scenario.id) : undefined,
             direction: e.direction, elapsedSec: Math.round(e.timeline.now() / 1000),
           }),
           signal: ctrl.signal,
@@ -438,12 +547,15 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
         setStatus("dinliyor");
       }
     });
-  }, [characterName, finish, getEngine, pushLine, scenario.id, speakCharacter]);
+  }, [characterName, finish, getEngine, pushLine, scenario.id, scenario.baseId, scenario.needsCv, speakCharacter]);
 
   const switchToText = useCallback(async (reason?: string) => {
     const e = getEngine();
     await e.stt?.stop().catch(() => undefined);
     e.stt = null;
+    e.micWatch?.stop();
+    e.micWatch = null;
+    setMicProblem(null);
     stopCamera(e); // göz teması yalnızca konuşurken ölçülür; yazılı modda kamera kapanır
     setMockStt(null);
     setInputMode("text");
@@ -478,7 +590,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   }
 
   // "Konuşmayı başlat" → 3, 2, 1 → konuşma başlar. Sayfadan çıkılırsa zamanlayıcılar iptal.
-  useEffect(() => () => countdownTimers.current.forEach((t) => window.clearTimeout(t)), []);
+  useRealUnmount(() => countdownTimers.current.forEach((t) => window.clearTimeout(t)));
   function beginWithCountdown() {
     if (countdown !== null || started) return;
     setCountdown(3);
@@ -553,6 +665,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
             return;
           }
           e.segmentDuringPlayback = inEchoWindow();
+          e.userSpeaking = true;
           e.timeline.push({ t, type: "user_speech_start" });
           setStatus("dinliyor");
         });
@@ -564,9 +677,11 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
             if (b.verdictTimer === null) b.verdictTimer = window.setTimeout(rejectBarge, BARGE_VERDICT_MS);
             return;
           }
+          e.userSpeaking = false;
           e.timeline.push({ t, type: "user_speech_end" });
           e.userDoneAt = t;
           setStatus("dusunuyor");
+          if (!readAutoListen()) setMic(e, false); // elle dinleme: söz bitti, yeniden basılana kadar dinlemez
         });
         stt.on("partial", (text) => {
           const echoWin = e.segmentDuringPlayback || inEchoWindow();
@@ -576,7 +691,14 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
           }
           // Karakterin cümlesinde olmayan kelimeler → gerçekten kullanıcı konuşuyor: araya girme.
           if (e.pendingBarge && tokenizeTr(text).length >= 2) confirmBarge();
-          if (!e.pendingBarge) setPartial(text);
+          if (!e.pendingBarge) {
+            setPartial(text);
+            // Canlı koç: cümle bitmeden anlık uyarı (plaza dili, "sen", dolgu, uzun konuşma). Dil modeli yok.
+            if (e.coachOn) {
+              const n = liveNudge(text, { stage: scenario.mode === "sahne" });
+              if (n) setNudge(n);
+            }
+          }
         });
         stt.on("final", (text) => {
           const duringPlayback = e.segmentDuringPlayback || inEchoWindow();
@@ -586,18 +708,30 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
             // Gürültü / yankı / model uydurması: kullanıcı cümlesi sayma, karakter devam etsin.
             rejectBarge();
             setPartial("");
-            if (!e.finished && !e.player.isPlaying) setStatus("dinliyor");
+            if (!e.finished && !e.player.isPlaying) {
+              setStatus("dinliyor");
+              if (readAutoListen()) setMic(e, true);
+            }
             return;
           }
           confirmBarge();
           handleUserText(text);
         });
         stt.on("error", () => void switchToText("Canlı ses bağlantısı koptu; yazılı moda geçildi. Karakter ve karne aynı şekilde çalışır."));
-        await stt.start(e.stream);
+        // STT'ye ayrı bir kopya gider: dinleme dairesi yalnızca onu açıp kapatır; kayıt ve mikrofon uyarısı asıl izden sürer.
+        const sttStream = new MediaStream(e.stream.getAudioTracks().map((tr) => tr.clone()));
+        e.sttTrack = sttStream.getAudioTracks()[0] ?? null;
+        setMic(e, readAutoListen()); // elle dinlemede ilk söz için de daireye basılır
+        await stt.start(sttStream);
         e.stt = stt;
         if (stt instanceof MockLiveSTT) setMockStt(stt);
+        e.micWatch = watchMic(e.stream, (p) => {
+          if (!e.finished) setMicProblem(p);
+        });
         if (scenario.mode === "sahne") {
           e.audioCtx = new AudioContext();
+          // Geri sayımdan sonra (kullanıcı hareketi dışında) oluşan bağlam askıda başlayabilir; askıdaki bağlam yalnızca sıfır okur.
+          void e.audioCtx.resume().catch(() => undefined);
           const src = e.audioCtx.createMediaStreamSource(e.stream);
           e.stopPitch = startPitchSampler(e.audioCtx, src, (hz) => e.timeline.push({ t: e.timeline.now(), type: "pitch", hz }));
         }
@@ -611,7 +745,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       setStatus("dinliyor");
     }
     if (scenario.mode === "sahne" && scenario.question) {
-      await speakCharacter({ emotion: "sakin", intensity: 0.2, mood: startMood, clip: null, text: scenario.question, end: false });
+      await speakCharacter({ emotion: "sakin", intensity: 0.2, mood: startMood, clip: null, text: (scenario.needsCv ? readCvPlan(scenario.baseId ?? scenario.id)?.opening : null) ?? interviewerOpening(scenario), end: false });
     }
   }
 
@@ -641,6 +775,8 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   }, [started, getEngine, finish, targetSec, limitSec]);
 
   const userFirst = scenario.mode !== "sahne" || !scenario.question;
+  const cvPlan = useCvPlan(scenario.baseId ?? scenario.id);
+  const cvMissing = !!scenario.needsCv && !cvPlan;
   const howTo = inputMode === "voice"
     ? [
         "“Konuşmayı başlat”a basınca mikrofon açılır (tarayıcı izin isteyebilir).",
@@ -676,6 +812,12 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
         </button>
       </TopBar>
 
+      {micProblem && inputMode === "voice" && !endedEmpty && (
+        <div className="mx-6 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 md:mx-12" data-testid="mic-problem" role="alert">
+          <span className="flex-1">{micProblemMessage(micProblem)}</span>
+          <button type="button" className="rounded-full border border-red-300 bg-white px-4 py-1.5 text-sm font-semibold text-red-900 transition-colors hover:bg-red-100" onClick={() => void switchToText()} data-testid="mic-problem-text">Yazılı moda geç</button>
+        </div>
+      )}
       {notice && (
         <div className="mx-6 mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 md:mx-12" data-testid="notice" role="status">
           {notice}
@@ -694,18 +836,37 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
           <EmotionLine points={curve} markers={markers} height={110} characterName={characterName} />
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
             <CoachToggle on={coachOn} onChange={toggleCoach} />
+            {inputMode === "voice" && <AutoListenToggle on={autoListen} onChange={toggleAutoListen} />}
             {directed && phase && (
               <span className="chip" data-testid="director-phase" title="Yönetmen ajanı konuşmanın akışını izliyor">Sahne evresi · {PHASE_LABEL[phase]}</span>
             )}
           </div>
-          <CoachWhisper hint={coachHint} />
+          {coachOn && started && <CoachPanel framework={scenario.framework} hint={coachHint} progress={coachProgress} nudge={nudge} />}
         </div>
         <div className="flex min-h-0 flex-col gap-4" data-tour="sag-panel">
           {camera && started && inputMode === "voice" && camStream && (
             <CameraPreview stream={camStream} state={camState} ratio={gazeRatio} />
           )}
-          <LiveTranscript lines={dialogue} partial={partial} characterName={characterName} />
-          {!started ? (
+          <LiveTranscript lines={voicePending ? dialogue.filter((l) => l !== voicePending) : dialogue} partial={partial} characterName={characterName} />
+          {endedEmpty ? (
+            <div className="card flex flex-col items-center gap-3 p-6 text-center" data-testid="ended-empty">
+              <p className="text-lg font-semibold">Sizden hiç konuşma algılanmadı</p>
+              <p className="max-w-md text-sm text-muted">
+                Bu yüzden karne oluşturulmadı. Mikrofonunuzun doğru seçildiğini ve açık olduğunu kontrol edip tekrar deneyin;
+                isterseniz yazarak da prova yapabilirsiniz.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" className="btn-primary px-5 py-2" onClick={() => window.location.reload()} data-testid="ended-empty-retry">Tekrar dene</button>
+                <button type="button" className="btn-outline px-5 py-2" onClick={() => window.location.assign(`/session/${scenario.id}?giris=yazi`)} data-testid="ended-empty-text">Yazılı modla dene</button>
+              </div>
+            </div>
+          ) : !started && cvMissing ? (
+            <div className="card flex flex-col items-center gap-3 p-6 text-center" data-testid="cv-missing">
+              <p className="text-lg font-semibold">Önce CV'nizi yükleyin</p>
+              <p className="max-w-md text-sm text-muted">Bu mülakatta sorular CV'nize göre hazırlanır. Vaka sayfasında CV'nizi yükleyip buradan başlayın.</p>
+              <a href={`/case/${scenario.id}`} className="btn-primary px-5 py-2">CV yükle</a>
+            </div>
+          ) : !started ? (
             <div className="flex flex-col items-center gap-3">
               <FirstSpeaker scenario={scenario} className="w-full" />
               <ol className="card w-full list-inside list-decimal space-y-1 px-5 py-3 text-sm text-muted" data-testid="how-to">
@@ -723,6 +884,8 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
                 status={status}
                 characterName={characterName}
                 firstTurn={userFirst && dialogue.length === 0}
+                micOpen={micOpen}
+                onPress={pressListen}
               />
               {mockStt && (
                 <button className="text-xs text-muted underline" onClick={() => mockStt.simulateTurn()} data-testid="mock-say">

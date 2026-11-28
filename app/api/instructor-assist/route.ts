@@ -7,6 +7,7 @@ import { getScenario } from "@/lib/scenarios";
 import { actorLabel, viewerFromCookieHeader } from "@/lib/privacy/consent";
 import { rateLimit } from "@/lib/rate-limit";
 import { runAssistant } from "@/lib/agents/assistant";
+import { jsonBody } from "@/lib/guard";
 
 export const runtime = "nodejs";
 
@@ -15,7 +16,9 @@ const BodySchema = z.object({ id: z.string().max(80) });
 export async function POST(req: Request) {
   const viewer = viewerFromCookieHeader(req.headers.get("cookie"));
   if (viewer.role !== "egitmen") return NextResponse.json({ error: "Yalnızca eğitmen." }, { status: 403 });
-  const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+  const read = await jsonBody(req, 2_000);
+  if ("response" in read) return read.response;
+  const parsed = BodySchema.safeParse(read.body);
   if (!parsed.success) return NextResponse.json({ error: "Geçersiz istek" }, { status: 400 });
   const rec = await loadSessionRecord(parsed.data.id);
   if (!rec) return NextResponse.json({ error: "Oturum bulunamadı" }, { status: 404 });

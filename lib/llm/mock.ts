@@ -8,9 +8,10 @@ import type { LLMProvider } from "./client";
 import type { DirectorHint } from "@/lib/agents/director";
 import type { VerifierHint } from "@/lib/agents/verifier";
 import type { TrainerHint } from "@/lib/agents/trainer";
-import type { LearnerHint, ScenarioHint } from "@/lib/agents/scenario";
+import { mockInterviewDraft, type InterviewHint, type LearnerHint, type ScenarioHint } from "@/lib/agents/scenario";
 import type { CoachHintReq } from "@/lib/agents/coach";
 import type { AssistHint } from "@/lib/agents/assistant";
+import { mockCvPlan, type CvHint } from "@/lib/cv/agent";
 import { mockAssist, mockCoach, mockDirection, mockLearnerLine, mockScenarioDraft } from "@/lib/agents/mock";
 import { deterministicPlan } from "@/lib/agents/trainer-core";
 
@@ -154,10 +155,12 @@ export function mockEvaluation(h: EvaluatorHint): Evaluation {
 export const mockLLM: LLMProvider = {
   name: "mock",
   async complete(req) {
-    const hint = req.hint as CharacterHint | EvaluatorHint | DirectorHint | VerifierHint | TrainerHint | ScenarioHint | LearnerHint | CoachHintReq | AssistHint | undefined;
+    const hint = req.hint as CharacterHint | EvaluatorHint | DirectorHint | VerifierHint | TrainerHint | ScenarioHint | LearnerHint | CoachHintReq | AssistHint | CvHint | InterviewHint | undefined;
     if (hint?.kind === "assistant") return JSON.stringify(mockAssist());
+    if (hint?.kind === "cv") return JSON.stringify(mockCvPlan(hint));
     if (hint?.kind === "coach") return JSON.stringify(mockCoach(hint.scenario, hint.history));
     if (hint?.kind === "scenario") return JSON.stringify(mockScenarioDraft(hint.input));
+    if (hint?.kind === "interview") return JSON.stringify(mockInterviewDraft(hint.input));
     if (hint?.kind === "learner") return JSON.stringify({ text: mockLearnerLine(hint.scenario.mode, hint.turn) });
     if (hint?.kind === "trainer") {
       // Mock antrenör: kurala dayalı planı ajan biçiminde döner.

@@ -71,6 +71,7 @@ export default defineConfig({
       NEXT_DIST_DIR: ".next-e2e",
       // Proje dışında: proje içine yazılan dosyalar dev sunucusunda Fast Refresh tetikleyip yönlendirmeyi bozuyordu.
       SESSIONS_DIR: path.join(os.tmpdir(), "prova-sessions-e2e"),
+      CUSTOM_SCENARIOS_DIR: path.join(os.tmpdir(), "prova-senaryolar-e2e"), // testlerin ürettiği senaryolar gerçek data/ klasörüne yazılmasın
       // E2E kendi veritabanını ve sabit test anahtarını kullanır (gerçek kayıtlara ve anahtara dokunmaz).
       DB_PATH: E2E_DB_PATH,
       DATA_ENCRYPTION_KEY: E2E_DATA_KEY,

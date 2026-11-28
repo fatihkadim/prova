@@ -5,12 +5,12 @@ import { mockLLM } from "./mock";
 
 export type LLMPurpose =
   | "character" | "evaluator"
-  | "director" | "verifier" | "coach" | "trainer" | "scenario" | "learner" | "assistant";
+  | "director" | "verifier" | "coach" | "trainer" | "scenario" | "learner" | "assistant" | "cv";
 
 /** Anthropic'te cevap uzunluğu sınırı (OpenAI JSON modunda sınır verilmez). */
 const MAX_TOKENS: Record<LLMPurpose, number> = {
   character: 400, director: 400, coach: 200, learner: 300,
-  evaluator: 4096, verifier: 2048, trainer: 1500, scenario: 4096, assistant: 2048,
+  evaluator: 4096, verifier: 2048, trainer: 1500, scenario: 4096, assistant: 2048, cv: 1500,
 };
 
 export interface LLMMessage { role: "user" | "assistant"; content: string }

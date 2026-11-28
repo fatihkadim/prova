@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { getScenario, withDefaultCounterpart } from "@/lib/scenarios";
+import { canUseScenario, getScenario, withDefaultCounterpart } from "@/lib/scenarios";
+import { getViewer } from "@/lib/privacy/viewer-server";
 import { CounterpartPicker } from "@/components/CounterpartPicker";
 import { serverConfig } from "@/lib/config";
 import { TopBar } from "@/components/TopBar";
@@ -7,19 +8,44 @@ import { FirstSpeaker } from "@/components/FirstSpeaker";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
 import { MODE_LABEL, characterRole } from "@/lib/labels";
 import { PermissionGate } from "@/components/PermissionGate";
+import { CaseVariantSwitch } from "@/components/CaseVariantSwitch";
+import { CvGate } from "@/components/CvGate";
+import type { Scenario } from "@/lib/types";
 
 export default async function CasePage({ params }: { params: Promise<{ scenarioId: string }> }) {
   const { scenarioId } = await params;
   const found = getScenario(scenarioId);
-  if (!found) notFound();
+  // Kullanıcının kendi senaryosu yalnızca sahibine açılır.
+  if (!found || !canUseScenario(found, (await getViewer()).owner)) notFound();
   // Seçim yoksa varsayılan kişi (kadın); "Başla" her zaman seçili kişinin kimliğiyle açılır.
-  const s = withDefaultCounterpart(found);
-  const base = getScenario(s.baseId ?? s.id)!;
-  const c = s.character;
+  const selected = withDefaultCounterpart(found);
+  const base = getScenario(selected.baseId ?? selected.id)!;
+  const options = base.counterparts ?? [];
+  const defaultInputMode = serverConfig.defaultInputMode();
+
+  // Kadın/erkek seçimi anında değişsin diye her kişinin sayfası baştan hazırlanır (sunucuya yeniden gidilmez).
+  const variants: Record<string, React.ReactNode> = {};
+  for (const o of options) {
+    const v = getScenario(`${base.id}~${o.id}`);
+    if (v) variants[o.id] = <CaseBody s={v} base={base} defaultInputMode={defaultInputMode} />;
+  }
+  const initial = selected.counterpartId ?? "";
 
   return (
     <>
       <TopBar />
+      {variants[initial] ? (
+        <CaseVariantSwitch initial={initial} variants={variants} />
+      ) : (
+        <CaseBody s={selected} base={base} defaultInputMode={defaultInputMode} />
+      )}
+    </>
+  );
+}
+
+function CaseBody({ s, base, defaultInputMode }: { s: Scenario; base: Scenario; defaultInputMode: ReturnType<typeof serverConfig.defaultInputMode> }) {
+  const c = s.character;
+  return (
       <main className="mx-auto box-content grid max-w-page gap-6 px-6 pb-24 pt-12 md:grid-cols-[1fr_320px]">
         <section className="card reveal p-8" style={{ "--i": 0 } as React.CSSProperties} data-tour="vaka-ozet">
           <span className="chip text-muted"><span className="h-1.5 w-1.5 rounded-full bg-fg" />{MODE_LABEL[s.mode]} · {s.durationMin} dk</span>
@@ -64,20 +90,25 @@ export default async function CasePage({ params }: { params: Promise<{ scenarioI
             <div className="card reveal p-6" style={{ "--i": 1 } as React.CSSProperties}>
               {!c && (
                 <div className="mb-4 text-center">
-                  <CharacterAvatar name="Mülakatçı" avatar={s.interviewer?.avatar} emotion="sakin" alt="Mülakatçı" className="mx-auto h-28 w-28 ring-1 ring-glass-border" />
-                  <p className="mt-3 text-lg font-semibold">Mülakatçı</p>
-                  <p className="text-sm text-muted">İnsan kaynakları müdürü</p>
+                  <CharacterAvatar name={s.interviewer?.name ?? "Mülakatçı"} avatar={s.interviewer?.avatar} emotion="sakin" alt={s.interviewer?.name ?? "Mülakatçı"} className="mx-auto h-28 w-28 ring-1 ring-glass-border" />
+                  <p className="mt-3 text-lg font-semibold">{s.interviewer?.name ?? "Mülakatçı"}</p>
+                  <p className="text-sm text-muted">{s.interviewer?.title ?? "İnsan kaynakları"}</p>
                 </div>
               )}
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Mülakat sorusu</p>
-              <p className="mt-2">“{s.question}”</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{s.needsCv ? "Mülakat soruları" : "Mülakat sorusu"}</p>
+              <p className="mt-2">{s.needsCv ? "CV'nize göre hazırlanır: deneyimleriniz, projeleriniz ve kullandığınız araçlar üzerine." : `“${s.question}”`}</p>
             </div>
           )}
           <div className="reveal" style={{ "--i": 2 } as React.CSSProperties}>
-            <PermissionGate scenarioId={s.id} defaultInputMode={serverConfig.defaultInputMode()} />
+            {s.needsCv ? (
+              <CvGate baseId={base.id} scenarioId={s.id} interviewerName={s.interviewer?.name ?? "Mülakatçı"}>
+                <PermissionGate scenarioId={s.id} defaultInputMode={defaultInputMode} />
+              </CvGate>
+            ) : (
+              <PermissionGate scenarioId={s.id} defaultInputMode={defaultInputMode} />
+            )}
           </div>
         </aside>
       </main>
-    </>
   );
 }

@@ -1,13 +1,17 @@
+"use client";
 import Link from "next/link";
+import { useCaseVariant } from "./CaseVariantSwitch";
 import type { Scenario } from "@/lib/types";
 import { scenarioIdFor } from "@/lib/scenarios/ids";
 import { CharacterAvatar } from "./CharacterAvatar";
 
 /**
  * Karşınızdaki kişi: kadın (Freya sesi) ya da erkek (ElevenLabs sesi). Seçim adres çubuğuna yazılır
- * (/case/<senaryo>~kadin|erkek); sayfa seçilen kişiyle yeniden çizilir ve "Başla" o kişiyle açılır.
+ * (/case/<senaryo>~kadin|erkek). Vaka sayfasında iki kişinin sayfası da hazırdır; seçim sunucuya gitmeden anında değişir
+ * ve "Başla" o kişiyle açılır.
  */
 export function CounterpartPicker({ base, selectedId }: { base: Scenario; selectedId: string }) {
+  const variant = useCaseVariant();
   const options = base.counterparts ?? [];
   if (options.length < 2) return null;
   const start = base.character?.startEmotion ?? "sakin";
@@ -17,13 +21,19 @@ export function CounterpartPicker({ base, selectedId }: { base: Scenario; select
       <p className="mt-1 text-sm text-muted">Sesini ve cinsiyetini seçin; konuşma bu kişiyle başlar.</p>
       <div className="mt-4 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Karşınızdaki kişi">
         {options.map((o) => {
-          const active = o.id === selectedId;
+          const active = o.id === (variant?.selected ?? selectedId);
+          const href = `/case/${scenarioIdFor(base.id, o.id)}`;
           const age = o.age ?? base.character?.age;
           return (
             <Link
               key={o.id}
-              href={`/case/${scenarioIdFor(base.id, o.id)}`}
+              href={href}
               replace
+              onClick={(ev) => {
+                if (!variant) return;
+                ev.preventDefault();
+                variant.select(o.id, href);
+              }}
               scroll={false}
               role="radio"
               aria-checked={active}

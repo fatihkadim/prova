@@ -30,7 +30,9 @@ export function startWsProxy(opts: ProxyOptions): Promise<RunningProxy> {
       port: opts.port,
       host: opts.host ?? "127.0.0.1",
       maxPayload: MAX_PAYLOAD,
-      verifyClient: (info: { origin: string }) => allowed.has(trimSlash(String(info.origin ?? ""))),
+      // İzinsiz köken 403 (yasak) ile reddedilir; kimlik eksikliği değil, bu siteden bağlantıya izin yok.
+      verifyClient: (info: { origin: string }, done: (ok: boolean, code?: number, message?: string) => void) =>
+        allowed.has(trimSlash(String(info.origin ?? ""))) ? done(true) : done(false, 403, "Forbidden"),
     });
     wss.on("error", reject);
     wss.on("listening", () => {
@@ -79,6 +81,9 @@ export function startWsProxy(opts: ProxyOptions): Promise<RunningProxy> {
           pending.push({ data, isBinary });
         }
       });
+      // Çok büyük mesaj (maxPayload) ya da bozuk çerçeve bağlantıda hata yayar; dinlenmezse süreç çöker.
+      // Bağlantı zaten kapanır; "close" aşağıda Freya bağlantısını da kapatır.
+      client.on("error", (e) => console.warn(`[ws-proxy] istemci bağlantı hatası: ${e.message}`));
       client.on("close", () => {
         if (upstream.readyState === WebSocket.OPEN || upstream.readyState === WebSocket.CONNECTING) upstream.close();
       });

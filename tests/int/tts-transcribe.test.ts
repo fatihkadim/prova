@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { consentCookie } from "./viewer";
 import { http, HttpResponse } from "msw";
 import { POST as ttsPOST } from "@/app/api/tts/route";
 import { POST as transcribePOST } from "@/app/api/transcribe/route";
@@ -7,7 +8,10 @@ import whisperFixture from "../fixtures/providers/whisper-verbose.json";
 
 setupMswServer();
 
-const ttsReq = (body: unknown) => new Request("http://test/api/tts", { method: "POST", body: JSON.stringify(body) });
+// Ses ve yazıya çevirme uçları ücretli: açık rıza vermiş bir cihaz gibi istek atılır (lib/guard.ts paidGate).
+let cookie = "";
+beforeAll(async () => { cookie = await consentCookie(); });
+const ttsReq = (body: unknown) => new Request("http://test/api/tts", { method: "POST", headers: { cookie }, body: JSON.stringify(body) });
 const ttsBody = { text: "Babam nasıl?", emotion: "endiseli", intensity: 0.5, scenarioId: "zk-kritik-baba" };
 
 describe("/api/tts", () => {
@@ -73,14 +77,24 @@ describe("/api/tts", () => {
 });
 
 describe("/api/transcribe", () => {
+  // Tarayıcı gibi: çok parçalı gövde Content-Length ile gönderilir (uç, boyutu bildirilmeyen sesi 411 ile reddeder).
+  const multipart = async (f: FormData) => {
+    const draft = new Request("http://test", { method: "POST", body: f });
+    const buf = await draft.arrayBuffer();
+    return new Request("http://test/api/transcribe", {
+      method: "POST",
+      headers: { cookie, "content-type": draft.headers.get("content-type")!, "content-length": String(buf.byteLength) },
+      body: buf,
+    });
+  };
   const formReq = () => {
     const f = new FormData();
     f.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "kayit.webm");
-    return new Request("http://test/api/transcribe", { method: "POST", body: f });
+    return multipart(f);
   };
 
   it("mock: words dizisi dolu", async () => {
-    const res = await transcribePOST(formReq());
+    const res = await transcribePOST(await formReq());
     const body = (await res.json()) as { words: unknown[] };
     expect(res.status).toBe(200);
     expect(body.words.length).toBe(42);
@@ -92,7 +106,7 @@ describe("/api/transcribe", () => {
       http.post(FREYA_STT, () => HttpResponse.json({ text: "merhaba" })),
       http.post(`${OPENAI}/audio/transcriptions`, () => HttpResponse.json(whisperFixture)),
     );
-    const body = (await (await transcribePOST(formReq())).json()) as { provider: string; words: unknown[]; notice: string };
+    const body = (await (await transcribePOST(await formReq())).json()) as { provider: string; words: unknown[]; notice: string };
     restore();
     expect(body.provider).toBe("whisper");
     expect(body.words).toHaveLength(7);
@@ -105,14 +119,14 @@ describe("/api/transcribe", () => {
       http.post(FREYA_STT, () => HttpResponse.json({ error: { message: "insufficient credits" } }, { status: 403 })),
       http.post(`${OPENAI}/audio/transcriptions`, () => HttpResponse.json(whisperFixture)),
     );
-    const body = (await (await transcribePOST(formReq())).json()) as { provider: string; notice: string };
+    const body = (await (await transcribePOST(await formReq())).json()) as { provider: string; notice: string };
     restore();
     expect(body.provider).toBe("whisper");
     expect(body.notice).toContain("kredi");
   });
 
   it("dosya yoksa 400", async () => {
-    const res = await transcribePOST(new Request("http://test/api/transcribe", { method: "POST", body: new FormData() }));
+    const res = await transcribePOST(await multipart(new FormData()));
     expect(res.status).toBe(400);
   });
 });

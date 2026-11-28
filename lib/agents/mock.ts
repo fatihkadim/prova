@@ -3,15 +3,25 @@
 import type { DialogueLine, Direction, Scenario } from "@/lib/types";
 import { normalizeTr } from "@/lib/metrics/normalize";
 import { findJargonInSentence } from "@/lib/metrics/jargon";
+import { COACH_STEPS } from "./coach-live";
 
 const has = (text: string, list: string[]) => list.some((k) => normalizeTr(text).includes(normalizeTr(k)));
 const userLines = (h: DialogueLine[]) => h.filter((l) => l.speaker === "user");
 
 /** Mock koç: kurallar zaten yakalamadıysa yapıyla ilgili tek bir ipucu, yoksa susar. */
-export function mockCoach(scenario: Scenario, history: DialogueLine[]): { hint: string; kind: string; tone: string } {
+export function mockCoach(scenario: Scenario, history: DialogueLine[]): { hint: string; kind: string; tone: string; example?: string; done: string[]; next: string | null } {
   const n = userLines(history).length;
-  if (n === 2) return { hint: scenario.framework === "SATIS" ? "Ürünü anlatmadan önce bir açık uçlu soru sorun." : "Ne bildiğini sorun, sonra anlatın.", kind: "soru", tone: "ipucu" };
-  return { hint: "", kind: "diger", tone: "ipucu" };
+  const steps = COACH_STEPS[scenario.framework].map((s) => s.key);
+  const done = steps.slice(0, Math.min(n, steps.length));
+  const next = steps[done.length] ?? null;
+  if (n === 2) {
+    return {
+      hint: scenario.framework === "SATIS" ? "Ürünü anlatmadan önce bir açık uçlu soru sorun." : "Ne bildiğini sorun, sonra anlatın.",
+      example: scenario.framework === "SATIS" ? "Şu an bu işi nasıl yürütüyorsunuz?" : "Size şimdiye kadar ne anlatıldı?",
+      kind: "soru", tone: "ipucu", done, next,
+    };
+  }
+  return { hint: "", kind: "diger", tone: "ipucu", done, next };
 }
 
 /** Mock eğitmen asistanı: karnedeki ilk "yapıldı" ve ilk "yapılmadı" adımından not taslağı; öneri yok. */

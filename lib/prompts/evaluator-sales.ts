@@ -1,11 +1,16 @@
 import type { DialogueLine, Metrics, Scenario } from "@/lib/types";
 import { SALES_LABELS } from "@/lib/types";
 import { formatDialogue } from "./format";
+import { contextOf } from "@/lib/scenarios/contexts";
 
 /** Satış görüşmesi değerlendirici: beş adım (açılış, ihtiyaç, değer, itiraz, kapanış). */
 export function buildSalesEvaluatorPrompt(s: Scenario, metrics: Metrics, dialogue: DialogueLine[]): string {
   const steps = Object.entries(SALES_LABELS).map(([k, v]) => `${k} "${v}"`).join(", ");
-  return `Sen deneyimli bir B2B satış koçusun. Aşağıdaki satış görüşmesini beş adımlı satış çerçevesine göre değerlendir.
+  const negotiation = contextOf(s) === "pazarlik";
+  return `Sen deneyimli bir ${negotiation ? "müzakere ve ikna koçusun. Aşağıdaki ikna/pazarlık görüşmesini" : "B2B satış koçusun. Aşağıdaki satış görüşmesini"} beş adımlı çerçeveye göre değerlendir.${negotiation ? `
+(Bu bir satış değil, ikna/pazarlık görüşmesi: "müşteri" yerine karşı tarafı (yönetici, ev sahibi, tedarikçi), "ürün" yerine
+kullanıcının talebini ya da teklifini düşün. DEGER: talebin karşı tarafa ne kazandıracağını gerekçelendirme; ITIRAZ: karşı
+tarafın kısıtını anlayıp alternatif sunma; KAPANIS: somut bir anlaşma ya da sonraki adım.)` : ""}
 Sayısal metrikler (hız, duraklama, araya girme, dolgu) sana HAZIR verilmiştir; bunları yeniden
 hesaplama, yalnızca yorumunda kullan.${metrics.measured ? "" : " (Yazılı modda zamana dayalı metrikler ölçülmedi; onlara değinme.)"}
 
