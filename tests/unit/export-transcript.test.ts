@@ -101,3 +101,27 @@ describe("dosya adı", () => {
     expect(decodeURIComponent(encoded)).toBe(name);
   });
 });
+
+describe("transcriptTxt", () => {
+  it("başlık, bilgiler ve zaman damgalı satırları CRLF ile yazar", async () => {
+    const { transcriptTxt } = await import("@/lib/export/transcript");
+    const txt = transcriptTxt({
+      title: "Konuşma transkripti",
+      meta: ["Senaryo: Yoğun bakımdaki baba"],
+      lines: [
+        { who: "Siz", time: "00:04", text: "Merhaba", isUser: true },
+        { who: "Elif (endişeli)", time: "00:05", text: "Babam nasıl?\nİyi mi?", isUser: false },
+      ],
+    });
+    expect(txt.startsWith("KONUŞMA TRANSKRİPTİ\r\n")).toBe(true);
+    expect(txt).toContain("Senaryo: Yoğun bakımdaki baba");
+    expect(txt).toContain("[00:04] Siz:\r\n    Merhaba");
+    expect(txt).toContain("[00:05] Elif (endişeli):\r\n    Babam nasıl?\r\n    İyi mi?");
+    expect(txt).not.toMatch(/[^\r]\n/);
+  });
+
+  it("konuşma yoksa bunu yazar", async () => {
+    const { transcriptTxt } = await import("@/lib/export/transcript");
+    expect(transcriptTxt({ title: "T", meta: [], lines: [] })).toContain("Bu oturumda konuşma yok.");
+  });
+});
