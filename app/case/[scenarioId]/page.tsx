@@ -33,6 +33,20 @@ export default async function CasePage({ params }: { params: Promise<{ scenarioI
               <img src={`/characters/${c.name.toLocaleLowerCase("tr-TR")}-${c.startEmotion}.svg`} alt="" className="mx-auto h-28 w-28 rounded-full ring-1 ring-glass-border" />
               <p className="mt-4 text-lg font-semibold">{c.name}, {c.age}</p>
               <p className="text-sm text-muted">Hastanın {c.relation}</p>
+              {(c.quote || c.backstory) && (
+                <div className="mt-4 border-t border-glass-border pt-4 text-left">
+                  {c.quote && (
+                    <blockquote className="border-l-2 border-fg/30 pl-4 text-[17px] italic leading-relaxed" data-testid="case-quote">
+                      “{c.quote}”
+                    </blockquote>
+                  )}
+                  {c.backstory && (
+                    <p className={`${c.quote ? "mt-4" : ""} text-sm leading-relaxed text-muted`} data-testid="case-backstory">
+                      {c.backstory}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           )}
           {s.question && (

@@ -21,7 +21,16 @@ export function ScenarioCard({ scenario }: { scenario: Scenario }) {
       </div>
       <h3 className="mt-6 text-xl font-semibold text-fg">{scenario.title}</h3>
       <p className="mt-1 text-sm text-muted">{who}</p>
-      <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-fg">
+      {scenario.character?.quote ? (
+        <p className="mt-4 border-l-2 border-fg/30 pl-3 text-sm italic leading-relaxed text-fg/80" data-testid="character-quote">
+          “{scenario.character.quote}”
+        </p>
+      ) : scenario.character?.backstory ? (
+        <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-fg/80" data-testid="character-backstory">
+          {scenario.character.backstory}
+        </p>
+      ) : null}
+      <span className="mt-auto pt-6 inline-flex items-center gap-1.5 text-sm font-medium text-fg">
         Provaya başla
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-1.5">
           <path d="M5 12h14M13 5l7 7-7 7" />

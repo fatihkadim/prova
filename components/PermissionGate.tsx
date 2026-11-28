@@ -6,7 +6,8 @@ type PermState = "bekliyor" | "verildi" | "reddedildi";
 type Kind = "audio" | "video";
 
 /**
- * Sesli prova için kamera VE mikrofon izni zorunludur; ikisi de verilmeden "Başla" açılmaz.
+ * Sesli prova için yalnızca mikrofon izni zorunludur. Kamera isteğe bağlıdır: verilirse oturum
+ * ?kamera=1 ile açılır ve göz teması ölçülür, verilmezse göz teması "ölçülmedi" olur.
  * Yazılı mod izinsiz yedek yol olarak kalır.
  */
 export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: string; defaultInputMode: "voice" | "text" }) {
@@ -56,7 +57,7 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
     }
   }
 
-  const ready = mic === "verildi" && cam === "verildi";
+  const ready = mic === "verildi";
   const pending = (["audio", "video"] as Kind[]).filter((k) => (k === "audio" ? mic : cam) !== "verildi");
   const denied = mic === "reddedildi" || cam === "reddedildi";
 
@@ -64,14 +65,14 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
     <div className="card flex flex-col gap-4 p-5" data-testid="permission-gate">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Gerekli izinler</p>
-        <p className="mt-1 text-sm text-muted">Sesli prova için kamera ve mikrofonun ikisi de gerekli.</p>
+        <p className="mt-1 text-sm text-muted">Sesli prova için mikrofon gerekli. Kamera isteğe bağlı; açarsanız göz temasınız da ölçülür.</p>
       </div>
 
       <div className="flex flex-col gap-2">
         <PermRow testId="perm-mic" label="Mikrofon" state={mic} disabled={busy} onClick={() => ask(["audio"])} icon={
           <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4" /></>
         } />
-        <PermRow testId="perm-cam" label="Kamera" state={cam} disabled={busy} onClick={() => ask(["video"])} icon={
+        <PermRow testId="perm-cam" label="Kamera (isteğe bağlı)" state={cam} disabled={busy} onClick={() => ask(["video"])} icon={
           <><path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" /></>
         } />
       </div>
@@ -83,9 +84,15 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
       )}
 
       {denied && (
-        <p className="glass rounded-2xl p-3 text-sm leading-relaxed text-red-500" data-testid="perm-denied">
-          {mic === "reddedildi" && cam === "reddedildi" ? "Kamera ve mikrofon" : mic === "reddedildi" ? "Mikrofon" : "Kamera"} izni
-          verilmedi. Adres çubuğundaki kilit simgesinden izni açıp sayfayı yenileyin. Bu sırada yazılı modla devam edebilirsiniz.
+        <p className={`glass rounded-2xl p-3 text-sm leading-relaxed ${mic === "reddedildi" ? "text-red-500" : "text-muted"}`} data-testid="perm-denied">
+          {mic === "reddedildi" ? (
+            <>
+              {cam === "reddedildi" ? "Kamera ve mikrofon" : "Mikrofon"} izni verilmedi. Adres çubuğundaki kilit simgesinden izni
+              açıp sayfayı yenileyin. Bu sırada yazılı modla devam edebilirsiniz.
+            </>
+          ) : (
+            <>Kamera izni verilmedi. Kamerasız devam edebilirsiniz; göz teması ölçülmez.</>
+          )}
         </p>
       )}
 
@@ -93,11 +100,11 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
         className="btn-primary"
         data-testid="start-voice"
         disabled={!ready}
-        onClick={() => router.push(`/session/${scenarioId}?giris=ses&kamera=1`)}
+        onClick={() => router.push(`/session/${scenarioId}?giris=ses${cam === "verildi" ? "&kamera=1" : ""}`)}
       >
         Başla
       </button>
-      {!ready && <p className="-mt-2 text-center text-xs text-muted">Başlamak için iki izin de gerekli</p>}
+      {!ready && <p className="-mt-2 text-center text-xs text-muted">Başlamak için mikrofon izni gerekli</p>}
       <button
         className={defaultInputMode === "text" ? "btn-primary" : "btn-outline"}
         data-testid="start-text"

@@ -80,8 +80,9 @@ test.describe("izin kartı (önceden verilmiş izin yok)", () => {
   test("E2E-6 Sahne + kamera: izinler → önizleme ve göz teması göstergesi", async ({ page }) => {
     await page.goto("/case/sahne-tanit");
     await page.getByTestId("perm-mic").click();
-    await expect(page.getByTestId("start-voice")).toBeDisabled(); // kamera izni olmadan başlamaz
+    await expect(page.getByTestId("start-voice")).toBeEnabled(); // kamera isteğe bağlı
     await page.getByTestId("perm-cam").click();
+    await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "verildi");
     await page.getByTestId("start-voice").click();
     await expect(page).toHaveURL(/giris=ses&kamera=1/);
     await page.getByTestId("begin").click();
@@ -92,15 +93,22 @@ test.describe("izin kartı (önceden verilmiş izin yok)", () => {
 
   // Her senaryo ayrı test = ayrı tarayıcı bağlamı (bir bağlamda verilen izin o bağlamda kalır).
   for (const id of ["zk-kritik-baba", "sahne-tanit"]) {
-    test(`E2E-7 Kamera ve mikrofon zorunlu (${id}): biri eksikken sesli prova başlamaz, kamerasız devam yok`, async ({ page }) => {
+    test(`E2E-7 Mikrofon zorunlu, kamera isteğe bağlı (${id}): yalnız kamera yetmez, yalnız mikrofonla kamerasız başlar`, async ({ page }) => {
       await page.goto(`/case/${id}`);
-      await expect(page.getByTestId("skip-cam")).toHaveCount(0);
       await expect(page.getByTestId("start-voice")).toBeDisabled();
+      await page.getByTestId("perm-mic").click();
+      await expect(page.getByTestId("perm-mic")).toHaveAttribute("data-state", "verildi");
+      await expect(page.getByTestId("start-voice")).toBeEnabled();
+      await page.getByTestId("start-voice").click();
+      await expect(page).toHaveURL(/giris=ses$/);
+    });
+
+    test(`E2E-7b Yalnız kamera izni sesli provayı açmaz (${id})`, async ({ page }) => {
+      await page.goto(`/case/${id}`);
       await page.getByTestId("perm-cam").click();
       await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "verildi");
-      await expect(page.getByTestId("start-voice")).toBeDisabled(); // yalnız kamera yetmez
+      await expect(page.getByTestId("start-voice")).toBeDisabled();
       await page.getByTestId("perm-mic").click();
-      await expect(page.getByTestId("start-voice")).toBeEnabled();
       await page.getByTestId("start-voice").click();
       await expect(page).toHaveURL(/giris=ses&kamera=1$/);
     });
