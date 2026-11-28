@@ -1,0 +1,231 @@
+// SMOKE — "ayakta mı?" kontrolleri. Her test tek bir sayfa ya da özelliği hızlıca dener.
+// Hepsi:          npm run test:smoke
+// Tek tek:        npx playwright test -g "SMOKE-05"
+// Liste ve açıklamalar: docs/test-plani.md
+import { expect, test } from "@playwright/test";
+import { createSession, SCENARIOS, watchConsole } from "./helpers";
+
+// ───────────── Sayfalar ─────────────
+
+test("SMOKE-01 Ana sayfa açılır: başlık, iki mod kartı, senaryo kartları, konsol hatası yok", async ({ page }) => {
+  const c = watchConsole(page);
+  await page.goto("/");
+  await expect(page).toHaveTitle(/Prova/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ne prova etmek istiyorsunuz?");
+  await expect(page.getByTestId("mode-zor-konusma")).toBeVisible();
+  await expect(page.getByTestId("mode-sahne")).toBeVisible();
+  await expect(page.getByTestId("scenario-zk-kritik-baba")).toBeVisible();
+  await expect(page.getByTestId("scenario-zk-ofkeli-ogul")).toBeVisible();
+  c.expectNoErrors();
+});
+
+test("SMOKE-02 Mod geçişi: Sahne kartı Sahne senaryolarını, Zor Konuşma kartı kendi senaryolarını gösterir", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("mode-zor-konusma")).toHaveAttribute("aria-current", "page");
+  await page.getByTestId("mode-sahne").click();
+  await expect(page).toHaveURL(/\?mod=sahne/);
+  await expect(page.getByTestId("mode-sahne")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("scenario-sahne-tanit")).toBeVisible();
+  await expect(page.getByTestId("scenario-sahne-star")).toBeVisible();
+  await expect(page.getByTestId("scenario-zk-kritik-baba")).toHaveCount(0);
+  await page.getByTestId("mode-zor-konusma").click();
+  await expect(page.getByTestId("scenario-zk-kritik-baba")).toBeVisible();
+});
+
+for (const s of SCENARIOS) {
+  test(`SMOKE-03 Vaka sayfası açılır (${s.id}): başlık, izin kartı, başlama düğmeleri`, async ({ page }) => {
+    const c = watchConsole(page);
+    await page.goto(`/case/${s.id}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(s.title);
+    await expect(page.getByTestId("permission-gate")).toBeVisible();
+    await expect(page.getByTestId("perm-mic")).toBeVisible();
+    await expect(page.getByTestId("perm-cam")).toBeVisible();
+    await expect(page.getByTestId("start-voice")).toBeVisible();
+    await expect(page.getByTestId("start-text")).toBeEnabled();
+    if (s.character) await expect(page.getByText(s.character, { exact: false }).first()).toBeVisible();
+    c.expectNoErrors();
+  });
+}
+
+test("SMOKE-04 Bilinmeyen senaryo → 404 sayfası", async ({ page }) => {
+  const res = await page.goto("/case/boyle-bir-senaryo-yok");
+  expect(res?.status()).toBe(404);
+});
+
+test("SMOKE-05 Yazılı oturum açılır: başlat → yazı kutusu, karakter paneli, süre", async ({ page }) => {
+  const c = watchConsole(page);
+  await page.goto("/session/zk-kritik-baba?giris=yazi");
+  await expect(page.getByTestId("character-panel")).toBeVisible();
+  await page.getByTestId("begin").click();
+  await expect(page.getByTestId("text-input")).toBeVisible();
+  await expect(page.getByTestId("timer")).toBeVisible();
+  c.expectNoErrors();
+});
+
+test("SMOKE-06 Sesli oturum açılır: başlat → dinliyor durumu ve kamera önizlemesi", async ({ page }) => {
+  const c = watchConsole(page);
+  await page.goto("/session/zk-kritik-baba?giris=ses&kamera=1");
+  await page.getByTestId("begin").click();
+  await expect(page.getByTestId("loop-status")).toHaveAttribute("data-status", "dinliyor", { timeout: 15_000 });
+  await expect(page.getByTestId("camera-preview")).toBeVisible({ timeout: 15_000 });
+  c.expectNoErrors();
+});
+
+test("SMOKE-07 Demo karnesi açılır (/report/demo)", async ({ page }) => {
+  const c = watchConsole(page);
+  await page.goto("/report/demo");
+  await expect(page.getByTestId("report-title")).toContainText("Karne");
+  c.expectNoErrors();
+});
+
+test("SMOKE-08 Kayıtlı oturumun karnesi açılır", async ({ page, request }) => {
+  const id = await createSession(request);
+  const c = watchConsole(page);
+  await page.goto(`/report/${id}`);
+  await expect(page.getByTestId("report-title")).toContainText("Yoğun bakımdaki baba");
+  await expect(page.getByTestId("spikes-list")).toBeVisible();
+  c.expectNoErrors();
+});
+
+test("SMOKE-09 Bilinmeyen karne → 404 sayfası", async ({ page }) => {
+  const res = await page.goto("/report/20990101-000000-yokyok");
+  expect(res?.status()).toBe(404);
+});
+
+test("SMOKE-10 Eğitmen sayfası açılır: adım listesi ve Onayla düğmesi", async ({ page, request }) => {
+  const id = await createSession(request);
+  const c = watchConsole(page);
+  await page.goto(`/instructor/${id}`);
+  await expect(page.getByTestId("edit-P")).toBeVisible();
+  await expect(page.getByTestId("approve")).toBeEnabled();
+  c.expectNoErrors();
+});
+
+// ───────────── Tasarım ─────────────
+
+test("SMOKE-11 Tema: varsayılan koyu; düğme açığa çevirir; yenileyince kalır; tekrar koyuya döner", async ({ page }) => {
+  await page.goto("/");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe("rgb(0, 0, 0)");
+  await page.getByRole("button", { name: "Açık temaya geç" }).click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe("rgb(255, 255, 255)");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "Koyu temaya geç" }).click();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+});
+
+test("SMOKE-12 Fontlar: metin SF Pro Text, başlıklar SF Pro Display yığını", async ({ page }) => {
+  await page.goto("/");
+  const body = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  const h1 = await page.evaluate(() => getComputedStyle(document.querySelector("h1")!).fontFamily);
+  expect(body).toContain('"SF Pro Text"');
+  expect(body).toContain("-apple-system");
+  expect(h1).toContain('"SF Pro Display"');
+});
+
+test("SMOKE-13 Cam yüzeyler: kartlarda backdrop blur, arka plan katmanı görünür", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByTestId("scenario-zk-kritik-baba");
+  await expect(card).toBeVisible();
+  // Giriş animasyonu bitince (filter kalmamalı, yoksa cam arkasını bulanıklaştıramaz)
+  await expect.poll(() => card.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur");
+  await expect.poll(() => card.evaluate((el) => getComputedStyle(el.parentElement!).filter)).toBe("none");
+  await expect(page.locator(".ambient")).toBeAttached();
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+});
+
+test("SMOKE-14 Sayfa geçişi: yeni sayfaya geçince giriş animasyonu oynar", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("scenario-zk-kritik-baba").click();
+  await expect(page).toHaveURL(/\/case\/zk-kritik-baba/);
+  const names = await page.locator(".page-transition").evaluate((el) =>
+    el.getAnimations().map((a) => (a as CSSAnimation).animationName),
+  );
+  expect(names).toContain("page-enter");
+});
+
+test("SMOKE-15 1920×1080: içerik iki yanda 300px boşluk bırakır", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/");
+  await expect(page.getByTestId("mode-sahne")).toBeVisible();
+  const vw = await page.evaluate(() => document.documentElement.clientWidth);
+  const header = await page.locator("header").boundingBox();
+  expect(Math.round(header!.x)).toBe(Math.round((vw - 1320) / 2));
+  expect(header!.width).toBeCloseTo(1320, 0);
+});
+
+test("SMOKE-16 Mobil (375px): yatay taşma yok", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const url of ["/", "/case/zk-kritik-baba", "/report/demo"]) {
+    await page.goto(url);
+    await page.waitForLoadState("networkidle");
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `${url} yatay taşıyor`).toBeLessThanOrEqual(0);
+  }
+});
+
+// ───────────── API ─────────────
+
+test("SMOKE-17 API /api/character: karakter cevabı döner", async ({ request }) => {
+  const res = await request.post("/api/character", { data: { scenarioId: "zk-kritik-baba", history: [], userText: "Merhaba, ben hemşire Ayşe.", prevMood: 45 } });
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  expect(body.text.length).toBeGreaterThan(0);
+});
+
+test("SMOKE-18 API /api/tts: ses (audio) döner", async ({ request }) => {
+  const res = await request.post("/api/tts", { data: { scenarioId: "zk-kritik-baba", text: "Babam nasıl?", emotion: "endiseli" } });
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toMatch(/^audio\//);
+  expect((await res.body()).length).toBeGreaterThan(44);
+});
+
+test("SMOKE-19 API /api/transcribe: dosya yoksa 400, dosyayla kelimeler döner", async ({ request }) => {
+  expect((await request.post("/api/transcribe", { multipart: {} })).status()).toBe(400);
+  const res = await request.post("/api/transcribe", {
+    multipart: { file: { name: "kayit.webm", mimeType: "audio/webm", buffer: Buffer.from([1, 2, 3]) } },
+  });
+  expect(res.status()).toBe(200);
+  expect((await res.json()).words.length).toBeGreaterThan(0);
+});
+
+test("SMOKE-20 API /api/evaluate: SPIKES karnesi döner", async ({ request }) => {
+  const res = await request.post("/api/evaluate", {
+    data: {
+      scenarioId: "zk-kritik-baba",
+      dialogue: [{ speaker: "user", text: "Merhaba, ben Ayşe, babanızın hemşiresiyim.", t: 1000 }],
+      metrics: { measured: false, speakingTimeSec: 0, wpm: 0, longPauses: { count: 0, items: [] }, fillers: { total: 0, perMin: 0, byWord: {}, at: [] }, moodCurve: [] },
+    },
+  });
+  expect(res.status()).toBe(200);
+  expect((await res.json()).spikes).toHaveLength(6);
+});
+
+test("SMOKE-21 API /api/sessions: kaydet, oku, listele, eğitmen onayı", async ({ request }) => {
+  const id = await createSession(request);
+  expect((await request.get(`/api/sessions?id=${id}`)).status()).toBe(200);
+  const list = (await (await request.get("/api/sessions")).json()) as { id: string }[];
+  expect(list.some((s) => s.id === id)).toBe(true);
+  const patch = await request.patch("/api/sessions", { data: { id, instructor: { approved: true } } });
+  expect(patch.status()).toBe(200);
+  expect((await patch.json()).instructor.approved).toBe(true);
+});
+
+test("SMOKE-22 API /api/realtime-token: mock modda kısa ömürlü anahtar döner", async ({ request }) => {
+  const res = await request.post("/api/realtime-token");
+  expect(res.status()).toBe(200);
+  expect((await res.json()).clientSecret).toBeTruthy();
+});
+
+test("SMOKE-23 Statik dosyalar: her karakterin her duygu görseli yüklenir", async ({ request }) => {
+  const emotions = ["sakin", "endiseli", "uzgun", "agliyor", "ofkeli", "sokta", "rahatlamis"];
+  for (const name of ["elif", "murat"]) {
+    for (const e of emotions) {
+      const res = await request.get(`/characters/${name}-${e}.svg`);
+      expect(res.status(), `${name}-${e}.svg`).toBe(200);
+    }
+  }
+});

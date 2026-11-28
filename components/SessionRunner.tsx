@@ -373,7 +373,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
             <div className="flex flex-col items-center">
               <ListeningIndicator status={status} characterName={characterName} />
               {mockStt && (
-                <button className="text-xs text-muted underline" onClick={() => mockStt.simulateTurn()}>
+                <button className="text-xs text-muted underline" onClick={() => mockStt.simulateTurn()} data-testid="mock-say">
                   (mock) sıradaki cümleyi söylemiş gibi yap
                 </button>
               )}

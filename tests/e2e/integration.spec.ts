@@ -1,0 +1,121 @@
+// E2E entegrasyon akışları (E2E-08 …) — arayüz + API + metrikler + kayıt birlikte, gerçek tarayıcıda.
+// Hepsi:   npm run test:e2e
+// Tek tek: npx playwright test -g "E2E-08"
+// Sahte kamera/mikrofon: playwright.config.ts (--use-fake-device-for-media-stream). Mock STT, mock LLM, mock TTS.
+import { expect, test } from "@playwright/test";
+import { createSession, speakMockTurns, watchConsole } from "./helpers";
+
+test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur → Bitir → karne (ölçülmüş metrikler + göz teması)", async ({ page }) => {
+  const c = watchConsole(page);
+  await page.goto("/");
+  await page.getByTestId("scenario-zk-kritik-baba").click();
+  await expect(page.getByTestId("start-voice")).toBeEnabled(); // izinler config'de önceden verili
+  await page.getByTestId("start-voice").click();
+  // Dev sunucusu oturum sayfasını ilk açılışta derler; yönlendirme birkaç saniye sürebilir.
+  await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=ses&kamera=1/, { timeout: 30_000 });
+  await page.getByTestId("begin").click();
+  await expect(page.getByTestId("camera-preview")).toBeVisible({ timeout: 15_000 });
+  await speakMockTurns(page, 2);
+  await page.getByTestId("finish").click();
+  await expect(page).toHaveURL(/\/report\//, { timeout: 60_000 });
+  await expect(page.getByTestId("spikes-list")).toBeVisible();
+  await expect(page.getByTestId("tile-wpm")).not.toContainText("ölçülmedi");
+  await expect(page.getByTestId("tile-interruptions")).not.toContainText("ölçülmedi");
+  await expect(page.getByTestId("tile-gaze")).toBeVisible();
+  c.expectNoErrors();
+});
+
+test("E2E-09 Sahne sesli prova + kamera: soru sesli sorulur → 1 tur → Bitir → STAR karnesi, ton ve göz teması", async ({ page }) => {
+  const c = watchConsole(page);
+  await page.goto("/case/sahne-star");
+  await page.getByTestId("start-voice").click();
+  await page.getByTestId("begin").click();
+  // Sahne'de karakter soruyu oturum başında kendisi sorar
+  await expect(page.getByTestId("line-character").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("camera-preview")).toBeVisible({ timeout: 15_000 });
+  await speakMockTurns(page, 1);
+  await page.getByTestId("finish").click();
+  await expect(page).toHaveURL(/\/report\//, { timeout: 60_000 });
+  await expect(page.getByTestId("stage-report")).toBeVisible();
+  await expect(page.getByTestId("tile-monotony")).toBeVisible();
+  await expect(page.getByTestId("tile-gaze")).toBeVisible();
+  c.expectNoErrors();
+});
+
+test("E2E-10 Sesliden yazılıya geçiş: konuşma ortasında 'Yazılı moda geç' → yazarak devam → karne", async ({ page }) => {
+  await page.goto("/session/zk-ofkeli-ogul?giris=ses&kamera=1");
+  await page.getByTestId("begin").click();
+  await speakMockTurns(page, 1);
+  await page.getByTestId("switch-text").click();
+  await expect(page.getByTestId("text-input")).toBeVisible();
+  await expect(page.getByTestId("camera-preview")).toHaveCount(0); // yazılı modda kamera kapanır
+  const before = await page.getByTestId("line-character").count();
+  await page.getByTestId("text-input").fill("Anlıyorum, çok kızgınsınız. Size durumu açıklamak istiyorum.");
+  await page.getByTestId("text-send").click();
+  await expect(page.getByTestId("line-user").last()).toContainText("Anlıyorum, çok kızgınsınız.");
+  await expect.poll(() => page.getByTestId("line-character").count(), { timeout: 20_000 }).toBeGreaterThan(before);
+  await page.getByTestId("finish").click();
+  await expect(page).toHaveURL(/\/report\//, { timeout: 60_000 });
+  await expect(page.getByTestId("report-title")).toContainText("Ertelenen ameliyat");
+});
+
+test("E2E-11 Tema seçimi bütün sayfalarda korunur ve ilk boyamada uygulanır (yanıp sönme yok)", async ({ page, request }) => {
+  const id = await createSession(request);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Açık temaya geç" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  for (const url of ["/case/zk-kritik-baba", "/session/zk-kritik-baba?giris=yazi", `/report/${id}`, `/instructor/${id}`]) {
+    // Sunucu HTML'i koyu gelir; satır içi betik React'tan önce açığa çevirmeli
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    expect(await page.evaluate(() => document.documentElement.dataset.theme), url).toBe("light");
+  }
+});
+
+test("E2E-12 Karne gezinmesi: 'Eğitmen onayı bekliyor' → eğitmen sayfası → Onayla → rozet; 'Tekrar dene' → vaka sayfası", async ({ page, request }) => {
+  const id = await createSession(request);
+  await page.goto(`/report/${id}`);
+  await page.getByRole("link", { name: "Eğitmen onayı bekliyor" }).click();
+  await expect(page).toHaveURL(new RegExp(`/instructor/${id}`));
+  await page.getByTestId("approve").click();
+  await expect(page).toHaveURL(new RegExp(`/report/${id}`));
+  await expect(page.getByTestId("approved-badge")).toBeVisible();
+  await page.getByRole("link", { name: "Tekrar dene" }).click();
+  await expect(page).toHaveURL(/\/case\/zk-kritik-baba/);
+});
+
+test.describe("izin reddi (önceden verilmiş izin yok, tarayıcı reddediyor)", () => {
+  test.use({ permissions: [] });
+
+  test("E2E-13 Kamera ve mikrofon reddedilir → uyarı, Başla kapalı; yazılı mod yine de çalışır", async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+    });
+    await page.goto("/case/zk-kritik-baba");
+    // Tarayıcı izni "reddedildi" bildirebilir (o zaman toplu düğme yerine satır satır "tekrar dene" çıkar); ikisini de dene.
+    await page.getByTestId("perm-mic").click();
+    await page.getByTestId("perm-cam").click();
+    await expect(page.getByTestId("perm-mic")).toHaveAttribute("data-state", "reddedildi");
+    await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "reddedildi");
+    await expect(page.getByTestId("perm-denied")).toContainText("Kamera ve mikrofon");
+    await expect(page.getByTestId("start-voice")).toBeDisabled();
+    await page.getByTestId("start-text").click();
+    await expect(page).toHaveURL(/giris=yazi/);
+    await page.getByTestId("begin").click();
+    await expect(page.getByTestId("text-input")).toBeVisible();
+  });
+
+  test("E2E-14 Yalnız kamera reddedilir → mikrofon verilir ama Başla kapalı kalır, uyarı kamerayı söyler", async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = (c?: MediaStreamConstraints) =>
+        c?.video ? Promise.reject(new DOMException("Permission denied", "NotAllowedError")) : real(c);
+    });
+    await page.goto("/case/sahne-tanit");
+    await page.getByTestId("perm-mic").click();
+    await page.getByTestId("perm-cam").click();
+    await expect(page.getByTestId("perm-mic")).toHaveAttribute("data-state", "verildi");
+    await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "reddedildi");
+    await expect(page.getByTestId("perm-denied")).toContainText("Kamera izni");
+    await expect(page.getByTestId("start-voice")).toBeDisabled();
+  });
+});

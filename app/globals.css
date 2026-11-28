@@ -128,11 +128,23 @@ h3 {
   overflow: hidden;
   pointer-events: none;
 }
+/*
+ * Performans: kürelerde filter: blur() YOK. Büyük katmanı her karede bulanıklaştırmak ekran kartı zayıf/kapalı
+ * makinelerde 6–9 fps'e düşürüyordu. Yumuşaklık, yavaşça sönen çok duraklı bir gradyanla veriliyor;
+ * hareket yalnızca transform (GPU'da birleştirilir, yeniden boyama yok).
+ */
 .ambient .orb {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(80px);
-  background: radial-gradient(circle, rgba(var(--orb), var(--orb-a)) 0%, rgba(var(--orb), 0) 70%);
+  background: radial-gradient(
+    circle closest-side,
+    rgba(var(--orb), var(--orb-a)) 0%,
+    rgba(var(--orb), calc(var(--orb-a) * 0.75)) 20%,
+    rgba(var(--orb), calc(var(--orb-a) * 0.45)) 42%,
+    rgba(var(--orb), calc(var(--orb-a) * 0.2)) 64%,
+    rgba(var(--orb), calc(var(--orb-a) * 0.06)) 84%,
+    rgba(var(--orb), 0) 100%
+  );
   will-change: transform;
 }
 .ambient .orb-1 {
@@ -173,12 +185,12 @@ h3 {
   background-size: 72px 72px;
   mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
 }
+/* Gren sabit: kıpırdayan gren her karede tam ekran yeniden birleştirme istiyordu. */
 .ambient .grain {
   position: absolute;
-  inset: -50%;
+  inset: 0;
   opacity: var(--grain);
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  animation: grain 8s steps(8) infinite;
 }
 
 @keyframes drift-1 {
@@ -194,21 +206,6 @@ h3 {
 @keyframes drift-3 {
   to {
     transform: translate(-22vw, 10vh) scale(0.85);
-  }
-}
-@keyframes grain {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  25% {
-    transform: translate(-5%, 4%);
-  }
-  50% {
-    transform: translate(4%, -6%);
-  }
-  75% {
-    transform: translate(-3%, -2%);
   }
 }
 
@@ -409,11 +406,15 @@ h3 {
   transition: opacity 200ms ease-in-out;
 }
 
+/* components/MotionGuard.tsx: makine yetişemiyorsa kürelerin süzülmesi durur (görünüm aynı kalır) */
+[data-motion="low"] .ambient .orb {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-transition,
   .reveal,
-  .ambient .orb,
-  .ambient .grain {
+  .ambient .orb {
     animation: none;
   }
   .tilt {

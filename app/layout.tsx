@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Ambient } from "@/components/Ambient";
 import { Spotlight } from "@/components/Spotlight";
+import { MotionGuard } from "@/components/MotionGuard";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen font-sans antialiased" suppressHydrationWarning>
         <Ambient />
         <Spotlight />
+        <MotionGuard />
         {children}
       </body>
     </html>
