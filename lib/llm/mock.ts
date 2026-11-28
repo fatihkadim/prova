@@ -18,7 +18,7 @@ const has = (text: string, list: string[]) => list.some((k) => normalizeTr(text)
 export function mockCharacterTurn(h: CharacterHint): CharacterTurn {
   const { scenario, userText, prevMood, turnIndex } = h;
   if (scenario.mode === "sahne") {
-    const text = turnIndex === 0 ? (scenario.followUp ?? "Peki sonuç ne oldu?") : "Teşekkür ederim, bu kadar yeterli.";
+    const text = turnIndex === 0 ? (scenario.followUps?.[0] ?? scenario.followUp ?? "Peki sonuç ne oldu?") : "Teşekkür ederim, bu kadar yeterli.";
     return { emotion: "sakin", intensity: 0.2, mood: 70, clip: null, text, end: turnIndex >= 1 };
   }
   let emotion: Emotion = "endiseli";

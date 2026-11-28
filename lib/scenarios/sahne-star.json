@@ -3,10 +3,15 @@
   "mode": "sahne",
   "title": "Zorlandığınız bir proje",
   "difficulty": "endiseli",
-  "durationMin": 4,
-  "brief": "Davranışsal mülakat sorusu. Zorlandığınız bir projeyi durum, görev, eylem ve sonuç (STAR) yapısıyla anlatın.",
+  "durationMin": 8,
+  "brief": "Davranışsal mülakat sorusu. Zorlandığınız bir projeyi durum, görev, eylem ve sonuç (STAR) yapısıyla anlatın. Mülakatçı ardından sonucu, ekipteki rolünüzü ve bu deneyimden ne öğrendiğinizi soracak.",
   "learnerRole": "Bir iş ya da staj mülakatındaki adaysınız.",
   "framework": "STAR",
   "question": "Bize zorlandığınız bir projeyi anlatır mısınız? O durumda ne yaptınız?",
-  "followUp": "Peki sonuç ne oldu?"
+  "followUps": [
+    "Peki sonuç ne oldu? Bunu nasıl ölçtünüz?",
+    "Ekipte sizin rolünüz tam olarak neydi?",
+    "Bu süreçte bir anlaşmazlık ya da aksilik yaşadınız mı? Nasıl çözdünüz?",
+    "Bugün aynı projeyi yapsanız neyi farklı yapardınız?"
+  ]
 }

@@ -22,7 +22,8 @@ export interface Scenario {
   mode: Mode;
   title: string;
   difficulty: "sakin" | "endiseli" | "ofkeli";
-  durationMin: 3 | 4 | 5 | 6;
+  /** Hedef konuşma süresi (dakika); karakter +1 dakikadan sonra kapatır. */
+  durationMin: number;
   brief: string;
   learnerRole: string;
   character?: {
@@ -37,12 +38,16 @@ export interface Scenario {
     startMood?: number;
     knows: string;
     hiddenInfo: string[];
+    /** Karakterin konuşma boyunca sırayla, doğal biçimde soracağı sorular (konuşmayı canlı ve uzun tutar). */
+    questions?: string[];
     triggers: { onJargon: string; onBluntNews: string; onEmpathy: string; onRush: string };
     voice: { provider: VoiceProviderName; voiceId: string };
   };
   question?: string;
   /** Açık karar: Sahne modunda mülakatçının tek takip sorusu. */
   followUp?: string;
+  /** Sahne modunda sırayla sorulacak takip soruları (varsa followUp yerine kullanılır). */
+  followUps?: string[];
   framework: "SPIKES" | "STAR" | "SUNUM";
   medicalFacts?: string;
 }
