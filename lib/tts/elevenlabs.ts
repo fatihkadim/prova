@@ -6,9 +6,11 @@ import { TTSProviderError, type TTSProvider } from "./provider";
 export const elevenlabsTTS: TTSProvider = {
   name: "elevenlabs",
   contentType: "audio/mpeg",
-  isConfigured: () => serverConfig.elevenlabsApiKey() !== "" && serverConfig.elevenlabsVoiceId() !== "",
+  // Ses kimliği karakter başına da verilebildiği için yalnızca anahtar şart; ses yoksa synthesize hata verir, zincir sonrakine geçer.
+  isConfigured: () => serverConfig.elevenlabsApiKey() !== "",
   async synthesize(req, signal) {
-    const voice = req.voiceId ?? serverConfig.elevenlabsVoiceId();
+    const voice = req.voiceId || serverConfig.elevenlabsVoiceId();
+    if (!voice) throw new TTSProviderError("elevenlabs", null, "ses kimliği yok (ELEVENLABS_VOICE_ID)");
     const res = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`,
       {

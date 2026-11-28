@@ -18,10 +18,15 @@ export function ScenarioCard({ scenario }: { scenario: Scenario }) {
           {DIFFICULTY_LABEL[scenario.difficulty]}
         </span>
         <span className="chip text-muted">{scenario.durationMin} dk</span>
+        {(scenario.counterparts?.length ?? 0) > 1 && <span className="chip text-muted" data-testid="counterpart-chip">Kadın / Erkek</span>}
       </div>
       <h3 className="mt-6 text-xl font-semibold text-fg">{scenario.title}</h3>
       <p className="mt-1 text-sm text-muted">{who}</p>
-      {scenario.character?.quote ? (
+      {!scenario.character && scenario.question ? (
+        <p className="mt-4 border-l-2 border-fg/30 pl-3 text-sm italic leading-relaxed text-fg/80" data-testid="character-quote">
+          “{scenario.question}”
+        </p>
+      ) : scenario.character?.quote ? (
         <p className="mt-4 border-l-2 border-fg/30 pl-3 text-sm italic leading-relaxed text-fg/80" data-testid="character-quote">
           “{scenario.character.quote}”
         </p>
