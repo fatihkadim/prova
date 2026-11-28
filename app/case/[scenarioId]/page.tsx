@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getScenario } from "@/lib/scenarios";
 import { serverConfig } from "@/lib/config";
 import { TopBar } from "@/components/TopBar";
+import { MODE_LABEL, characterRole } from "@/lib/labels";
 import { PermissionGate } from "@/components/PermissionGate";
 
 export default async function CasePage({ params }: { params: Promise<{ scenarioId: string }> }) {
@@ -15,7 +16,7 @@ export default async function CasePage({ params }: { params: Promise<{ scenarioI
       <TopBar />
       <main className="mx-auto box-content grid max-w-page gap-6 px-6 pb-24 pt-12 md:grid-cols-[1fr_320px]">
         <section className="card reveal p-8" style={{ "--i": 0 } as React.CSSProperties}>
-          <span className="chip text-muted"><span className="h-1.5 w-1.5 rounded-full bg-fg" />{s.mode === "zor-konusma" ? "Zor Konuşma" : "Sahne"} · {s.durationMin} dk</span>
+          <span className="chip text-muted"><span className="h-1.5 w-1.5 rounded-full bg-fg" />{MODE_LABEL[s.mode]} · {s.durationMin} dk</span>
           <h1 className="text-shine mt-5 text-4xl font-semibold leading-tight tracking-tight">{s.title}</h1>
           <h2 className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-muted">Vaka özeti</h2>
           <p className="mt-3 text-[17px] leading-relaxed">{s.brief}</p>
@@ -32,7 +33,7 @@ export default async function CasePage({ params }: { params: Promise<{ scenarioI
             <div className="card reveal p-6 text-center" style={{ "--i": 1 } as React.CSSProperties}>
               <img src={`/characters/${c.name.toLocaleLowerCase("tr-TR")}-${c.startEmotion}.svg`} alt="" className="mx-auto h-28 w-28 rounded-full ring-1 ring-glass-border" />
               <p className="mt-4 text-lg font-semibold">{c.name}, {c.age}</p>
-              <p className="text-sm text-muted">Hastanın {c.relation}</p>
+              <p className="text-sm text-muted first-letter:uppercase">{characterRole(s)}</p>
               {(c.quote || c.backstory) && (
                 <div className="mt-4 border-t border-glass-border pt-4 text-left">
                   {c.quote && (

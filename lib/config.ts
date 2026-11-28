@@ -65,6 +65,7 @@ export const THRESHOLDS = {
   wpm: {
     "zor-konusma": { min: 90, max: 130 },
     sahne: { min: 110, max: 150 },
+    satis: { min: 110, max: 150 },
   },
   longPauseSec: 2.0,
   longPausePerMinWarn: 2,

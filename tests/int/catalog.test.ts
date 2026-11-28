@@ -11,11 +11,12 @@ import type { Emotion } from "@/lib/types";
 const EMOTIONS = Object.keys(EMOTION_LABEL) as Emotion[];
 
 describe("INT-CAT senaryo kataloğu", () => {
-  it("4 senaryo var; id'ler benzersiz; her mod en az bir senaryo içeriyor", () => {
-    expect(SCENARIOS).toHaveLength(4);
+  it("5 senaryo var; id'ler benzersiz; her mod en az bir senaryo içeriyor", () => {
+    expect(SCENARIOS).toHaveLength(5);
     expect(new Set(SCENARIOS.map((s) => s.id)).size).toBe(SCENARIOS.length);
     expect(scenariosByMode("zor-konusma").length).toBeGreaterThan(0);
     expect(scenariosByMode("sahne").length).toBeGreaterThan(0);
+    expect(scenariosByMode("satis").length).toBeGreaterThan(0);
   });
 
   for (const s of SCENARIOS) {
@@ -23,6 +24,11 @@ describe("INT-CAT senaryo kataloğu", () => {
       if (s.mode === "zor-konusma") {
         expect(s.framework).toBe("SPIKES");
         expect(s.character).toBeDefined();
+      } else if (s.mode === "satis") {
+        expect(s.framework).toBe("SATIS");
+        expect(s.character).toBeDefined();
+        expect(s.character!.questions?.length).toBeGreaterThan(0);
+        expect(s.medicalFacts).toBeTruthy(); // ürün ve müşteri gerçekleri
       } else {
         expect(["STAR", "SUNUM"]).toContain(s.framework);
         expect(s.question).toBeTruthy();

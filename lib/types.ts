@@ -2,7 +2,7 @@
 // Zaman birimleri: TimelineEvent.t ve DialogueLine.t → ms (t0 = kayıt başlangıcı).
 // WhisperWord ve Metrics içindeki zamanlar → saniye.
 
-export type Mode = "zor-konusma" | "sahne";
+export type Mode = "zor-konusma" | "sahne" | "satis";
 export type Emotion =
   | "sakin" | "endiseli" | "uzgun" | "agliyor" | "ofkeli" | "sokta" | "rahatlamis";
 export type ClipId =
@@ -15,6 +15,8 @@ export const CLIP_IDS: readonly ClipId[] = [
   "sigh_soft", "sigh_heavy", "sob", "cry_short", "angry_exhale", "hmm", "gasp",
 ] as const;
 
+export type Framework = "SPIKES" | "STAR" | "SUNUM" | "SATIS";
+
 export type VoiceProviderName = "freya" | "elevenlabs" | "openai";
 
 export interface Scenario {
@@ -22,7 +24,8 @@ export interface Scenario {
   mode: Mode;
   title: string;
   difficulty: "sakin" | "endiseli" | "ofkeli";
-  durationMin: 3 | 4 | 5 | 6;
+  /** Hedef konuşma süresi (dakika); karakter +1 dakikadan sonra kapatır. */
+  durationMin: number;
   brief: string;
   learnerRole: string;
   character?: {
@@ -37,13 +40,18 @@ export interface Scenario {
     startMood?: number;
     knows: string;
     hiddenInfo: string[];
+    /** Karakterin konuşma boyunca sırayla, doğal biçimde soracağı sorular (konuşmayı canlı ve uzun tutar). */
+    questions?: string[];
     triggers: { onJargon: string; onBluntNews: string; onEmpathy: string; onRush: string };
     voice: { provider: VoiceProviderName; voiceId: string };
   };
   question?: string;
   /** Açık karar: Sahne modunda mülakatçının tek takip sorusu. */
   followUp?: string;
-  framework: "SPIKES" | "STAR" | "SUNUM";
+  /** Sahne modunda sırayla sorulacak takip soruları (varsa followUp yerine kullanılır). */
+  followUps?: string[];
+  framework: Framework;
+  /** Karakterin tutarlı kalması gereken gerçekler: Zor Konuşma'da vaka, Satış'ta ürün ve müşteri şirket bilgisi. */
   medicalFacts?: string;
 }
 
@@ -105,12 +113,22 @@ export interface SpikesStep {
   evidence: EvidenceItem[];
   comment: string;
 }
+export type SalesKey = "ACILIS" | "IHTIYAC" | "DEGER" | "ITIRAZ" | "KAPANIS";
+/** Satış görüşmesi adımı: SPIKES adımıyla aynı biçim, farklı anahtarlar. */
+export interface SalesStep {
+  key: SalesKey;
+  label: string;
+  status: StepStatus;
+  evidence: EvidenceItem[];
+  comment: string;
+}
 export interface Suggestion { original: string; better: string; why: string }
 export interface StarItem { key: "S" | "T" | "A" | "R"; present: StepStatus; evidence: EvidenceItem[]; comment: string }
 
 export interface Evaluation {
-  framework: "SPIKES" | "STAR" | "SUNUM";
+  framework: Framework;
   spikes?: SpikesStep[];
+  sales?: SalesStep[];
   star?: StarItem[];
   structure?: { intro: StepStatus; body: StepStatus; conclusion: StepStatus; answeredQuestion: boolean; comment: string };
   jargonReview?: { term: string; plainAlternative: string }[];
@@ -143,4 +161,12 @@ export const SPIKES_LABELS: Record<SpikesKey, string> = {
   K: "Bilgi verme",
   E: "Duygulara yanıt",
   S2: "Özet ve plan",
+};
+
+export const SALES_LABELS: Record<SalesKey, string> = {
+  ACILIS: "Açılış ve gündem",
+  IHTIYAC: "İhtiyacı keşfetme",
+  DEGER: "Değeri ihtiyaca bağlama",
+  ITIRAZ: "İtirazı karşılama",
+  KAPANIS: "Kapanış ve sonraki adım",
 };

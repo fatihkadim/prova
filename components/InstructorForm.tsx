@@ -1,13 +1,17 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Session, SpikesStep, StepStatus } from "@/lib/types";
+import type { SalesStep, Session, SpikesStep, StepStatus } from "@/lib/types";
 import { STATUS_LABEL } from "@/lib/labels";
 import { startNavProgress } from "@/lib/nav-progress";
 
 export function InstructorForm({ session }: { session: Session }) {
   const router = useRouter();
-  const [steps, setSteps] = useState<SpikesStep[]>(session.instructor?.edits.spikes ?? session.evaluation.spikes ?? []);
+  // Satış karnesinde satış adımları, diğerlerinde SPIKES adımları düzenlenir.
+  const field: "sales" | "spikes" = session.evaluation.sales ? "sales" : "spikes";
+  const [steps, setSteps] = useState<(SpikesStep | SalesStep)[]>(
+    (field === "sales" ? (session.instructor?.edits.sales ?? session.evaluation.sales) : (session.instructor?.edits.spikes ?? session.evaluation.spikes)) ?? [],
+  );
   const [note, setNote] = useState(session.instructor?.note ?? "");
   const [saving, setSaving] = useState(false);
 
@@ -16,7 +20,7 @@ export function InstructorForm({ session }: { session: Session }) {
     const res = await fetch("/api/sessions", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id: session.id, instructor: { approved: true, edits: steps.length ? { spikes: steps } : {}, note } }),
+      body: JSON.stringify({ id: session.id, instructor: { approved: true, edits: steps.length ? { [field]: steps } : {}, note } }),
     });
     setSaving(false);
     if (res.ok) {

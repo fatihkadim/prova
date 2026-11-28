@@ -3,10 +3,15 @@
   "mode": "sahne",
   "title": "Kendinizi tanıtın",
   "difficulty": "sakin",
-  "durationMin": 3,
-  "brief": "Bir mülakatın ilk dakikası. Mülakatçı kendinizi kısaca tanıtmanızı isteyecek. 30 saniye ile 1 dakika arası konuşun.",
+  "durationMin": 6,
+  "brief": "Bir mülakatın ilk bölümü. Mülakatçı önce kendinizi tanıtmanızı isteyecek, ardından birkaç takip sorusu soracak. İlk cevabınızda 1–2 dakika konuşun.",
   "learnerRole": "Bir iş ya da staj mülakatındaki adaysınız.",
   "framework": "SUNUM",
   "question": "Merhaba, hoş geldiniz. Kendinizden kısaca bahseder misiniz?",
-  "followUp": "Teşekkürler. Neden bu alanı seçtiniz?"
+  "followUps": [
+    "Teşekkürler. Neden bu alanı seçtiniz?",
+    "En güçlü yanınız nedir? Bir örnekle anlatır mısınız?",
+    "Geliştirmek istediğiniz bir yanınız var mı?",
+    "Neden bu pozisyonda çalışmak istiyorsunuz?"
+  ]
 }

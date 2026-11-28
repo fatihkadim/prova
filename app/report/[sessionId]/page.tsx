@@ -10,7 +10,7 @@ import { fmtSec } from "@/lib/labels";
 import { wpmLabel } from "@/lib/metrics/wpm";
 import { TopBar } from "@/components/TopBar";
 import { MetricTile } from "@/components/MetricTile";
-import { ReportSpikes, countDoneSteps } from "@/components/ReportSpikes";
+import { ReportSales, ReportSpikes, countDoneSteps } from "@/components/ReportSpikes";
 import { ReportStage } from "@/components/ReportStage";
 import { SuggestionCard } from "@/components/SuggestionCard";
 import { FillerTimeline } from "@/components/FillerTimeline";
@@ -116,6 +116,14 @@ export default async function ReportPage({ params }: { params: Promise<{ session
                 </div>
                 <ReportSpikes steps={evaluation.spikes} />
               </>
+            ) : evaluation.sales ? (
+              <>
+                <div className="grid grid-cols-2 gap-4">
+                  <MetricTile big value={`${countDoneSteps(evaluation.sales)}/5`} label="satış adımı tamam" testId="tile-sales" />
+                  <MetricTile big tone="coral" value={measured ? String(m.interruptions?.count ?? 0) : "—"} label={measured ? "müşterinin sözünü kesme" : `araya girme · ${NOT_MEASURED}`} testId="tile-interruptions" />
+                </div>
+                <ReportSales steps={evaluation.sales} />
+              </>
             ) : (
               <ReportStage evaluation={evaluation} />
             )}
@@ -146,6 +154,8 @@ export default async function ReportPage({ params }: { params: Promise<{ session
               />
               {session.mode === "zor-konusma" ? (
                 <MetricTile tone={(m.jargon?.length ?? 0) > 0 ? "coral" : "petrol"} value={String(m.jargon?.length ?? 0)} label="tıbbi jargon" testId="tile-jargon" />
+              ) : session.mode === "satis" ? (
+                <MetricTile value={measured ? String(m.longPauses.count) : "—"} label={measured ? "uzun duraklama (> 2 sn)" : `uzun duraklama · ${NOT_MEASURED}`} testId="tile-pauses" />
               ) : (
                 <MetricTile
                   value={m.monotony ? m.monotony.label.replace("canli", "canlı") : "—"}
@@ -160,7 +170,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
                 {gazeTile}
               </div>
             )}
-            {session.mode === "zor-konusma" && gazeTile}
+            {session.mode !== "sahne" && gazeTile}
             {measured && <FillerTimeline at={m.fillers.at} durationSec={Math.max(m.speakingTimeSec, ...m.moodCurve.map((p) => p.t))} byWord={m.fillers.byWord} />}
             {evaluation.jargonReview && evaluation.jargonReview.length > 0 && (
               <div className="card p-5">

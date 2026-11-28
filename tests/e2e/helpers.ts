@@ -66,6 +66,7 @@ export const SCENARIOS = [
   { id: "zk-ofkeli-ogul", mode: "zor-konusma", title: "Ertelenen ameliyat", character: "Derya" },
   { id: "sahne-tanit", mode: "sahne", title: "Kendinizi tanıtın", character: null },
   { id: "sahne-star", mode: "sahne", title: "Zorlandığınız bir proje", character: null },
+  { id: "satis-b2b-yazilim", mode: "satis", title: "Filo yönetim yazılımı", character: "Selin" },
 ] as const;
 
 /** "Konuşmayı başlat"a basar ve 3-2-1 geri sayımının bitmesini bekler (konuşma gerçekten başlamış olur). */

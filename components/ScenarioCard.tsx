@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { Scenario } from "@/lib/types";
-import { DIFFICULTY_LABEL } from "@/lib/labels";
+import { DIFFICULTY_LABEL, characterRole } from "@/lib/labels";
 
 const DOT = { sakin: "bg-teal-400", endiseli: "bg-amber-400", ofkeli: "bg-red-500" } as const;
 
 export function ScenarioCard({ scenario }: { scenario: Scenario }) {
-  const who = scenario.character ? `${scenario.character.name}, ${scenario.character.age} · hastanın ${scenario.character.relation}` : scenario.framework === "STAR" ? "Mülakat · STAR" : "Mülakat · kısa sunum";
+  const who = scenario.character ? `${scenario.character.name}, ${scenario.character.age} · ${characterRole(scenario)}` : characterRole(scenario);
   return (
     <Link
       href={`/case/${scenario.id}`}

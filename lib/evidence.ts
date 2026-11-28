@@ -77,6 +77,7 @@ export function validateEvidence(evaluation: Evaluation, dialogue: DialogueLine[
   return {
     ...evaluation,
     spikes: evaluation.spikes?.map((s) => ({ ...s, evidence: checkItems(s.evidence, dialogue) })),
+    sales: evaluation.sales?.map((s) => ({ ...s, evidence: checkItems(s.evidence, dialogue) })),
     star: evaluation.star?.map((s) => ({ ...s, evidence: checkItems(s.evidence, dialogue) })),
     suggestions: evaluation.suggestions.filter((s) => findQuote(s.original, dialogue).found),
   };

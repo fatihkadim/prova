@@ -6,7 +6,7 @@ import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { AlignmentType, Document, Packer, Paragraph, TextRun } from "docx";
 import type { Emotion, Session } from "@/lib/types";
-import { EMOTION_LABEL, mmssFromSec } from "@/lib/labels";
+import { EMOTION_LABEL, MODE_LABEL, mmssFromSec } from "@/lib/labels";
 
 export type TranscriptFormat = "pdf" | "docx" | "txt";
 
@@ -19,7 +19,6 @@ export interface TranscriptDoc {
   lines: TranscriptLine[];
 }
 
-const MODE_LABEL = { "zor-konusma": "Zor Konuşma", sahne: "Sahne" } as const;
 
 /** Belgenin içeriği: iki format da aynı satırları basar. */
 export function transcriptDoc(session: Session, scenarioTitle: string, characterName: string): TranscriptDoc {

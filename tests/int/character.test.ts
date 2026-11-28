@@ -62,6 +62,15 @@ describe("/api/character", () => {
     expect(turn.end).toBe(true);
   });
 
+  it("listede olmayan duygu (ör. \"sıkılmış\") → cevap atılmaz, önceki duygu korunur", async () => {
+    setLLMProviderForTests(scripted([JSON.stringify({ emotion: "sıkılmış", intensity: 0.5, mood: 30, clip: null, text: "Bizim sorunumuzu biliyor musunuz?", end: false })]));
+    const res = await POST(req({ ...baseBody, scenarioId: "satis-b2b-yazilim", prevMood: 40 }));
+    const turn = (await res.json()) as CharacterTurn;
+    expect(res.headers.get("x-prova-fallback")).toBe("0");
+    expect(turn.text).toBe("Bizim sorunumuzu biliyor musunuz?");
+    expect(turn.emotion).toBe("endiseli"); // Selin'in başlangıç duygusu
+  });
+
   it("text yoksa yine geçersiz sayılır", async () => {
     setLLMProviderForTests(scripted([JSON.stringify({ emotion: "sakin" })]));
     const res = await POST(req(baseBody));

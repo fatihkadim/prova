@@ -1,5 +1,5 @@
 // Arayüz metinleri ve etiketleri (Türkçe).
-import type { Emotion, StepStatus } from "@/lib/types";
+import type { Emotion, Mode, Scenario, StepStatus } from "@/lib/types";
 
 export const EMOTION_LABEL: Record<Emotion, string> = {
   sakin: "Sakin",
@@ -63,4 +63,13 @@ export function moodAtTime(points: { t: number; mood: number }[], t: number): nu
     if (t <= b.t) return b.t === a.t ? b.mood : a.mood + ((b.mood - a.mood) * (t - a.t)) / (b.t - a.t);
   }
   return points.at(-1)!.mood;
+}
+
+export const MODE_LABEL: Record<Mode, string> = { "zor-konusma": "Zor Konuşma", sahne: "Sahne", satis: "Satış" };
+
+/** Karakterin kim olduğu: Zor Konuşma'da "hastanın kızı", Satış'ta unvanı ve şirketi. */
+export function characterRole(s: Scenario): string {
+  const c = s.character;
+  if (!c) return s.framework === "STAR" ? "Mülakat · STAR" : "Mülakat · kısa sunum";
+  return s.mode === "zor-konusma" ? `hastanın ${c.relation}` : c.relation;
 }

@@ -1,5 +1,6 @@
 // Karakter turu: prompt → LLM → zod doğrulama → rolden çıkma kontrolü → güvenli geri dönüş.
 import type { CharacterTurn, DialogueLine, Emotion, Scenario } from "@/lib/types";
+import { EMOTIONS } from "@/lib/types";
 import { serverConfig, THRESHOLDS, TIMEOUTS } from "@/lib/config";
 import { buildCharacterSystemPrompt, historyToMessages, withInterruptMark } from "@/lib/prompts/character";
 import { CharacterTurnSchema, extractJson, limitMoodDelta } from "@/lib/schemas";
@@ -28,9 +29,11 @@ export function withTurnDefaults(json: unknown, prev: { emotion: Emotion; mood: 
   if (!json || typeof json !== "object" || Array.isArray(json)) return json;
   const o = json as Record<string, unknown>;
   const pick = (k: string) => (o[k] === undefined || o[k] === null || o[k] === "" ? undefined : o[k]);
+  // Model listede olmayan bir duygu uydurursa ("sıkılmış" gibi) tur atılmaz; önceki duygu korunur.
+  const emotion = pick("emotion");
   return {
     ...o,
-    emotion: pick("emotion") ?? prev.emotion,
+    emotion: typeof emotion === "string" && (EMOTIONS as readonly string[]).includes(emotion) ? emotion : prev.emotion,
     intensity: pick("intensity") ?? 0.4,
     mood: pick("mood") ?? prev.mood,
     clip: o.clip ?? null,

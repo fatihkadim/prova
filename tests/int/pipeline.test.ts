@@ -92,21 +92,26 @@ for (const scenario of SCENARIOS) {
         expect(m.interruptions).toBeDefined();
         expect(m.silenceTolerance).toBeDefined();
         expect(m.jargon).toBeDefined();
+      } else if (scenario.mode === "satis") {
+        expect(m.interruptions).toBeDefined(); // müşterinin sözünü kesmek sayılır
+        expect(m.jargon).toBeUndefined(); // tıbbi jargon listesi satışta geçerli değil
+        expect(m.monotony).toBeUndefined();
       } else {
         expect(m.interruptions).toBeUndefined();
       }
       (globalThis as Record<string, unknown>)[`metrics-${scenario.id}`] = m;
     });
 
-    it("5) /api/evaluate senaryonun çerçevesinde (SPIKES / STAR / SUNUM) karne üretir; kanıtlar diyalogdan", async () => {
+    it("5) /api/evaluate senaryonun çerçevesinde (SPIKES / SATIS / STAR / SUNUM) karne üretir; kanıtlar diyalogdan", async () => {
       const metrics = (globalThis as Record<string, unknown>)[`metrics-${scenario.id}`];
       const res = await evaluatePOST(json("/api/evaluate", { scenarioId: scenario.id, dialogue, metrics }));
       expect(res.status).toBe(200);
       evaluation = (await res.json()) as Evaluation;
       expect(evaluation.framework).toBe(scenario.framework);
       if (scenario.framework === "SPIKES") expect(evaluation.spikes).toHaveLength(6);
+      if (scenario.framework === "SATIS") expect(evaluation.sales).toHaveLength(5);
       const userText = dialogue.filter((d) => d.speaker === "user").map((d) => d.text).join(" ");
-      const found = [...(evaluation.spikes ?? []), ...(evaluation.star ?? [])].flatMap((s) => s.evidence).filter((e) => e.evidenceFound);
+      const found = [...(evaluation.spikes ?? []), ...(evaluation.sales ?? []), ...(evaluation.star ?? [])].flatMap((s) => s.evidence).filter((e) => e.evidenceFound);
       for (const e of found) expect(userText).toContain(e.quote.replace(/[.!?]$/, ""));
     });
 

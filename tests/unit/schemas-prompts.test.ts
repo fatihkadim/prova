@@ -3,6 +3,7 @@ import { CharacterTurnSchema, EvaluationSchema, extractJson, limitMoodDelta } fr
 import { buildCharacterSystemPrompt, buildInterviewerSystemPrompt, historyToMessages } from "@/lib/prompts/character";
 import { buildSpikesEvaluatorPrompt } from "@/lib/prompts/evaluator-spikes";
 import { buildStageEvaluatorPrompt } from "@/lib/prompts/evaluator-stage";
+import { buildSalesEvaluatorPrompt } from "@/lib/prompts/evaluator-sales";
 import { formatDialogue, mmss } from "@/lib/prompts/format";
 import { getScenario, SCENARIOS, scenariosByMode } from "@/lib/scenarios";
 import { breaksRole } from "@/lib/character";
@@ -68,6 +69,49 @@ describe("prompt üreticiler", () => {
     for (const s of ["Elif", "34 yaşında", baba.character!.triggers.onJargon, baba.character!.hiddenInfo[0]!, "±25", "Yalnızca şu JSON"]) {
       expect(p).toContain(s);
     }
+  });
+  it("uzun senaryo: karakter aklındaki soruları sırayla sorar, erken bitirmez", () => {
+    const p = buildCharacterSystemPrompt(baba);
+    expect(baba.durationMin).toBe(10);
+    expect(baba.character!.questions!.length).toBeGreaterThanOrEqual(5);
+    for (const q of baba.character!.questions!) expect(p).toContain(q);
+    for (const h of baba.character!.hiddenInfo) expect(p).toContain(h);
+    expect(p).toContain("Konuşmayı erken bitirme");
+    expect(p).toContain("11 dakikayı aştıysa");
+  });
+  it("Sahne mülakatçısı bütün takip sorularını sırayla sorar", () => {
+    const p = buildInterviewerSystemPrompt(star);
+    expect(star.followUps!.length).toBeGreaterThanOrEqual(3);
+    star.followUps!.forEach((q, i) => expect(p).toContain(`${i + 1}. ${q}`));
+    expect(p).toContain("Takip soruları bitmeden konuşmayı kapatma");
+  });
+  it("bütün senaryolar eskisinin iki katı süreli", () => {
+    expect(Object.fromEntries(SCENARIOS.map((s) => [s.id, s.durationMin]))).toEqual({
+      "zk-kritik-baba": 10, "zk-ofkeli-ogul": 8, "sahne-tanit": 6, "sahne-star": 8, "satis-b2b-yazilim": 10,
+    });
+  });
+  it("satış müşterisi prompt'u: müşteri rolü, ürün gerçekleri, satışa özgü tetikleyiciler; hastane metni yok", () => {
+    const satis = getScenario("satis-b2b-yazilim")!;
+    const p = buildCharacterSystemPrompt(satis);
+    expect(p).toContain("MÜŞTERİ rolü");
+    expect(p).toContain("Operasyon Direktörü, Kuzey Lojistik");
+    expect(p).toContain("ÜRÜN VE ŞİRKET GERÇEKLERİ");
+    expect(p).toContain(satis.character!.triggers.onBluntNews);
+    for (const q of satis.character!.questions!) expect(p).toContain(q);
+    expect(p).not.toContain("hastane");
+    expect(p).not.toContain("hastanın");
+    expect(p).not.toContain("Tıbbi jargon");
+  });
+  it("satış değerlendirici prompt'u beş adımı, ürün bilgisini ve diyaloğu içerir", () => {
+    const satis = getScenario("satis-b2b-yazilim")!;
+    const p = buildSalesEvaluatorPrompt(satis, metrics, [{ speaker: "user", text: "Filonuzu nasıl yönetiyorsunuz?", t: 5_000 }]);
+    for (const k of ["ACILIS", "IHTIYAC", "DEGER", "ITIRAZ", "KAPANIS", '"framework":"SATIS"', "Rotamatik", "[00:05] Kullanıcı: Filonuzu nasıl yönetiyorsunuz?"]) {
+      expect(p).toContain(k);
+    }
+  });
+  it("Zor Konuşma prompt'u hastane metnini korur", () => {
+    expect(buildCharacterSystemPrompt(baba)).toContain("hastane eğitim simülasyonunda");
+    expect(buildCharacterSystemPrompt(baba)).toContain("hastanın kızı");
   });
   it("Sahne senaryosunda mülakatçı prompt'u kullanılır", () => {
     expect(buildCharacterSystemPrompt(star)).toBe(buildInterviewerSystemPrompt(star));
