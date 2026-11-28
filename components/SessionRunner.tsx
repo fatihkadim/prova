@@ -2,7 +2,7 @@
 // Canlı konuşma döngüsü (proje.md 4.2) + konuşma sonu akışı (4.3).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { CharacterTurn, CharacterTurnLog, DialogueLine, Emotion, Evaluation, Scenario, SttLogEntry, WhisperWord } from "@/lib/types";
+import type { CharacterTurn, CharacterTurnLog, CoachHint, DialogueLine, Direction, DirectorPhase, Emotion, Evaluation, Scenario, SttLogEntry, WhisperWord } from "@/lib/types";
 import { SessionTimeline } from "@/lib/timeline";
 import { CharacterPlayer } from "@/lib/audio/player";
 import { streamingAudioUrl } from "@/lib/audio/stream-url";
@@ -16,7 +16,7 @@ import { dropReason, isCharacterEcho, isPromptEcho } from "@/lib/stt/live/guard"
 import { tokenizeTr } from "@/lib/metrics/normalize";
 import { computeMetrics } from "@/lib/metrics";
 import { approxWordsFromDialogue } from "@/lib/metrics/approx";
-import { mmssFromSec } from "@/lib/labels";
+import { hasDirector, mmssFromSec, PHASE_LABEL } from "@/lib/labels";
 import { CharacterPanel } from "./CharacterPanel";
 import { EmotionLine } from "./EmotionLine";
 import { LiveTranscript } from "./LiveTranscript";
@@ -27,6 +27,7 @@ import { FinishOverlay, type FinishStep } from "./FinishOverlay";
 import { ListeningIndicator, type LoopStatus } from "./ListeningIndicator";
 import { TextModeChat } from "./TextModeChat";
 import { TopBar } from "./TopBar";
+import { CoachToggle, CoachWhisper } from "./CoachWhisper";
 import { CameraPreview, type CameraState } from "./CameraPreview";
 
 interface Engine {
@@ -59,7 +60,17 @@ interface Engine {
   userDoneAt: number | null;
   /** Her tur: kullanıcı sustu → karakter sesi duyuldu (ms). */
   turnLatencyMs: number[];
+  /** Yönetmen ajanının son kararı: bir sonraki karakter isteğiyle sunucuya geri gönderilir. */
+  direction: Direction | null;
+  /** Süren yönetmen isteği (yenisi başlayınca ya da "Bitir"de iptal edilir). */
+  directorCtrl: AbortController | null;
+  /** Canlı koç açık mı (yalnızca bu sekmede, bellekte) ve süren koç isteği. */
+  coachOn: boolean;
+  coachCtrl: AbortController | null;
 }
+
+/** Koç ipucu ekranda bu kadar kalır. */
+const COACH_HINT_MS = 9000;
 
 /** Karakter sustuktan sonra bu süre içinde gelen metin hâlâ yankı şüphelisi. */
 const ECHO_TAIL_MS = 1500;
@@ -108,6 +119,11 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   const [camStream, setCamStream] = useState<MediaStream | null>(null);
   const [camState, setCamState] = useState<CameraState>("yukleniyor");
   const [gazeRatio, setGazeRatio] = useState<number | null>(null);
+  // Yönetmen ajanının sahne evresi (yalnızca karakterli modlarda)
+  const [phase, setPhase] = useState<DirectorPhase | null>(null);
+  const [coachOn, setCoachOn] = useState(false);
+  const [coachHint, setCoachHint] = useState<CoachHint | null>(null);
+  const directed = hasDirector(scenario);
   const engine = useRef<Engine | null>(null);
   const autoEnded = useRef(false);
   const timeWarned = useRef(false);
@@ -137,7 +153,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
         dialogue: [], turns: [], mood: startMood, emotion: scenario.character?.startEmotion ?? "sakin",
         queue: Promise.resolve(), finished: false,
         sttLog: [], lastCharEndAt: -Infinity, segmentDuringPlayback: false, pendingBarge: null, inflight: null,
-        userDoneAt: null, turnLatencyMs: [],
+        userDoneAt: null, turnLatencyMs: [], direction: null, directorCtrl: null, coachOn: false, coachCtrl: null,
       };
     }
     return engine.current;
@@ -169,6 +185,77 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     setDialogue(e.dialogue);
   }, [getEngine]);
 
+  /**
+   * Yönetmen ajanı: karakter konuşurken arka planda bir sonraki tur için karar üretir (gecikme eklemez).
+   * Karar bir sonraki /api/character isteğiyle gönderilir. Hata olursa konuşma yönetmensiz sürer.
+   */
+  const requestDirection = useCallback(() => {
+    const e = getEngine();
+    if (!directed || e.finished) return;
+    e.directorCtrl?.abort();
+    const ctrl = new AbortController();
+    e.directorCtrl = ctrl;
+    const history = e.dialogue.map(({ speaker, text, t, emotion }) => ({ speaker, text, t, emotion }));
+    void fetch("/api/director", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ scenarioId: scenario.id, history, elapsedSec: Math.round(e.timeline.now() / 1000) }),
+      signal: ctrl.signal,
+    })
+      .then((res) => (res.ok ? (res.json() as Promise<{ direction: Direction | null }>) : null))
+      .then((body) => {
+        if (e.directorCtrl === ctrl) e.directorCtrl = null;
+        if (ctrl.signal.aborted || e.finished || !body?.direction) return;
+        e.direction = body.direction;
+        setPhase(body.direction.phase);
+      })
+      .catch(() => undefined);
+  }, [directed, getEngine, scenario.id]);
+
+  /**
+   * Canlı koç (isteğe bağlı): karakter cevap verince arka planda bir ipucu ister. Konuşmayı asla bekletmez;
+   * yeni tur gelince eski istek iptal edilir. Koç kapalıyken hiç istek gitmez.
+   */
+  const requestCoach = useCallback(() => {
+    const e = getEngine();
+    if (!e.coachOn || e.finished) return;
+    e.coachCtrl?.abort();
+    const ctrl = new AbortController();
+    e.coachCtrl = ctrl;
+    const history = e.dialogue.map(({ speaker, text, t, emotion }) => ({ speaker, text, t, emotion }));
+    void fetch("/api/coach", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ scenarioId: scenario.id, history }),
+      signal: ctrl.signal,
+    })
+      .then((res) => (res.ok ? (res.json() as Promise<{ hint: CoachHint | null }>) : null))
+      .then((body) => {
+        if (e.coachCtrl === ctrl) e.coachCtrl = null;
+        if (ctrl.signal.aborted || e.finished || !e.coachOn || !body?.hint) return;
+        setCoachHint(body.hint);
+      })
+      .catch(() => undefined);
+  }, [getEngine, scenario.id]);
+
+  const toggleCoach = useCallback((on: boolean) => {
+    const e = getEngine();
+    e.coachOn = on;
+    setCoachOn(on);
+    if (!on) {
+      e.coachCtrl?.abort();
+      e.coachCtrl = null;
+      setCoachHint(null);
+    }
+  }, [getEngine]);
+
+  // İpucu birkaç saniye sonra kendiliğinden kaybolur.
+  useEffect(() => {
+    if (!coachHint) return;
+    const id = setTimeout(() => setCoachHint(null), COACH_HINT_MS);
+    return () => clearTimeout(id);
+  }, [coachHint]);
+
   /** Karakter turu: /api/character → duygu çizgisi → /api/tts. */
   const speakCharacter = useCallback(async (turn: CharacterTurn) => {
     const e = getEngine();
@@ -182,6 +269,8 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     setIntensity(turn.intensity);
     setCurve((c) => [...c, { t: t / 1000, mood: turn.mood }]);
     pushLine({ speaker: "character", text: turn.text, t, emotion: turn.emotion, mood: turn.mood });
+    requestDirection();
+    requestCoach();
 
     // TTS isteği hemen başlar; ses inerken çalmaya başlanır.
     let url: string | null = null;
@@ -214,7 +303,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     await e.player.playTurn(turnNo, turn.emotion, null, ttsUrl);
     if (url) URL.revokeObjectURL(url);
     if (!e.finished) setStatus("dinliyor");
-  }, [getEngine, pushLine, scenario.id]);
+  }, [getEngine, pushLine, requestDirection, requestCoach, scenario.id]);
 
   const stopCamera = useCallback((e: Engine) => {
     e.gaze?.stop();
@@ -236,6 +325,11 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     setStatus("bitiyor");
     setPartial("");
     e.player.bargeIn();
+    e.directorCtrl?.abort();
+    e.directorCtrl = null;
+    e.coachCtrl?.abort();
+    e.coachCtrl = null;
+    setCoachHint(null);
     await e.stt?.stop().catch(() => undefined);
     e.stopPitch?.();
     stopCamera(e);
@@ -272,12 +366,15 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       });
       if (!evRes.ok) throw new Error((await evRes.json().catch(() => ({}))).error ?? "Karne üretilemedi");
       const evaluation = (await evRes.json()) as Evaluation;
+      // Sunucunun karne mührü: kayıtta karnenin değiştirilmediği bununla doğrulanır.
+      const seal = evRes.headers.get("x-prova-karne-muhru") ?? "";
       step("kayit");
       const saveRes = await fetch("/api/sessions", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ scenarioId: scenario.id, inputMode: mode, dialogue: e.dialogue, words, timeline: e.timeline.events, metrics, evaluation, sttLog: e.sttLog.slice(-500), turnLatencyMs: e.turnLatencyMs }),
+        body: JSON.stringify({ scenarioId: scenario.id, inputMode: mode, dialogue: e.dialogue, words, timeline: e.timeline.events, metrics, evaluation, seal, sttLog: e.sttLog.slice(-500), turnLatencyMs: e.turnLatencyMs }),
       });
+      if (!saveRes.ok) throw new Error((await saveRes.json().catch(() => ({}))).error ?? "Karne kaydedilemedi");
       const saved = (await saveRes.json()) as { id: string };
       if (recording) keepSessionAudio(saved.id, recording);
       router.push(`/report/${saved.id}`);
@@ -320,7 +417,10 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
         const res = await fetch("/api/character", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ scenarioId: scenario.id, history, userText: line.text, prevMood: e.mood }),
+          body: JSON.stringify({
+            scenarioId: scenario.id, history, userText: line.text, prevMood: e.mood,
+            direction: e.direction, elapsedSec: Math.round(e.timeline.now() / 1000),
+          }),
           signal: ctrl.signal,
         });
         const turn = (await res.json()) as CharacterTurn;
@@ -584,7 +684,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
 
       {/* Sol: kim konuşuyor ve duygusu nasıl değişiyor. Sağ: kamera, transkript, kontroller. Her şey kaydırmadan görünür. */}
       <main className="grid min-h-0 flex-1 gap-6 overflow-y-auto px-6 py-6 md:grid-cols-[minmax(300px,1fr)_2.2fr] md:overflow-hidden md:px-12">
-        <div className="flex min-h-0 flex-col gap-4">
+        <div className="flex min-h-0 flex-col gap-4" data-tour="sol-panel">
           <CharacterPanel name={characterName} avatar={scenario.character?.avatar ?? scenario.interviewer?.avatar} emotion={emotion} intensity={intensity} speaking={status === "konusuyor"} hasAvatar />
           {scenario.mode !== "sahne" && (
             <p className="rounded-xl border-l-4 border-petrol bg-surface px-4 py-2 text-sm text-muted">
@@ -592,8 +692,15 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
             </p>
           )}
           <EmotionLine points={curve} markers={markers} height={110} characterName={characterName} />
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <CoachToggle on={coachOn} onChange={toggleCoach} />
+            {directed && phase && (
+              <span className="chip" data-testid="director-phase" title="Yönetmen ajanı konuşmanın akışını izliyor">Sahne evresi · {PHASE_LABEL[phase]}</span>
+            )}
+          </div>
+          <CoachWhisper hint={coachHint} />
         </div>
-        <div className="flex min-h-0 flex-col gap-4">
+        <div className="flex min-h-0 flex-col gap-4" data-tour="sag-panel">
           {camera && started && inputMode === "voice" && camStream && (
             <CameraPreview stream={camStream} state={camState} ratio={gazeRatio} />
           )}

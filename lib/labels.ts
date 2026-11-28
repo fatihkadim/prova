@@ -1,5 +1,5 @@
 // Arayüz metinleri ve etiketleri (Türkçe).
-import type { Emotion, Mode, Scenario, StepStatus } from "@/lib/types";
+import type { DirectorPhase, Emotion, Mode, Scenario, StepStatus } from "@/lib/types";
 
 export const EMOTION_LABEL: Record<Emotion, string> = {
   sakin: "Sakin",
@@ -88,4 +88,17 @@ export function firstSpeaker(s: Scenario): { who: "user" | "character"; title: s
 export function avatarSlug(name: string): string {
   const map: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
   return name.toLocaleLowerCase("tr-TR").replace(/[çğıöşü]/g, (c) => map[c] ?? c).replace(/[^a-z0-9]+/g, "-");
+}
+
+/** Yönetmen ajanının sahne evreleri (lib/agents/director.ts). */
+export const PHASE_LABEL: Record<DirectorPhase, string> = {
+  acilis: "Açılış",
+  gelisme: "Gelişme",
+  doruk: "Doruk",
+  kapanis: "Kapanış",
+};
+
+/** Yönetmen yalnızca karakterli modlarda çalışır (Sahne'nin mülakatçısı kendi akışını izler). İstemcide de kullanılır. */
+export function hasDirector(s: Pick<Scenario, "character" | "mode">): boolean {
+  return Boolean(s.character) && s.mode !== "sahne";
 }

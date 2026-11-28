@@ -17,6 +17,8 @@ data/sessions-test/
 *.tsbuildinfo
 next-env.d.ts
 bench-out/
+# Eğitmen senaryoları (senaryo üretici ajan): yerel içerik, depoya girmez
+data/scenarios-custom/
 
 # Ses seti: ekip üyelerinin gerçek sesi — herkese açık depoya girmez (paylaşım: Drive/WhatsApp)
 tests/fixtures/audio/*

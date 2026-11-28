@@ -19,6 +19,7 @@ export function ScenarioCard({ scenario }: { scenario: Scenario }) {
         </span>
         <span className="chip text-muted">{scenario.durationMin} dk</span>
         {(scenario.counterparts?.length ?? 0) > 1 && <span className="chip text-muted" data-testid="counterpart-chip">Kadın / Erkek</span>}
+        {scenario.custom && <span className="chip text-muted" data-testid="custom-chip" title={`${scenario.custom.createdBy} hazırladı`}>Eğitmen senaryosu</span>}
       </div>
       <h3 className="mt-6 text-xl font-semibold text-fg">{scenario.title}</h3>
       <p className="mt-1 text-sm text-muted">{who}</p>

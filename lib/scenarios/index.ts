@@ -1,74 +1,22 @@
-import { z } from "zod";
-import type { Counterpart, CounterpartId, Mode, Scenario } from "@/lib/types";
-import { EmotionSchema } from "@/lib/schemas";
+// Senaryo kataloğu: hazır senaryolar (JSON) + eğitmenin senaryo üretici ajanla eklediği senaryolar (custom.ts).
+// Yalnızca sunucuda içe aktarılır (custom.ts dosya sistemi kullanır); istemci bileşenleri ./ids'i kullanır.
+import type { Counterpart, Mode, Scenario } from "@/lib/types";
+import { ScenarioSchema } from "./schema";
+import { archivedCustomScenarios, loadCustomScenarios } from "./custom";
+import { scenarioIdFor } from "./ids";
 import zkKritikBaba from "./zk-kritik-baba.json";
 import zkOfkeliOgul from "./zk-ofkeli-ogul.json";
 import sahneTanit from "./sahne-tanit.json";
 import sahneStar from "./sahne-star.json";
 import satisB2bYazilim from "./satis-b2b-yazilim.json";
 
-const VoiceSchema = z.object({
-  provider: z.enum(["freya", "elevenlabs", "openai"]),
-  voiceId: z.string(),
-  fallbackFreyaVoiceId: z.string().optional(),
-  fallbackElevenlabsVoiceId: z.string().optional(),
-  fallbackOpenaiVoice: z.string().optional(),
-});
-
-const CounterpartSchema = z.object({
-  id: z.enum(["kadin", "erkek"]),
-  label: z.string(),
-  name: z.string(),
-  age: z.number().optional(),
-  relation: z.string().optional(),
-  avatar: z.string().regex(/^[a-z0-9-]+$/),
-  voice: VoiceSchema,
-  brief: z.string().optional(),
-});
-
-const ScenarioSchema = z.object({
-  id: z.string().regex(/^[a-z0-9-]+$/),
-  mode: z.enum(["zor-konusma", "sahne", "satis"]),
-  title: z.string(),
-  difficulty: z.enum(["sakin", "endiseli", "ofkeli"]),
-  durationMin: z.number().int().min(3).max(15),
-  brief: z.string(),
-  learnerRole: z.string(),
-  character: z
-    .object({
-      name: z.string(),
-      age: z.number(),
-      relation: z.string(),
-      backstory: z.string().optional(),
-      quote: z.string().optional(),
-      personality: z.string(),
-      startEmotion: EmotionSchema,
-      startMood: z.number().min(0).max(100).optional(),
-      knows: z.string(),
-      hiddenInfo: z.array(z.string()),
-      questions: z.array(z.string()).optional(),
-      triggers: z.object({ onJargon: z.string(), onBluntNews: z.string(), onEmpathy: z.string(), onRush: z.string() }),
-      voice: VoiceSchema,
-      avatar: z.string().optional(),
-    })
-    .optional(),
-  question: z.string().optional(),
-  followUp: z.string().optional(),
-  followUps: z.array(z.string()).optional(),
-  counterparts: z.array(CounterpartSchema).optional(),
-  framework: z.enum(["SPIKES", "STAR", "SUNUM", "SATIS"]),
-  medicalFacts: z.string().optional(),
-});
-
 // Senaryolar modül yüklenirken doğrulanır: bozuk JSON uygulamayı hemen düşürür.
 export const SCENARIOS: Scenario[] = [zkKritikBaba, zkOfkeliOgul, sahneTanit, sahneStar, satisB2bYazilim].map(
   (s) => ScenarioSchema.parse(s) as Scenario,
 );
 
-/** Seçilen karşı kişiyle senaryo kimliği: "zk-kritik-baba~erkek". */
-export function scenarioIdFor(baseId: string, counterpartId: CounterpartId): string {
-  return `${baseId}~${counterpartId}`;
-}
+export { ScenarioSchema } from "./schema";
+export { scenarioIdFor } from "./ids";
 
 /** Seçeneği senaryoya uygular: ad, yaş, akrabalık, görsel, ses ve gerekiyorsa vaka özeti değişir. */
 export function applyCounterpart(base: Scenario, o: Counterpart): Scenario {
@@ -92,7 +40,8 @@ export function applyCounterpart(base: Scenario, o: Counterpart): Scenario {
  */
 export function getScenario(id: string): Scenario | undefined {
   const [baseId, cp, ...rest] = id.split("~");
-  const base = SCENARIOS.find((s) => s.id === baseId);
+  // Silinmiş eğitmen senaryoları listelenmez ama eski karneler açılabilsin diye bulunur.
+  const base = allScenarios().find((s) => s.id === baseId) ?? archivedCustomScenarios().find((s) => s.id === baseId);
   if (!base || rest.length) return undefined;
   if (cp === undefined) return base;
   const option = base.counterparts?.find((o) => o.id === cp);
@@ -105,8 +54,13 @@ export function withDefaultCounterpart(s: Scenario): Scenario {
   return applyCounterpart(s, s.counterparts[0]!);
 }
 
+/** Bütün temel senaryolar: hazırlar önce, sonra eğitmen senaryoları (eskiden yeniye). */
+export function allScenarios(): Scenario[] {
+  return [...SCENARIOS, ...loadCustomScenarios()];
+}
+
 export function scenariosByMode(mode: Mode): Scenario[] {
-  return SCENARIOS.filter((s) => s.mode === mode);
+  return allScenarios().filter((s) => s.mode === mode);
 }
 
 export function startMood(s: Scenario): number {

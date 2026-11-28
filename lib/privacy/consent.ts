@@ -2,12 +2,13 @@
 // Cihaz kimliği httpOnly çerezde; veritabanında yalnızca özeti (ownerHash) tutulur.
 import { getDb } from "@/lib/db";
 import { ownerHash } from "@/lib/privacy/crypto";
-import { parseRole, type RoleInfo } from "@/lib/role";
+import type { RoleInfo } from "@/lib/role";
+import { authRole } from "@/lib/role-auth";
 import { DEMO_SESSION_ID } from "@/lib/storage";
 
 export const DEVICE_COOKIE = "prova-cihaz";
 /** Aydınlatma metni değişince sürüm artırılır; eski sürüme verilen rıza yeniden istenir. */
-export const CONSENT_VERSION = "2026-11-28b"; // b: erkek karakter sesi için ElevenLabs eklendi
+export const CONSENT_VERSION = "2026-11-28c"; // c: ayrıntılı aydınlatma metni (/kvkk), yurt dışı aktarım riskleri, yapay zekâ ajanları
 
 export interface ConsentRecord { version: string; processing: boolean; transfer: boolean; grantedAt: string }
 
@@ -49,7 +50,7 @@ export interface Viewer extends RoleInfo { owner: string | null }
 
 export function viewerFromCookieHeader(header: string | null | undefined): Viewer {
   const device = readCookie(header, DEVICE_COOKIE);
-  return { ...parseRole(header), owner: device ? ownerHash(device) : null };
+  return { ...authRole(header), owner: device ? ownerHash(device) : null };
 }
 
 /** Karneyi görebilir mi: demo herkese açık; eğitmen hepsini; kullanıcı yalnızca kendi cihazında yaptıklarını. */

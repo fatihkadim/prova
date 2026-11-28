@@ -72,6 +72,8 @@ export interface Scenario {
     /** Görsel dosya adı kökü (public/characters/<avatar>-<duygu>.webp); yoksa addan türetilir. */
     avatar?: string;
   };
+  /** Eğitmenin senaryo üretici ajanla oluşturduğu senaryo (lib/scenarios/custom.ts). */
+  custom?: { createdBy: string; createdAt: string };
   question?: string;
   /** Açık karar: Sahne modunda mülakatçının tek takip sorusu. */
   followUp?: string;
@@ -169,6 +171,8 @@ export interface Evaluation {
   strengths: string[];
   suggestions: Suggestion[];
   summary: string;
+  /** Kanıt denetçisi (lib/agents/verifier.ts); eski karnelerde yok. */
+  review?: EvaluationReview;
 }
 
 export interface Session {
@@ -204,3 +208,35 @@ export const SALES_LABELS: Record<SalesKey, string> = {
   ITIRAZ: "İtirazı karşılama",
   KAPANIS: "Kapanış ve sonraki adım",
 };
+
+// ───────────── Yardımcı ajanlar (lib/agents) ─────────────
+
+export type DirectorPhase = "acilis" | "gelisme" | "doruk" | "kapanis";
+
+/** Yönetmen ajanının bir sonraki karakter turu için kararı. */
+export interface Direction {
+  phase: DirectorPhase;
+  /** Karaktere bu tur için kısa yönerge (kullanıcıya gösterilmez). */
+  guidance: string;
+  /** Bu turda açılmasına izin verilen gizli bilgi (1'den başlar); null = bu tur açma. */
+  revealHint: number | null;
+  /** Karakter konuşmayı şimdi bitirebilir mi? */
+  allowEnd: boolean;
+  /** Kullanıcının henüz yapmadığı, çerçeveye göre beklenen adımlar (kısa). */
+  pendingGoals: string[];
+}
+
+export type CoachKind = "empati" | "jargon" | "acele" | "soru" | "yapi" | "olumlu" | "diger";
+/** Canlı koçun tek fısıltısı. */
+export interface CoachHint { hint: string; kind: CoachKind; tone: "ipucu" | "uyari" | "tebrik"; source: "kural" | "ajan" }
+
+/** Kanıt denetçisinin karneye yaptığı düzeltme. */
+export interface ReviewCorrection { section: "spikes" | "sales" | "star"; key: string; from: StepStatus; to: StepStatus; reason: string }
+export interface EvaluationReview {
+  /** Denetçi çalıştı mı (kapalıysa ya da zaman aşımındaysa false). */
+  verified: boolean;
+  /** Değerlendirici denetçi geri bildirimiyle karneyi bir kez yeniden yazdı mı? */
+  revised: boolean;
+  corrections: ReviewCorrection[];
+  checkedAt: string;
+}

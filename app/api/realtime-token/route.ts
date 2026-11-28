@@ -2,8 +2,12 @@
 import { NextResponse } from "next/server";
 import { serverConfig } from "@/lib/config";
 import { realtimeSessionConfig } from "@/lib/stt/live/realtime-config";
+import { paidGate } from "@/lib/guard";
 
-export async function POST() {
+export async function POST(req: Request) {
+  // Her anahtar operatör hesabıyla açılır: rıza + kullanım sınırı.
+  const gate = paidGate(req, "realtime");
+  if ("response" in gate) return gate.response;
   if (serverConfig.liveSttProvider() === "mock") {
     return NextResponse.json({ clientSecret: "mock-ephemeral", expiresAt: Math.floor(Date.now() / 1000) + 600 });
   }

@@ -16,7 +16,7 @@ process.emitWarning = ((warning: string | Error, ...rest: unknown[]) => {
 // Çalışma anında yüklenir: paketleyici (webpack) node:sqlite'ı çözmeye çalışmaz, uyarı filtresi de önce kurulur.
 const { DatabaseSync } = process.getBuiltinModule("node:sqlite") as typeof import("node:sqlite");
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const MIGRATIONS: Record<number, string> = {
   1: `
@@ -51,10 +51,19 @@ const MIGRATIONS: Record<number, string> = {
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       session_id TEXT NOT NULL,
       actor      TEXT NOT NULL,       -- "sahibi" ya da "egitmen:<ad>"
-      action     TEXT NOT NULL,       -- goruntuleme | indirme | onay | silme
+      action     TEXT NOT NULL,       -- goruntuleme | indirme | onay | silme | asistan
       at         TEXT NOT NULL
     );
     CREATE INDEX access_log_session ON access_log(session_id, at);
+  `,
+  // 2: eski JSON aktarımının kalıcı kaydı (silinen karne dosyadan geri gelmesin) + erişim kaydı saklama süresi için dizin.
+  2: `
+    CREATE TABLE legacy_imports (
+      id          TEXT PRIMARY KEY,  -- data/sessions/*.json içindeki oturum kimliği
+      imported_at TEXT NOT NULL
+    );
+    INSERT OR IGNORE INTO legacy_imports (id, imported_at) SELECT id, created_at FROM sessions WHERE owner IS NULL;
+    CREATE INDEX access_log_at ON access_log(at);
   `,
 };
 

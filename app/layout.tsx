@@ -3,6 +3,8 @@ import { Ambient } from "@/components/Ambient";
 import { Spotlight } from "@/components/Spotlight";
 import { MotionGuard } from "@/components/MotionGuard";
 import { NavProgress } from "@/components/NavProgress";
+import { SiteFooter } from "@/components/SiteFooter";
+import { CookieNotice } from "@/components/CookieNotice";
 import { Suspense } from "react";
 import "./globals.css";
 
@@ -30,6 +32,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <NavProgress />
         </Suspense>
         {children}
+        <SiteFooter />
+        <CookieNotice />
       </body>
     </html>
   );

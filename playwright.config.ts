@@ -2,7 +2,7 @@ import { defineConfig, devices, chromium } from "@playwright/test";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { E2E_DATA_KEY, E2E_DB_PATH, E2E_DEVICE_ID } from "./tests/e2e/env";
+import { E2E_DATA_KEY, E2E_DB_PATH, E2E_DEVICE_ID, e2eSeenOrigins } from "./tests/e2e/env";
 
 // E2E-2 için kaydedilmiş demo sesi (Ek B madde 8). Yoksa Chrome'un sentetik sesi kullanılır.
 const fakeAudio = path.resolve("tests/fixtures/audio/zk-demo.wav");
@@ -36,7 +36,7 @@ export default defineConfig({
         // Rıza vermiş test cihazı (global-setup.ts); rıza ekranı testleri çerezsiz bağlam kullanır.
         { name: "prova-cihaz", value: E2E_DEVICE_ID, domain: "localhost", path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" },
       ],
-      origins: [],
+      origins: e2eSeenOrigins(),
     },
     permissions: ["microphone", "camera"],
     channel,

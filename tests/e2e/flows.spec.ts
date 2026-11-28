@@ -1,6 +1,7 @@
 // E2E — mock sağlayıcılarla (playwright.config.ts webServer env). proje.md 18.2.
 import { expect, test } from "@playwright/test";
 import { begin, asInstructor, createSession, answerSurvey } from "./helpers";
+import { e2eSeenOrigins } from "./env";
 
 test("E2E-1 Yazılı mod: senaryo → vaka → yazılı mod → 4 mesaj → Bitir → karne", async ({ page }) => {
   await page.goto("/");
@@ -121,7 +122,7 @@ test.describe("izin kartı (önceden verilmiş izin yok)", () => {
 });
 
 test.describe("rol girişi (rol seçilmemiş)", () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: { cookies: [], origins: e2eSeenOrigins() } });
 
   test("E2E-15 Rol yokken ana sayfa giriş ekranına gider; kullanıcı ve eğitmen girişi", async ({ page, request }) => {
     await createSession(request);

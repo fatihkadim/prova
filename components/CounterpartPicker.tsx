@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Scenario } from "@/lib/types";
-import { scenarioIdFor } from "@/lib/scenarios";
+import { scenarioIdFor } from "@/lib/scenarios/ids";
 import { CharacterAvatar } from "./CharacterAvatar";
 
 /**

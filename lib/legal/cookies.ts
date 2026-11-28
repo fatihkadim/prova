@@ -1,0 +1,77 @@
+// Uygulamanın tarayıcıda sakladığı HER şey (çerez + yerel depolama). Çerez politikası bu listeden üretilir;
+// yeni bir çerez ya da depolama anahtarı eklenirse buraya da eklenmelidir (tests/unit/legal-cookies.test.ts denetler).
+
+export type StorageKind = "Çerez (httpOnly)" | "Çerez" | "Yerel depolama (localStorage)" | "Oturum depolaması (sessionStorage)";
+export type CookieCategory = "Zorunlu" | "İşlevsel (tercih)";
+
+export interface StoredItem {
+  name: string;
+  kind: StorageKind;
+  category: CookieCategory;
+  purpose: string;
+  content: string;
+  duration: string;
+  party: "Birinci taraf";
+  personal: boolean;
+}
+
+export const STORED_ITEMS: StoredItem[] = [
+  {
+    name: "prova-cihaz", kind: "Çerez (httpOnly)", category: "Zorunlu", party: "Birinci taraf", personal: true,
+    purpose: "Açık rızanızı ve karnelerinizin bu cihaza ait olduğunu tanımak. Bu çerez olmadan karneleriniz size gösterilemez.",
+    content: "Rastgele üretilmiş cihaz kimliği. Sunucuda yalnızca bu kimliğin geri döndürülemez özeti (SHA-256) tutulur; adınız ya da başka bir bilginiz yoktur.",
+    duration: "1 yıl ya da rızanızı geri çekene kadar (geri çekince silinir)",
+  },
+  {
+    name: "prova-rol", kind: "Çerez", category: "Zorunlu", party: "Birinci taraf", personal: false,
+    purpose: "Giriş ekranında seçtiğiniz rolü (öğrenci / eğitmen) hatırlamak ve size uygun ekranları göstermek.",
+    content: "\"ogrenci\" ya da \"egitmen\"",
+    duration: "1 yıl",
+  },
+  {
+    name: "prova-ad", kind: "Çerez", category: "Zorunlu", party: "Birinci taraf", personal: true,
+    purpose: "Eğitmenin adını ekranda ve karne erişim kayıtlarında göstermek (öğrenciler için boştur).",
+    content: "Eğitmenin girdiği ad (en fazla 60 karakter)",
+    duration: "1 yıl",
+  },
+  {
+    name: "prova-egitmen", kind: "Çerez (httpOnly)", category: "Zorunlu", party: "Birinci taraf", personal: true,
+    purpose: "Eğitmen girişinin sunucu tarafından doğrulandığını kanıtlamak. Karnelere eğitmen olarak erişim yalnızca bu çerezle verilir; öğrenciler için yoktur.",
+    content: "Eğitmenin adı, bitiş zamanı ve sunucunun gizli anahtarla attığı imza (HMAC-SHA256). Şifre içermez.",
+    duration: "30 gün ya da kullanıcı rolüne geçene kadar",
+  },
+  {
+    name: "prova-theme", kind: "Yerel depolama (localStorage)", category: "İşlevsel (tercih)", party: "Birinci taraf", personal: false,
+    purpose: "Seçtiğiniz açık / koyu temayı hatırlamak.",
+    content: "\"light\" ya da \"dark\"",
+    duration: "Siz silene kadar (tarayıcı ayarlarından)",
+  },
+  {
+    name: "prova-self-rating:<karne>", kind: "Yerel depolama (localStorage)", category: "İşlevsel (tercih)", party: "Birinci taraf", personal: true,
+    purpose: "Karneyi görmeden önce verdiğiniz öz değerlendirme puanını yalnızca bu cihazda saklamak; sunucuya gönderilmez.",
+    content: "1–5 arası puan",
+    duration: "Siz silene kadar",
+  },
+  {
+    name: "prova-tur:<sayfa>", kind: "Yerel depolama (localStorage)", category: "İşlevsel (tercih)", party: "Birinci taraf", personal: false,
+    purpose: "Tanıtım turunu gördüğünüzü hatırlamak; tur her açılışta yeniden başlamasın.",
+    content: "\"1\"",
+    duration: "Siz silene kadar",
+  },
+  {
+    name: "prova-cerez-bilgi", kind: "Yerel depolama (localStorage)", category: "İşlevsel (tercih)", party: "Birinci taraf", personal: false,
+    purpose: "Çerez bilgilendirmesini kapattığınızı hatırlamak.",
+    content: "Metin sürümü",
+    duration: "Siz silene kadar",
+  },
+  {
+    name: "prova-motion", kind: "Oturum depolaması (sessionStorage)", category: "İşlevsel (tercih)", party: "Birinci taraf", personal: false,
+    purpose: "Bilgisayarınız animasyonlara yetişemiyorsa arka plan hareketini bu sekmede durdurmak.",
+    content: "\"low\"",
+    duration: "Sekme kapanınca silinir",
+  },
+];
+
+/** Çerez bilgilendirmesinin sürümü: liste değişince bilgilendirme yeniden gösterilir. */
+export const COOKIE_NOTICE_VERSION = "2026-11-28";
+export const COOKIE_NOTICE_KEY = "prova-cerez-bilgi";

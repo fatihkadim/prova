@@ -12,8 +12,10 @@ export function isTcKimlik(digits: string): boolean {
   return d.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === d[10];
 }
 
-const RULES: { re: RegExp; label: string; check?: (m: string) => boolean }[] = [
-  { re: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, label: "[E-POSTA]" },
+const RULES: { re: RegExp; label: string; check?: (m: string) => boolean; needs?: string }[] = [
+  // Uzunlukları sınırlı parçalar + "@" ön denetimi: '@' içermeyen uzun bir kelime dizisinde
+  // desenin her konumdan yeniden denenip karesel sürede çalışması (sunucuyu kilitlemesi) önlenir.
+  { re: /(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}/g, label: "[E-POSTA]", needs: "@" },
   { re: /\bTR\s?\d{2}(?:\s?\d{4}){5}\s?\d{2}\b/gi, label: "[IBAN]" },
   { re: /(?<!\d)[1-9](?:\s?\d){10}(?!\d)/g, label: "[TC KİMLİK]", check: (m) => isTcKimlik(m.replace(/\s/g, "")) },
   // 05xx xxx xx xx, +90 5xx…, 0 (5xx) … ; boşluk/tire/parantez serbest
@@ -23,6 +25,7 @@ const RULES: { re: RegExp; label: string; check?: (m: string) => boolean }[] = [
 export function maskPII(text: string): string {
   let out = text;
   for (const r of RULES) {
+    if (r.needs && !out.includes(r.needs)) continue;
     out = out.replace(r.re, (m) => (!r.check || r.check(m) ? r.label : m));
   }
   return out;

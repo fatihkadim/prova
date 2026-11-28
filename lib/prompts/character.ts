@@ -1,4 +1,5 @@
-import type { DialogueLine, Scenario } from "@/lib/types";
+import type { DialogueLine, Direction, Scenario } from "@/lib/types";
+import { directionPromptSection } from "@/lib/agents/director";
 import { characterRole } from "@/lib/labels";
 import { startMood } from "@/lib/scenarios";
 
@@ -21,8 +22,14 @@ somut kanıt iste, bütçe ve risk konusunda temkinli ol. Ürünü sen anlatma; 
   empathy: "Kullanıcı sorununu gerçekten anlamaya çalışır, ihtiyacını kendi sözleriyle özetlerse",
 };
 
-/** Karakter sistem prompt'u — proje.md 9.1. */
-export function buildCharacterSystemPrompt(s: Scenario): string {
+/** Karakter sistem prompt'u — proje.md 9.1. Yönetmen kararı varsa sona "yönetmen notu" eklenir. */
+export function buildCharacterSystemPrompt(s: Scenario, direction?: Direction | null): string {
+  const base = buildBaseCharacterPrompt(s);
+  return direction && s.character ? `${base}
+${directionPromptSection(s, direction)}` : base;
+}
+
+function buildBaseCharacterPrompt(s: Scenario): string {
   const c = s.character;
   if (!c) return buildInterviewerSystemPrompt(s);
   const t = s.mode === "satis" ? SALES_TEXT : CARE_TEXT;
