@@ -15,6 +15,7 @@ export function TopBar({ children }: { children?: React.ReactNode }) {
         </Link>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {children}
+          <Link href="/karneler" className="btn-outline" data-testid="nav-reports">Karnelerim</Link>
           <RoleChip />
           <ThemeToggle />
         </div>

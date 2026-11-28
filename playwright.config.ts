@@ -2,6 +2,7 @@ import { defineConfig, devices, chromium } from "@playwright/test";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import { E2E_DATA_KEY, E2E_DB_PATH, E2E_DEVICE_ID } from "./tests/e2e/env";
 
 // E2E-2 için kaydedilmiş demo sesi (Ek B madde 8). Yoksa Chrome'un sentetik sesi kullanılır.
 const fakeAudio = path.resolve("tests/fixtures/audio/zk-demo.wav");
@@ -21,6 +22,8 @@ const channel = pickChannel();
 
 export default defineConfig({
   testDir: "tests/e2e",
+  // Test cihazı için açık rızayı önceden kaydeder (tests/e2e/global-setup.ts).
+  globalSetup: "./tests/e2e/global-setup.ts",
   timeout: 120_000,
   workers: 1,
   reporter: [["list"], ["html", { open: "never" }]],
@@ -28,7 +31,11 @@ export default defineConfig({
     baseURL: "http://localhost:3100",
     // Rol seçilmiş gelir (yoksa "/" giriş ekranına yönlenir). Eğitmen testleri helpers.asInstructor kullanır.
     storageState: {
-      cookies: [{ name: "prova-rol", value: "ogrenci", domain: "localhost", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" }],
+      cookies: [
+        { name: "prova-rol", value: "ogrenci", domain: "localhost", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" },
+        // Rıza vermiş test cihazı (global-setup.ts); rıza ekranı testleri çerezsiz bağlam kullanır.
+        { name: "prova-cihaz", value: E2E_DEVICE_ID, domain: "localhost", path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" },
+      ],
       origins: [],
     },
     permissions: ["microphone", "camera"],
@@ -64,6 +71,9 @@ export default defineConfig({
       NEXT_DIST_DIR: ".next-e2e",
       // Proje dışında: proje içine yazılan dosyalar dev sunucusunda Fast Refresh tetikleyip yönlendirmeyi bozuyordu.
       SESSIONS_DIR: path.join(os.tmpdir(), "prova-sessions-e2e"),
+      // E2E kendi veritabanını ve sabit test anahtarını kullanır (gerçek kayıtlara ve anahtara dokunmaz).
+      DB_PATH: E2E_DB_PATH,
+      DATA_ENCRYPTION_KEY: E2E_DATA_KEY,
       DEMO_REPLAY: "1",
     },
   },

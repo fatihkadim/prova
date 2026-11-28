@@ -15,6 +15,8 @@ export const WARMUP_TARGETS = [
   // Rol çerezi olmadan "/" girişe yönlendirir (middleware) ve ana sayfa derlenmez; çerezle gerçek sayfa açılır.
   { method: "GET", path: "/", cookie: "prova-rol=ogrenci" },
   { method: "GET", path: "/egitmen", cookie: "prova-rol=egitmen" }, // yalnız oturum listesini okur, yazmaz
+  { method: "GET", path: "/karneler" }, // yalnız oturum listesini okur, yazmaz
+  { method: "GET", path: "/onay" }, // aydınlatma metni + rıza formu (yalnız okur)
   { method: "GET", path: "/case/zk-kritik-baba" },
   { method: "GET", path: "/session/zk-kritik-baba?giris=ses" },
   { method: "GET", path: "/report/isinma" }, // olmayan oturum → 404: karne sayfası + 404 sayfası derlenir
@@ -26,6 +28,7 @@ export const WARMUP_TARGETS = [
   { method: "GET", path: "/api/evaluate" },
   { method: "GET", path: "/api/transcribe" },
   { method: "GET", path: "/api/realtime-token" },
+  { method: "GET", path: "/api/consent" }, // yalnız rıza durumunu okur
   { method: "GET", path: "/api/sessions?id=isinma" }, // geçersiz/olmayan kimlik → 4xx, diske yazmaz
   { method: "GET", path: "/api/sessions/isinma/transcript?format=yok" }, // geçersiz format → 400
 ];

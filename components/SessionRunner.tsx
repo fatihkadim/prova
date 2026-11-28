@@ -27,10 +27,6 @@ import { TextModeChat } from "./TextModeChat";
 import { TopBar } from "./TopBar";
 import { CameraPreview, type CameraState } from "./CameraPreview";
 
-const WAIT_CLIP: Partial<Record<Emotion, "hmm" | "sigh_soft" | "sigh_heavy">> = {
-  endiseli: "hmm", uzgun: "sigh_heavy", agliyor: "sigh_heavy", sakin: "hmm", rahatlamis: "sigh_soft",
-};
-
 interface Engine {
   timeline: SessionTimeline;
   player: CharacterPlayer;
@@ -54,7 +50,9 @@ interface Engine {
   /** Bu konuşma parçası karakter konuşurken mi başladı? */
   segmentDuringPlayback: boolean;
   /** Karakter konuşurken ses algılandı; gerçek konuşma olduğu (yankı olmadığı) doğrulanınca araya girme sayılır. */
-  pendingBarge: { t: number; turn: number } | null;
+  pendingBarge: PendingBarge | null;
+  /** Cevabı henüz gelmemiş karakter isteği: kullanıcı cümlesine ek yaparsa iptal edilip birleşik metinle yeniden sorulur. */
+  inflight: { ctrl: AbortController; line: DialogueLine } | null;
   /** Kullanıcının son susma anı (ms) — gecikme ölçümü. */
   userDoneAt: number | null;
   /** Her tur: kullanıcı sustu → karakter sesi duyuldu (ms). */
@@ -63,6 +61,19 @@ interface Engine {
 
 /** Karakter sustuktan sonra bu süre içinde gelen metin hâlâ yankı şüphelisi. */
 const ECHO_TAIL_MS = 1500;
+/** Karakter konuşurken kullanıcı sesi bu kadar sürerse karakter cümlenin ortasında durup dinler. */
+const BARGE_HOLD_MS = 600;
+/** Kullanıcı sustuktan sonra metin bu süre içinde gelmezse ses gürültü sayılır, karakter devam eder. */
+const BARGE_VERDICT_MS = 3000;
+
+interface PendingBarge {
+  t: number;
+  turn: number;
+  /** speech_end anı (metin speech_end'den SONRA gelir; doğrulanırsa timeline'a bu anla yazılır). */
+  endT: number | null;
+  holdTimer: number | null;
+  verdictTimer: number | null;
+}
 
 export interface SessionRunnerProps {
   scenario: Scenario;
@@ -123,7 +134,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
         stt: null, recorder: null, stream: null, stopPitch: null, camStream: null, gaze: null, audioCtx: null,
         dialogue: [], turns: [], mood: startMood, emotion: scenario.character?.startEmotion ?? "sakin",
         queue: Promise.resolve(), finished: false,
-        sttLog: [], lastCharEndAt: -Infinity, segmentDuringPlayback: false, pendingBarge: null,
+        sttLog: [], lastCharEndAt: -Infinity, segmentDuringPlayback: false, pendingBarge: null, inflight: null,
         userDoneAt: null, turnLatencyMs: [],
       };
     }
@@ -156,7 +167,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     setDialogue(e.dialogue);
   }, [getEngine]);
 
-  /** Karakter turu: /api/character → duygu çizgisi → klip + /api/tts. */
+  /** Karakter turu: /api/character → duygu çizgisi → /api/tts. */
   const speakCharacter = useCallback(async (turn: CharacterTurn) => {
     const e = getEngine();
     if (e.finished) return; // "Bitir"den sonra gelen cevap ne konuşulur ne transkripte eklenir
@@ -170,7 +181,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     setCurve((c) => [...c, { t: t / 1000, mood: turn.mood }]);
     pushLine({ speaker: "character", text: turn.text, t, emotion: turn.emotion, mood: turn.mood });
 
-    // TTS isteği hemen başlar; duygu klibi bu sırada çalar (gecikmeyi gizler). Ses inerken çalmaya başlanır.
+    // TTS isteği hemen başlar; ses inerken çalmaya başlanır.
     let url: string | null = null;
     const ttsUrl = (async (): Promise<string | null> => {
       try {
@@ -197,7 +208,8 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       }
     })();
     setStatus("konusuyor");
-    await e.player.playTurn(turnNo, turn.emotion, turn.clip, ttsUrl);
+    // Hazır duygu klibi çalınmaz: cümleden kopuk "hmm"/iç çekme sesleri yapay duyuluyordu. Duygu sesin tonunda.
+    await e.player.playTurn(turnNo, turn.emotion, null, ttsUrl);
     if (url) URL.revokeObjectURL(url);
     if (!e.finished) setStatus("dinliyor");
   }, [getEngine, pushLine, scenario.id]);
@@ -275,30 +287,51 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     }
   }, [getEngine, router, scenario.id, scenario.mode, stopCamera]);
 
-  /** Kullanıcı cümlesi geldi (STT final ya da yazılı mod). Turlar sırayla işlenir. */
+  /**
+   * Kullanıcı cümlesi geldi (STT final ya da yazılı mod). Turlar sırayla işlenir.
+   * Karakter henüz cevap vermeden kullanıcı sözüne devam ederse (VAD cümleyi ikiye böldü ya da kullanıcı ekleme yaptı)
+   * bekleyen istek iptal edilir ve iki parça tek cümle olarak sorulur: karakter her parçaya ayrı cevap vermez.
+   */
   const handleUserText = useCallback((text: string) => {
     const e = getEngine();
     if (e.finished || !text.trim()) return;
-    const userLine: DialogueLine = { speaker: "user", text: text.trim(), t: e.timeline.now() };
+    let userLine: DialogueLine = { speaker: "user", text: text.trim(), t: e.timeline.now() };
     if (!e.stt) e.userDoneAt = userLine.t; // yazılı mod: gönderme anı (sesli modda speech_end anı kullanılır)
-    const history = e.dialogue;
-    pushLine(userLine);
+    if (e.inflight) {
+      const prev = e.inflight.line;
+      e.inflight.ctrl.abort();
+      e.inflight = null;
+      userLine = { ...prev, text: `${prev.text} ${userLine.text}` };
+      e.dialogue = e.dialogue.filter((l) => l !== prev);
+    }
+    const ctrl = new AbortController();
+    const line = userLine;
+    e.inflight = { ctrl, line };
+    pushLine(line);
     setPartial("");
     e.queue = e.queue.then(async () => {
+      if (ctrl.signal.aborted || e.finished) return;
+      // Geçmiş istek anında alınır: önceki karakter cevabı (sırada beklerken eklenmiş olsa da) dahil olsun.
+      const history = e.dialogue.slice(0, Math.max(0, e.dialogue.indexOf(line)));
       setStatus("dusunuyor");
       try {
         const res = await fetch("/api/character", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ scenarioId: scenario.id, history, userText: userLine.text, prevMood: e.mood }),
+          body: JSON.stringify({ scenarioId: scenario.id, history, userText: line.text, prevMood: e.mood }),
+          signal: ctrl.signal,
         });
         const turn = (await res.json()) as CharacterTurn;
+        if (ctrl.signal.aborted) return;
+        if (e.inflight?.ctrl === ctrl) e.inflight = null;
         await speakCharacter(turn);
         if (turn.end) {
           setNotice(`${characterName} konuşmayı bitirdi. Karne hazırlanıyor…`);
           await finish();
         }
       } catch {
+        if (ctrl.signal.aborted) return; // kullanıcı cümlesine ekleme yaptı; birleşik istek zaten sırada
+        if (e.inflight?.ctrl === ctrl) e.inflight = null;
         setNotice("Karakter cevap veremedi, tekrar deneyin.");
         setStatus("dinliyor");
       }
@@ -369,11 +402,52 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
         const stt = createLiveSTT(live, () => e.timeline.now());
         const lastCharText = () => [...e.dialogue].reverse().find((l) => l.speaker === "character")?.text ?? null;
         const inEchoWindow = () => e.player.isPlaying || e.timeline.now() - e.lastCharEndAt < ECHO_TAIL_MS;
+        const clearBargeTimers = (b: PendingBarge) => {
+          if (b.holdTimer !== null) window.clearTimeout(b.holdTimer);
+          if (b.verdictTimer !== null) window.clearTimeout(b.verdictTimer);
+        };
+        /** Yankı/gürültüymüş: araya girme sayılmaz, karakter kaldığı yerden devam eder. */
+        const rejectBarge = () => {
+          const b = e.pendingBarge;
+          if (!b) return;
+          clearBargeTimers(b);
+          e.pendingBarge = null;
+          e.player.resume();
+        };
+        /** Gerçek konuşma doğrulandı: karakter susar, kullanıcının sözü sayılır. */
+        const confirmBarge = () => {
+          const b = e.pendingBarge;
+          if (!b) return;
+          clearBargeTimers(b);
+          e.pendingBarge = null;
+          e.timeline.push({ t: b.t, type: "user_speech_start" });
+          e.timeline.push({ t: b.t, type: "barge_in", turn: b.turn });
+          if (b.endT !== null) {
+            e.timeline.push({ t: b.endT, type: "user_speech_end" });
+            e.userDoneAt = b.endT;
+          }
+          setMarkers((m) => [...m, { t: b.t / 1000, label: "araya girme" }]);
+          // Karakter cümlesini bitiremedi: bir sonraki cevabında bunu bilsin (aynı cümleyi baştan tekrarlamasın).
+          const idx = e.dialogue.map((l) => l.speaker).lastIndexOf("character");
+          if (idx >= 0 && e.player.isPlaying) {
+            e.dialogue = e.dialogue.map((l, i) => (i === idx ? { ...l, interrupted: true } : l));
+            setDialogue(e.dialogue);
+          }
+          e.player.bargeIn();
+          setStatus(b.endT !== null ? "dusunuyor" : "dinliyor");
+        };
         stt.on("speech_start", (t) => {
           if (e.player.isPlaying && e.player.playingTurn !== null) {
             // Karakter konuşurken ses: kullanıcı mı, hoparlör yankısı mı? Metin gelince karar verilir.
+            // Bu arada gerçek bir insan gibi davran: önce sesini kıs, konuşma sürerse cümlenin ortasında dur.
+            if (e.pendingBarge) clearBargeTimers(e.pendingBarge);
             e.segmentDuringPlayback = true;
-            e.pendingBarge = { t, turn: e.player.playingTurn };
+            e.player.duck();
+            e.pendingBarge = {
+              t, turn: e.player.playingTurn, endT: null, verdictTimer: null,
+              holdTimer: window.setTimeout(() => e.player.hold(), BARGE_HOLD_MS),
+            };
+            setStatus("dinliyor");
             return;
           }
           e.segmentDuringPlayback = inEchoWindow();
@@ -381,16 +455,16 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
           setStatus("dinliyor");
         });
         stt.on("speech_end", (t) => {
-          if (e.pendingBarge) {
-            // Doğrulanmadı → yankı/gürültü; araya girme sayılmaz, karakter konuşmaya devam eder.
-            e.pendingBarge = null;
+          const b = e.pendingBarge;
+          if (b) {
+            // Metin speech_end'den sonra gelir; karar onu bekler. Hiç gelmezse gürültü sayılır.
+            b.endT = t;
+            if (b.verdictTimer === null) b.verdictTimer = window.setTimeout(rejectBarge, BARGE_VERDICT_MS);
             return;
           }
           e.timeline.push({ t, type: "user_speech_end" });
           e.userDoneAt = t;
           setStatus("dusunuyor");
-          const clip = WAIT_CLIP[e.emotion];
-          if (clip && !e.player.isPlaying) void e.player.playFiller(clip);
         });
         stt.on("partial", (text) => {
           const echoWin = e.segmentDuringPlayback || inEchoWindow();
@@ -398,38 +472,22 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
             setPartial("");
             return;
           }
-          if (e.pendingBarge && tokenizeTr(text).length >= 2) {
-            // Karakterin cümlesinde olmayan kelimeler → gerçekten kullanıcı konuşuyor: araya girme.
-            const { t, turn } = e.pendingBarge;
-            e.pendingBarge = null;
-            e.timeline.push({ t, type: "user_speech_start" });
-            e.timeline.push({ t, type: "barge_in", turn });
-            setMarkers((m) => [...m, { t: t / 1000, label: "araya girme" }]);
-            e.player.bargeIn();
-            setStatus("dinliyor");
-          }
+          // Karakterin cümlesinde olmayan kelimeler → gerçekten kullanıcı konuşuyor: araya girme.
+          if (e.pendingBarge && tokenizeTr(text).length >= 2) confirmBarge();
           if (!e.pendingBarge) setPartial(text);
         });
         stt.on("final", (text) => {
           const duringPlayback = e.segmentDuringPlayback || inEchoWindow();
           const reason = dropReason(text, lastCharText(), duringPlayback);
           e.sttLog.push({ t: e.timeline.now(), text, dropped: reason, duringPlayback });
-          if (!reason && e.pendingBarge) {
-            // Ara metin gelmeden nihai metin geldi ve yankı değil → gerçek araya girme.
-            const { t, turn } = e.pendingBarge;
-            e.pendingBarge = null;
-            e.timeline.push({ t, type: "user_speech_start" });
-            e.timeline.push({ t, type: "barge_in", turn });
-            setMarkers((m) => [...m, { t: t / 1000, label: "araya girme" }]);
-            e.player.bargeIn();
-          }
           if (reason) {
-            // Gürültü / yankı / model uydurması: kullanıcı cümlesi sayma, dinlemeye dön.
-            e.pendingBarge = null;
+            // Gürültü / yankı / model uydurması: kullanıcı cümlesi sayma, karakter devam etsin.
+            rejectBarge();
             setPartial("");
             if (!e.finished && !e.player.isPlaying) setStatus("dinliyor");
             return;
           }
+          confirmBarge();
           handleUserText(text);
         });
         stt.on("error", () => void switchToText("Canlı ses bağlantısı koptu; yazılı moda geçildi. Karakter ve karne aynı şekilde çalışır."));

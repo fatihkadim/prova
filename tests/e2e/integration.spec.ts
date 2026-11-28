@@ -11,6 +11,8 @@ test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur �
   await page.getByTestId("scenario-zk-kritik-baba").click();
   await expect(page.getByTestId("start-voice")).toBeEnabled(); // izinler config'de önceden verili
   await page.getByTestId("perm-cam").click(); // kamera isteğe bağlı: kullanıcı açar
+  // İzin eşzamansız gelir; "verildi" olmadan Başla'ya basılırsa adrese kamera=1 eklenmez.
+  await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "verildi");
   await page.getByTestId("start-voice").click();
   // Dev sunucusu oturum sayfasını ilk açılışta derler; yönlendirme birkaç saniye sürebilir.
   await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=ses&kamera=1/, { timeout: 30_000 });

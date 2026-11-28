@@ -1,7 +1,7 @@
 // INT-PIPE — bir provanın baştan sona bütün sunucu adımları, her senaryo için ayrı ayrı.
 // Gerçek route handler'lar + mock sağlayıcılar + geçici oturum klasörü (tests/int/setup.ts).
 // Tek tek: npx vitest run --project int -t "INT-PIPE zk-kritik-baba"
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { POST as characterPOST } from "@/app/api/character/route";
 import { POST as ttsPOST } from "@/app/api/tts/route";
 import { POST as transcribePOST } from "@/app/api/transcribe/route";
@@ -12,8 +12,17 @@ import { loadSessionOrDemo } from "@/lib/demo";
 import { SCENARIOS, startMood } from "@/lib/scenarios";
 import type { CharacterTurn, CharacterTurnLog, DialogueLine, Evaluation, Session, TimelineEvent, WhisperWord } from "@/lib/types";
 
-const json = (url: string, body: unknown, method = "POST") =>
-  new Request(`http://test${url}`, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+import { consentCookie, INSTRUCTOR_COOKIE } from "./viewer";
+
+/** Rıza vermiş test cihazının çerezi (kayıt ve okuma bu cihaz adına yapılır). */
+let me = "";
+beforeAll(async () => {
+  me = await consentCookie();
+});
+
+const json = (url: string, body: unknown, method = "POST", cookie = me) =>
+  new Request(`http://test${url}`, { method, headers: { "content-type": "application/json", cookie }, body: JSON.stringify(body) });
+const get = (url: string, cookie = me) => new Request(`http://test${url}`, { headers: { cookie } });
 
 const USER_LINES = [
   "Merhaba, ben Ayşe, babanızın hemşiresiyim. Şöyle oturalım mı?",
@@ -107,21 +116,21 @@ for (const scenario of SCENARIOS) {
       expect(res.status).toBe(201);
       saved = (await res.json()) as Session;
       expect(saved.mode).toBe(scenario.mode);
-      const got = (await (await sessionsGET(new Request(`http://test/api/sessions?id=${saved.id}`))).json()) as Session;
+      const got = (await (await sessionsGET(get(`/api/sessions?id=${saved.id}`))).json()) as Session;
       expect(got.dialogue).toEqual(dialogue);
       expect(got.metrics.gaze).toEqual({ atCameraRatio: 0.67 });
       expect(got.evaluation.framework).toBe(scenario.framework);
-      const list = (await (await sessionsGET(new Request("http://test/api/sessions"))).json()) as { id: string; approved: boolean }[];
+      const list = (await (await sessionsGET(get("/api/sessions"))).json()) as { id: string; approved: boolean }[];
       expect(list.find((s) => s.id === saved.id)?.approved).toBe(false);
     });
 
     it("7) eğitmen onayı ve düzeltmesi kaydedilir; karne sayfasının okuduğu kaynak güncel", async () => {
-      const res = await sessionsPATCH(json("/api/sessions", { id: saved.id, instructor: { approved: true, edits: { summary: "Eğitmen notu" }, note: "iyi" } }, "PATCH"));
+      const res = await sessionsPATCH(json("/api/sessions", { id: saved.id, instructor: { approved: true, edits: { summary: "Eğitmen notu" }, note: "iyi" } }, "PATCH", INSTRUCTOR_COOKIE));
       expect(res.status).toBe(200);
       const fromPage = await loadSessionOrDemo(saved.id);
       expect(fromPage?.instructor?.approved).toBe(true);
       expect(fromPage?.instructor?.edits.summary).toBe("Eğitmen notu");
-      const list = (await (await sessionsGET(new Request("http://test/api/sessions"))).json()) as { id: string; approved: boolean }[];
+      const list = (await (await sessionsGET(get("/api/sessions"))).json()) as { id: string; approved: boolean }[];
       expect(list.find((s) => s.id === saved.id)?.approved).toBe(true);
     });
   });

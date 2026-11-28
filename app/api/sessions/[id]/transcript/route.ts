@@ -1,5 +1,6 @@
 // GET /api/sessions/<id>/transcript?format=pdf|docx|txt → transkripti indirilebilir dosya olarak döner.
-import { loadSessionOrDemo } from "@/lib/demo";
+import { loadSessionRecord, logAccess } from "@/lib/storage";
+import { actorLabel, canView, viewerFromCookieHeader } from "@/lib/privacy/consent";
 import { characterName, getScenario } from "@/lib/scenarios";
 import { contentDisposition, transcriptDoc, transcriptDocx, transcriptFileName, transcriptPdf, transcriptTxt, type TranscriptFormat } from "@/lib/export/transcript";
 
@@ -17,8 +18,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (format !== "pdf" && format !== "docx" && format !== "txt") {
     return Response.json({ error: "format pdf, docx ya da txt olmalı" }, { status: 400 });
   }
-  const session = await loadSessionOrDemo(id);
-  if (!session) return Response.json({ error: "Oturum bulunamadı" }, { status: 404 });
+  const rec = await loadSessionRecord(id);
+  const viewer = viewerFromCookieHeader(req.headers.get("cookie"));
+  if (!rec || !canView(viewer, id, rec.owner)) return Response.json({ error: "Oturum bulunamadı" }, { status: 404 });
+  const session = rec.session;
+  logAccess(id, actorLabel(viewer, rec.owner), "indirme");
 
   const scenario = getScenario(session.scenarioId);
   const title = scenario?.title ?? session.scenarioId;

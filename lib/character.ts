@@ -1,7 +1,7 @@
 // Karakter turu: prompt → LLM → zod doğrulama → rolden çıkma kontrolü → güvenli geri dönüş.
 import type { CharacterTurn, DialogueLine, Emotion, Scenario } from "@/lib/types";
 import { serverConfig, THRESHOLDS, TIMEOUTS } from "@/lib/config";
-import { buildCharacterSystemPrompt, historyToMessages } from "@/lib/prompts/character";
+import { buildCharacterSystemPrompt, historyToMessages, withInterruptMark } from "@/lib/prompts/character";
 import { CharacterTurnSchema, extractJson, limitMoodDelta } from "@/lib/schemas";
 import { completeWithTimeout, getLLMProvider, type LLMProvider } from "@/lib/llm/client";
 import type { CharacterHint } from "@/lib/llm/mock";
@@ -68,7 +68,7 @@ export async function runCharacterTurn(
     kind: "character", scenario, userText, prevMood: prev.mood,
     turnIndex: history.filter((h) => h.speaker === "user").length,
   };
-  const messages = [...historyToMessages(history), { role: "user" as const, content: userText }];
+  const messages = [...historyToMessages(history), { role: "user" as const, content: withInterruptMark(userText, history[history.length - 1]) }];
   let lastReason = "";
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {

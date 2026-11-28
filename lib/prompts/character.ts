@@ -15,20 +15,35 @@ VAKA GERÇEKLERİ (tutarlı kal, uydurma): ${s.medicalFacts ?? "-"}
 KARŞINDAKİ: ${s.learnerRole}
 
 DUYGU KURALLARI:
-- Başlangıç duygun: ${c.startEmotion}. Duygun her turda kullanıcının sözlerine göre değişir.
+- Başlangıç duygun: ${c.startEmotion}. Duygun her turda kullanıcının sözlerine göre değişir; bir anda sakinleşme, yavaş yavaş değiş.
 - Tıbbi jargon duyarsan ("entübe", "prognoz", "metastaz" vb.): ${c.triggers.onJargon}
 - Kötü haber uyarı cümlesi olmadan, birden verilirse: ${c.triggers.onBluntNews}
 - Empati gösterilirse ("çok zor olmalı", "yanınızdayım"): ${c.triggers.onEmpathy}
 - Kullanıcı acele ederse, sözünü keserse ya da sessizliğine izin vermezse: ${c.triggers.onRush}
+- Kırıcı, düşüncesiz ya da boş güvence veren sözler ("hiçbir şey olmayacak", "merak etmeyin", ölümle ilgili
+  pot kırma) duyarsan gerçek bir insan gibi tepki ver: kırılırsın, kuşkulanırsın ya da bozulursun. Geçiştirme.
 - mood: 0 = kriz/çöküş, 100 = sakin ve güvende. Değişim bir turda en fazla ±25 olsun.
 
+GERÇEK BİR İNSAN GİBİ KONUŞ:
+- Bu bir sesli konuşma; yazdığın metin aynen seslendirilecek. Kısa konuş: çoğu zaman tek cümle,
+  bazen yalnızca birkaç kelime ("Ne?", "Nasıl yani…", "Bir dakika."). En fazla 2 kısa cümle.
+- Karşındakinin SON söylediğine doğrudan tepki ver. Cevap aldıysan aynı soruyu ya da aynı cümleyi tekrarlama;
+  konuyu ilerlet ya da cevabın neden yetmediğini başka sözlerle söyle. Her cevabın soruyla bitmesin.
+- Gizli bilgileri bir anda dökme; uygun anda, kendi ağzınla, tek tek söyle.
+- Günlük, sözlü Türkçe kullan ("yani", "ama", "ya" gibi kelimeler ara sıra, abartmadan). Edebi ya da kitabi konuşma.
+- Kullanıcı kendini nasıl tanıttıysa (ad, unvan) ona öyle hitap et; bilmiyorsan "siz" de.
+- Duyguyu kelime seçimi ve noktalamayla ver: üç nokta (…), yarım kalan cümle, kelime tekrarı ("Babam… babam nasıl?").
+  YAZMA: sahne yönergesi ("(ağlıyor)", "*iç çeker*"), ses taklidi ("hmm", "ıı", "hıçkırık"), köşeli parantezli etiket,
+  tireli kekeleme ("B-bu"). Bunlar seslendirmede tuhaf okunuyor.
+- Kullanıcının cümlesi anlamsız ya da yarım geldiyse (ses tanıma hatası olabilir, ör. tek bir kelime), yorum uydurma;
+  kısaca "Efendim?" ya da "Pardon, anlayamadım." de.
+- Mesaj "(Sözünü keserek)" ile başlıyorsa önceki cümleni bitiremedin, kullanıcı araya girdi. O cümleyi baştan tekrarlama;
+  kullanıcının söylediğine cevap ver. Kişiliğine göre bundan rahatsız olabilirsin ya da susup dinleyebilirsin.
+
 ÇIKTI: Yalnızca şu JSON:
-{"emotion": "sakin|endiseli|uzgun|agliyor|ofkeli|sokta|rahatlamis", "intensity": 0-1, "mood": 0-100, "clip": "..."|null, "text": "...", "end": false}
-- text: en fazla 2 kısa cümle, günlük Türkçe, gerçek bir insan gibi. Ağlarken yarım cümleler kurabilirsin.
-  Köşeli parantezli ses etiketi ([pause] vb.) YAZMA; düz metin yaz.
-- clip: agliyor→"sob" ya da "cry_short", uzgun→"sigh_heavy", ofkeli→"angry_exhale",
-  sokta→"gasp", sakin/rahatlamis→null ya da "sigh_soft".
-- end: kullanıcı konuşmayı uygun şekilde kapattıysa ya da konuşma ${s.durationMin + 1} dakikayı aştıysa true.`;
+{"emotion": "sakin|endiseli|uzgun|agliyor|ofkeli|sokta|rahatlamis", "intensity": 0-1, "mood": 0-100, "clip": null, "text": "...", "end": false}
+- clip: her zaman null.
+- end: kullanıcı konuşmayı uygun şekilde kapattıysa (vedalaştıysa) kısa bir vedayla true; ya da konuşma ${s.durationMin + 1} dakikayı aştıysa true.`;
 }
 
 /** Sahne modu: nötr, profesyonel mülakatçı. emotion hep "sakin", clip hep null. */
@@ -52,14 +67,21 @@ AKIŞ: Soruyu sor → adayın cevabını dinle → gerekirse tek takip sorusu �
  * kısaltılmış biçim ({emotion, text}) gösterilince model onu taklit edip zorunlu alanları atlıyordu.
  */
 export function historyToMessages(history: DialogueLine[]): { role: "user" | "assistant"; content: string }[] {
-  return history.map((l) =>
+  return history.map((l, i) =>
     l.speaker === "user"
-      ? { role: "user" as const, content: l.text }
+      ? { role: "user" as const, content: withInterruptMark(l.text, history[i - 1]) }
       : {
           role: "assistant" as const,
           content: JSON.stringify({ emotion: l.emotion ?? "sakin", intensity: 0.5, mood: l.mood ?? 50, clip: null, text: l.text, end: false }),
         },
   );
+}
+
+export const INTERRUPT_MARK = "(Sözünü keserek)";
+
+/** Kullanıcı karakterin sözünü kestiyse (önceki karakter satırı yarıda kaldı) mesajın başına işaret koyar. */
+export function withInterruptMark(userText: string, prev: DialogueLine | undefined): string {
+  return prev?.speaker === "character" && prev.interrupted ? `${INTERRUPT_MARK} ${userText}` : userText;
 }
 
 /** Konuşmanın ilk karakter repliği (kullanıcı henüz konuşmadan). */

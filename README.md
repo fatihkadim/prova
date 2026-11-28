@@ -9,6 +9,7 @@ Tam şartname: [docs/proje.md](docs/proje.md). Hackathon öncesi durum: [docs/ha
 ```powershell
 npm install
 copy .env.example .env   # anahtarları doldurun — .env repoya GİRMEZ
+npm run data-key         # karne şifreleme anahtarını üretip .env'e yazar (ekrana basmaz)
 npm run dev              # http://localhost:3000
 ```
 
@@ -56,4 +57,27 @@ POSTCALL_STT_PROVIDER=mock
 
 ## Güvenlik
 
-API anahtarları yalnız sunucuda. Gerçek hasta verisi kullanılmaz. Ham `.webm` kayıt saklanmaz (yalnız transkript ve metrikler, `data/sessions/`).
+API anahtarları yalnız sunucuda. Gerçek hasta verisi kullanılmaz. Ham `.webm` kayıt sunucuya yazılmaz; kamera görüntüsü tarayıcıdan çıkmaz.
+
+## Veri koruma (KVKK)
+
+| Önlem | Nerede |
+|---|---|
+| Yerel veritabanı: tek dosya SQLite (`data/prova.db`), bulut yok | `lib/db.ts` |
+| Karne içeriği AES-256-GCM ile şifreli; açık sütunlarda yalnızca liste özeti | `lib/storage.ts`, `lib/privacy/crypto.ts` |
+| Aydınlatma metni + iki ayrı açık rıza (işleme/saklama, yurt dışı aktarım); rızasız prova başlamaz, kayıt yapılmaz | `/onay`, `app/api/consent` |
+| Sahiplik: karneyi yalnızca yapan cihaz ve eğitmen görür (cihaz çerezi httpOnly, veritabanında yalnız SHA-256 özeti) | `lib/privacy/consent.ts` |
+| Saklama süresi: `RETENTION_DAYS` (varsayılan 90) dolunca kayıt silinir; `secure_delete` açık | `purgeExpired` |
+| Silme hakkı: tek karne silme, rızayı geri çekip bütün kayıtları silme | Karne sayfası, Karnelerim |
+| Erişim kaydı: kim, hangi karneyi, ne zaman görüntüledi/indirdi/onayladı | `access_log` tablosu |
+| TC kimlik, telefon, e-posta, IBAN dil modeline gitmeden ve kaydedilmeden maskelenir | `lib/privacy/mask.ts` |
+
+**Anahtar:** `DATA_ENCRYPTION_KEY` kaybolursa kayıtlar açılamaz. `.env`'in güvenli bir yedeğini alın; anahtar sohbete yapıştırılmaz, pushlanmaz.
+
+**Eski kayıtlar:** `data/sessions/*.json` ilk açılışta şifreli olarak veritabanına aktarılır (sahibi bilinmediği için yalnızca eğitmen görür). Düz metin kopyaları silmek için:
+
+```powershell
+npm run db:migrate -- --delete-json
+```
+
+**Henüz yok:** Eğitmen girişi hâlâ şifresiz rol seçimi (herkes eğitmen olabilir); gerçek giriş sonraki adım.

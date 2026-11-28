@@ -4,6 +4,7 @@ import type { DialogueLine, Metrics } from "@/lib/types";
 import { getScenario } from "@/lib/scenarios";
 import { EvaluationError, runEvaluation } from "@/lib/evaluate";
 import { EmotionSchema } from "@/lib/schemas";
+import { maskLines } from "@/lib/privacy/mask";
 
 const BodySchema = z.object({
   scenarioId: z.string(),
@@ -17,7 +18,8 @@ export async function POST(req: Request) {
   const scenario = getScenario(parsed.data.scenarioId);
   if (!scenario) return NextResponse.json({ error: "Senaryo bulunamadı" }, { status: 404 });
   try {
-    const evaluation = await runEvaluation(scenario, parsed.data.dialogue as DialogueLine[], parsed.data.metrics as unknown as Metrics);
+    // Kişisel veriler (TC, telefon…) dil modeline gitmeden maskelenir; kayıt da aynı maskeli metinle yapılır.
+    const evaluation = await runEvaluation(scenario, maskLines(parsed.data.dialogue) as DialogueLine[], parsed.data.metrics as unknown as Metrics);
     return NextResponse.json(evaluation);
   } catch (e) {
     const msg = e instanceof EvaluationError ? "Karne üretilemedi, lütfen tekrar deneyin." : "Beklenmeyen hata";

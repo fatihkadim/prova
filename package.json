@@ -31,7 +31,9 @@
     "bench:live": "node --env-file-if-exists=.env --import tsx scripts/provider-bench/bench-live-stt.ts",
     "bench:roundtrip": "node --env-file-if-exists=.env --import tsx scripts/provider-bench/bench-roundtrip.ts",
     "bench:cost": "node --env-file-if-exists=.env --import tsx scripts/provider-bench/bench-cost.ts",
-    "gen:demo": "tsx scripts/make-demo-session.ts"
+    "gen:demo": "tsx scripts/make-demo-session.ts",
+    "data-key": "node scripts/data-key.mjs",
+    "db:migrate": "node --env-file-if-exists=.env --import tsx scripts/db-migrate.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.2.3",

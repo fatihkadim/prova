@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getScenario } from "@/lib/scenarios";
-import { loadSessionOrDemo } from "@/lib/demo";
+import { accessLog, DEMO_SESSION_ID, loadSessionRecord, logAccess } from "@/lib/storage";
+import { actorLabel, canView } from "@/lib/privacy/consent";
+import { getViewer } from "@/lib/privacy/viewer-server";
+import { DeleteDataButton } from "@/components/DeleteDataButton";
 import { THRESHOLDS } from "@/lib/config";
 import { fmtSec } from "@/lib/labels";
 import { wpmLabel } from "@/lib/metrics/wpm";
@@ -21,11 +24,18 @@ import { getRole } from "@/lib/role-server";
 
 const NOT_MEASURED = "ölçülmedi";
 const WPM_TEXT = { yavas: "yavaş", ideal: "ideal", hizli: "hızlı" } as const;
+const ACTION_TEXT = { goruntuleme: "görüntüledi", indirme: "transkripti indirdi", onay: "onayladı", silme: "sildi" } as const;
 
 export default async function ReportPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
-  const session = await loadSessionOrDemo(sessionId);
-  if (!session) notFound();
+  const rec = await loadSessionRecord(sessionId);
+  const viewer = await getViewer();
+  // Başkasının karnesi "yok" gibi görünür (var olduğu da sızmasın).
+  if (!rec || !canView(viewer, sessionId, rec.owner)) notFound();
+  const session = rec.session;
+  const isDemo = sessionId === DEMO_SESSION_ID;
+  logAccess(session.id, actorLabel(viewer, rec.owner), "goruntuleme");
+  const access = isDemo ? [] : accessLog(session.id, 10);
   const scenario = getScenario(session.scenarioId);
   const { metrics: m, evaluation: ev } = session;
   const evaluation = { ...ev, ...(session.instructor?.edits ?? {}) };
@@ -171,6 +181,30 @@ export default async function ReportPage({ params }: { params: Promise<{ session
           characterName={scenario?.character?.name ?? "Mülakatçı"}
         />
         </SurveyGate>
+        {!isDemo && (
+          <section className="card mt-8 p-5 text-sm" data-testid="privacy-panel">
+            <h2 className="font-bold">Bu karnenin verileri</h2>
+            <p className="mt-1 text-muted">
+              Şifreli olarak yerel veritabanında saklanıyor; {rec.expiresAt ? `${new Date(rec.expiresAt).toLocaleDateString("tr-TR", { dateStyle: "long" })} tarihinde kendiliğinden silinecek.` : null}
+              Yalnızca sahibi ve eğitmen görebilir.
+            </p>
+            {access.length > 0 && (
+              <details className="mt-3">
+                <summary className="cursor-pointer text-muted">Erişim kaydı (son {access.length})</summary>
+                <ul className="mt-2 flex flex-col gap-1 text-muted" data-testid="access-log">
+                  {access.map((a, i) => (
+                    <li key={i}>
+                      {new Date(a.at).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })} · {a.actor === "sahibi" ? "Siz" : a.actor.startsWith("egitmen:") ? `Eğitmen ${a.actor.slice(8)}` : "Bilinmeyen"} · {ACTION_TEXT[a.action]}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            <div className="mt-4">
+              <DeleteDataButton kind="session" sessionId={session.id} after={viewer.role === "egitmen" ? "/egitmen" : "/karneler"} />
+            </div>
+          </section>
+        )}
         <p className="mt-6 text-center text-xs text-muted">Bu bir eğitim aracıdır; son değerlendirme eğitmene aittir.</p>
       </main>
     </>

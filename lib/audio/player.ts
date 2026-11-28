@@ -1,4 +1,6 @@
-// Klip + TTS kuyruğu. char_audio_start/end olaylarını timeline'a yazar; barge-in'de sesi kısıp durdurur.
+// Karakter sesi (TTS). char_audio_start/end olaylarını timeline'a yazar.
+// Araya girme üç adımda: kullanıcı konuşmaya başlayınca ses kısılır (duck), sürerse bekletilir (hold),
+// gerçek konuşma doğrulanınca durur (bargeIn); yankı/gürültü çıkarsa kaldığı yerden devam eder (resume).
 import type { ClipId, Emotion } from "@/lib/types";
 
 export interface PlayerHooks {
@@ -12,6 +14,8 @@ export class CharacterPlayer {
   private current: HTMLAudioElement | null = null;
   private currentTurn: number | null = null;
   private cancelled = false;
+  private baseVolume = 1;
+  private fadeTimer: ReturnType<typeof setInterval> | null = null;
 
   /** clipBase: karakterin sesine ait klip klasörü, ör. "/clips/zeynep". */
   constructor(private readonly hooks: PlayerHooks, private readonly clipBase = "/clips") {}
@@ -27,15 +31,9 @@ export class CharacterPlayer {
     return `${this.clipBase}/${clip}.mp3`;
   }
 
-  /** Bekleme klibi (ör. "hmm"): timeline'a yazılmaz, cevap hazırlanırken sessizliği doldurur. */
-  async playFiller(clip: ClipId) {
-    await this.playUrl(this.clipUrl(clip), 0.6).catch(() => undefined);
-  }
-
   /**
-   * Klip (varsa) TTS sesi hazırlanırken çalar; ses hazır olunca hemen arkasından konuşma gelir.
-   * tts bir Promise olabilir: istek klip çalarken sürer, böylece klip gecikmeyi gizler.
-   * TTS yoksa (hepsi düştü / çalınamadı) yalnızca klip çalar; metin ekranda gösterilir.
+   * Konuşma sesi hazır olunca çalar. clip verilirse önce o çalar (varsayılan akışta verilmiyor:
+   * hazır "hmm"/iç çekme klipleri cümleden kopuk ve yapay duyuluyordu).
    * Dönüş: konuşma sesi çalındı mı.
    */
   async playTurn(turn: number, emotion: Emotion, clip: ClipId | null, tts: string | null | Promise<string | null>): Promise<boolean> {
@@ -59,25 +57,56 @@ export class CharacterPlayer {
     return played;
   }
 
+  /** Sesi hedef seviyeye yumuşakça götürür (~120 ms). */
+  private fadeTo(a: HTMLAudioElement, target: number, then?: () => void) {
+    if (this.fadeTimer) clearInterval(this.fadeTimer);
+    this.fadeTimer = setInterval(() => {
+      const step = 0.25 * this.baseVolume;
+      a.volume = a.volume > target ? Math.max(target, a.volume - step) : Math.min(target, a.volume + step);
+      if (Math.abs(a.volume - target) < 0.001) {
+        if (this.fadeTimer) clearInterval(this.fadeTimer);
+        this.fadeTimer = null;
+        then?.();
+      }
+    }, 30);
+  }
+
+  /** Kullanıcı konuşmaya başladı (henüz doğrulanmadı): insan gibi sesini kıs, konuşmayı kesme. */
+  duck() {
+    const a = this.current;
+    if (a) this.fadeTo(a, 0.15 * this.baseVolume);
+  }
+
+  /** Kullanıcı konuşmayı sürdürüyor: cümlenin ortasında dur ve dinle (doğrulanana kadar bekler). */
+  hold() {
+    const a = this.current;
+    if (a && !a.paused) this.fadeTo(a, 0, () => a.pause());
+  }
+
+  /** Yankı ya da gürültüymüş: kaldığı yerden normal seste devam et. */
+  resume() {
+    const a = this.current;
+    if (!a || this.cancelled) return;
+    if (a.paused) void a.play().catch(() => undefined);
+    this.fadeTo(a, this.baseVolume);
+  }
+
   /** Barge-in: kullanıcı karakterin sözünü kesti → sesi hızla kıs ve durdur. */
   bargeIn() {
     this.cancelled = true;
     const a = this.current;
     if (!a) return;
-    const fade = setInterval(() => {
-      a.volume = Math.max(0, a.volume - 0.25);
-      if (a.volume === 0) {
-        clearInterval(fade);
-        a.pause();
-        a.dispatchEvent(new Event("ended"));
-      }
-    }, 40);
+    this.fadeTo(a, 0, () => {
+      a.pause();
+      a.dispatchEvent(new Event("ended"));
+    });
   }
 
   private playUrl(url: string, volume: number, onPlaying?: () => void): Promise<void> {
     return new Promise((resolve, reject) => {
       const a = new Audio(url);
       a.volume = volume;
+      this.baseVolume = volume;
       this.current = a;
       if (onPlaying) a.addEventListener("playing", onPlaying, { once: true });
       const done = () => {

@@ -141,6 +141,24 @@ test.describe("rol girişi (rol seçilmemiş)", () => {
     await expect(page.getByTestId("instructor-session").first()).toBeVisible();
   });
 
+  test("E2E-18 Açık rıza: rızasız prova sayfası onay ekranına gider; iki onayla prova açılır; başkasının karnesi görünmez", async ({ page, request }) => {
+    const someoneElse = await createSession(request); // başka bir cihazın (request bağlamının) karnesi
+    await page.goto("/session/zk-kritik-baba?giris=yazi");
+    await expect(page).toHaveURL(/\/onay\?next=/);
+    await expect(page.getByTestId("privacy-notice")).toContainText("Yurt dışına aktarım");
+    await page.getByTestId("consent-processing").check();
+    await page.getByTestId("consent-submit").click();
+    await expect(page.getByText("iki onayın da verilmesi gerekiyor")).toBeVisible();
+    await page.getByTestId("consent-transfer").check();
+    await page.getByTestId("consent-submit").click();
+    await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=yazi$/);
+    const res = await page.goto(`/report/${someoneElse}`);
+    expect(res?.status()).toBe(404);
+    await page.goto("/karneler");
+    await expect(page.getByTestId("report-row")).toHaveCount(0);
+    await expect(page.getByTestId("my-data")).toBeVisible();
+  });
+
   test("E2E-16 Kullanıcı eğitmen sayfalarını açamaz", async ({ page, request }) => {
     const id = await createSession(request);
     await page.goto(`/instructor/${id}`);

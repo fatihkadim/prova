@@ -42,7 +42,12 @@ export const serverConfig = {
 
   defaultInputMode: () => env("DEFAULT_MODE", "voice") as "voice" | "text",
   demoReplay: () => env("DEMO_REPLAY", "0") === "1",
+  /** Eski JSON oturum klasörü: yalnızca veritabanına ilk aktarım için okunur. */
   sessionsDir: () => env("SESSIONS_DIR", "data/sessions"),
+  /** Yerel SQLite veritabanı dosyası (kayıt içerikleri şifreli). */
+  dbPath: () => env("DB_PATH", "data/prova.db"),
+  /** Karnelerin saklama süresi (gün); dolunca kayıt kendiliğinden silinir. */
+  retentionDays: () => Math.max(1, Number(env("RETENTION_DAYS", "90")) || 90),
 };
 
 /** Zaman aşımları (ms). Spesifikasyon: karakter 6 sn, TTS ilk ses 4 sn. Env yalnızca testler içindir. */

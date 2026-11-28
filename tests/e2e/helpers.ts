@@ -28,8 +28,9 @@ export function watchConsole(page: Page) {
   };
 }
 
-/** Oturum API'si üzerinden hazır bir karne oluşturur; id döner. */
+/** Oturum API'si üzerinden hazır bir karne oluşturur; id döner. Kayıt için önce açık rıza verilir (çerez bağlamda kalır). */
 export async function createSession(request: APIRequestContext, scenarioId = "zk-kritik-baba") {
+  expect((await request.post("/api/consent", { data: { processing: true, transfer: true } })).status()).toBe(201);
   const res = await request.post("/api/sessions", {
     data: {
       scenarioId,

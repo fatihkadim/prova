@@ -36,7 +36,8 @@ function readZipEntry(buf: Buffer, name: string): string | null {
 const fileNameOf = (res: Response) => decodeURIComponent(/filename\*=UTF-8''(.+)$/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "");
 
 const call = (id: string, format: string) =>
-  GET(new Request(`http://test/api/sessions/${id}/transcript?format=${format}`), { params: Promise.resolve({ id }) });
+  // Eğitmen olarak: test kaydının sahibi yok (owner = NULL), yalnızca eğitmen görebilir.
+  GET(new Request(`http://test/api/sessions/${id}/transcript?format=${format}`, { headers: { cookie: "prova-rol=egitmen" } }), { params: Promise.resolve({ id }) });
 
 const LONG_ID = "20261128-130000-uzun01";
 const LINE = (i: number) => `${i}. tur: Çağrı, şöyle düşünüyorum; ığdır, İstanbul, ölçü, güneş.`;

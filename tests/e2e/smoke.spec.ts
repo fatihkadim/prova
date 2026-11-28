@@ -206,12 +206,18 @@ test("SMOKE-20 API /api/evaluate: SPIKES karnesi döner", async ({ request }) =>
   expect((await res.json()).spikes).toHaveLength(6);
 });
 
-test("SMOKE-21 API /api/sessions: kaydet, oku, listele, eğitmen onayı", async ({ request }) => {
+test("SMOKE-21 API /api/sessions: kaydet, oku, listele, eğitmen onayı", async ({ request, playwright }) => {
   const id = await createSession(request);
   expect((await request.get(`/api/sessions?id=${id}`)).status()).toBe(200);
   const list = (await (await request.get("/api/sessions")).json()) as { id: string }[];
   expect(list.some((s) => s.id === id)).toBe(true);
-  const patch = await request.patch("/api/sessions", { data: { id, instructor: { approved: true } } });
+  // Onay yalnızca eğitmen rolüyle; kullanıcı onaylayamaz.
+  expect((await request.patch("/api/sessions", { data: { id, instructor: { approved: true } } })).status()).toBe(403);
+  const hoca = await playwright.request.newContext({
+    baseURL: "http://localhost:3100",
+    storageState: { cookies: [{ name: "prova-rol", value: "egitmen", domain: "localhost", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" }], origins: [] },
+  });
+  const patch = await hoca.patch("/api/sessions", { data: { id, instructor: { approved: true } } });
   expect(patch.status()).toBe(200);
   expect((await patch.json()).instructor.approved).toBe(true);
 });

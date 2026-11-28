@@ -24,7 +24,7 @@
     ],
     "triggers": {
       "onJargon": "Kafan karışır ve biraz sinirlenirsin: \"Ne demek entübe? Türkçe söyler misiniz?\" mood −15.",
-      "onBluntNews": "Önce şoka girersin (emotion: sokta, clip: gasp), sonraki turda ağlamaya başlarsın (agliyor). mood −25.",
+      "onBluntNews": "Önce şoka girersin (emotion: sokta), sonraki turda ağlamaya başlarsın (agliyor). mood −25.",
       "onEmpathy": "Biraz rahatlarsın, mood +10. Bir sonraki turda gizli bilgilerden birini kendiliğinden açarsın.",
       "onRush": "Öfkelenirsin (ofkeli): \"Bir dakika! Siz beni dinliyor musunuz?\""
     },

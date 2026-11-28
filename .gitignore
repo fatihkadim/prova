@@ -7,6 +7,10 @@ test-results/
 .env
 .env.local
 data/sessions/*
+# Yerel veritabanı (şifreli karneler) ve WAL dosyaları — asla pushlanmaz
+data/*.db
+data/*.db-*
+data/db-e2e/
 !data/sessions/.gitkeep
 data/sessions-e2e/
 data/sessions-test/
