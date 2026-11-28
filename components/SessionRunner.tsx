@@ -6,6 +6,7 @@ import type { CharacterTurn, CharacterTurnLog, DialogueLine, Emotion, Evaluation
 import { SessionTimeline } from "@/lib/timeline";
 import { CharacterPlayer } from "@/lib/audio/player";
 import { SessionRecorder, getMicStream } from "@/lib/audio/recorder";
+import { keepSessionAudio } from "@/lib/audio/session-audio";
 import { startPitchSampler } from "@/lib/audio/pitch";
 import { GazeWindow, startGazeSampler, type GazeSampler } from "@/lib/vision/gaze";
 import { createLiveSTT, type LiveSTTClientConfig, type LiveSTTProvider } from "@/lib/stt/live";
@@ -170,8 +171,10 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     let words: WhisperWord[] = [];
     let approximate = false;
     const mode = e.recorder ? "voice" : "text";
+    let recording: Blob | null = null;
     if (e.recorder) {
       const blob = await e.recorder.stop();
+      recording = blob;
       e.stream?.getTracks().forEach((t) => t.stop());
       try {
         const form = new FormData();
@@ -202,6 +205,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
         body: JSON.stringify({ scenarioId: scenario.id, inputMode: mode, dialogue: e.dialogue, words, timeline: e.timeline.events, metrics, evaluation }),
       });
       const saved = (await saveRes.json()) as { id: string };
+      if (recording) keepSessionAudio(saved.id, recording);
       router.push(`/report/${saved.id}`);
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Karne üretilemedi");

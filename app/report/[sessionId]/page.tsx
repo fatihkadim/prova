@@ -12,6 +12,10 @@ import { ReportStage } from "@/components/ReportStage";
 import { SuggestionCard } from "@/components/SuggestionCard";
 import { FillerTimeline } from "@/components/FillerTimeline";
 import { EmotionLine } from "@/components/EmotionLine";
+import { ReportTranscript } from "@/components/ReportTranscript";
+import { userSegments } from "@/lib/audio/segments";
+import { SelfRating } from "@/components/SelfRating";
+import { systemScore } from "@/lib/self-rating";
 
 const NOT_MEASURED = "ölçülmedi";
 const WPM_TEXT = { yavas: "yavaş", ideal: "ideal", hizli: "hızlı" } as const;
@@ -24,6 +28,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
   const { metrics: m, evaluation: ev } = session;
   const evaluation = { ...ev, ...(session.instructor?.edits ?? {}) };
   const measured = m.measured;
+  const sysScore = systemScore(evaluation);
   const topFiller = Object.entries(m.fillers.byWord).sort((a, b) => b[1] - a[1])[0];
   const markers = [
     ...(m.interruptions?.items.map((i) => ({ t: i.at, label: "araya girme" })) ?? []),
@@ -55,6 +60,12 @@ export default async function ReportPage({ params }: { params: Promise<{ session
         <h1 className="text-3xl font-extrabold tracking-tight" data-testid="report-title">Karne · {scenario?.title ?? session.scenarioId}</h1>
         {!measured && <p className="mt-2 text-sm text-muted">Yazılı mod: zamana dayalı metrikler ölçülmedi.</p>}
         {m.approximate && <p className="mt-2 text-sm text-amber-800">Zaman metrikleri yaklaşık (tur bazında) hesaplandı.</p>}
+
+        {sysScore !== null && (
+          <div className="mt-6">
+            <SelfRating sessionId={session.id} system={sysScore} />
+          </div>
+        )}
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
           <div className="flex flex-col gap-6">
@@ -130,14 +141,12 @@ export default async function ReportPage({ params }: { params: Promise<{ session
           </div>
         </div>
 
-        <details className="card mt-6 p-5">
-          <summary className="cursor-pointer font-bold">Tam transkript</summary>
-          <ol className="mt-3 flex flex-col gap-1 text-sm">
-            {session.dialogue.map((l, i) => (
-              <li key={i}><b>{l.speaker === "user" ? "Siz" : (scenario?.character?.name ?? "Mülakatçı")}:</b> {l.text}</li>
-            ))}
-          </ol>
-        </details>
+        <ReportTranscript
+          sessionId={session.id}
+          dialogue={session.dialogue}
+          segments={session.inputMode === "voice" ? userSegments(session.dialogue, session.words ?? []) : []}
+          characterName={scenario?.character?.name ?? "Mülakatçı"}
+        />
         <p className="mt-6 text-center text-xs text-muted">Bu bir eğitim aracıdır; son değerlendirme eğitmene aittir.</p>
       </main>
     </>

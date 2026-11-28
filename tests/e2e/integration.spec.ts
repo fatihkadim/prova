@@ -104,7 +104,7 @@ test.describe("izin reddi (önceden verilmiş izin yok, tarayıcı reddediyor)",
     await expect(page.getByTestId("text-input")).toBeVisible();
   });
 
-  test("E2E-14 Yalnız kamera reddedilir → mikrofon verilir ama Başla kapalı kalır, uyarı kamerayı söyler", async ({ page }) => {
+  test("E2E-14 Yalnız kamera reddedilir → mikrofonla kamerasız başlanır, uyarı kamerayı söyler", async ({ page }) => {
     await page.addInitScript(() => {
       const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia = (c?: MediaStreamConstraints) =>
@@ -116,6 +116,8 @@ test.describe("izin reddi (önceden verilmiş izin yok, tarayıcı reddediyor)",
     await expect(page.getByTestId("perm-mic")).toHaveAttribute("data-state", "verildi");
     await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "reddedildi");
     await expect(page.getByTestId("perm-denied")).toContainText("Kamera izni");
-    await expect(page.getByTestId("start-voice")).toBeDisabled();
+    await expect(page.getByTestId("start-voice")).toBeEnabled();
+    await page.getByTestId("start-voice").click();
+    await expect(page).toHaveURL(/giris=ses$/);
   });
 });

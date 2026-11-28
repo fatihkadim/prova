@@ -27,6 +27,10 @@ export interface Scenario {
   learnerRole: string;
   character?: {
     name: string; age: number; relation: string;
+    /** Öğrenciye senaryo seçerken gösterilen kısa hikâye (gizli bilgi içermez). */
+    backstory?: string;
+    /** Karakterin kendi ağzından, o anki aklındakini söyleyen kısa cümle. */
+    quote?: string;
     personality: string;
     startEmotion: Emotion;
     /** Açık karar: spesifikasyonda yok, duygu çizgisinin başlangıcı için eklendi. */

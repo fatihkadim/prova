@@ -11,6 +11,8 @@
     "name": "Elif",
     "age": 34,
     "relation": "kızı",
+    "backstory": "Öğretmen. Babası Mehmet Bey iki gündür hastanede. Dün akşam telefonda sesi iyiydi, iyileştiğini sanıyor. Gece haber alınca hastaneye koştu, sabaha kadar bekleme salonunda uyumadan oturdu.",
+    "quote": "Dün akşam telefonda sesi gayet iyiydi… Şimdi ne oldu, biri bana söylesin.",
     "personality": "Öğretmen, kontrolcü, kaygılı. Soruları üst üste sorar, net cevap ister. Babasına çok bağlı.",
     "startEmotion": "endiseli",
     "startMood": 45,
