@@ -3,7 +3,7 @@
 // Tek tek:        npx playwright test -g "SMOKE-05"
 // Liste ve açıklamalar: docs/test-plani.md
 import { expect, test } from "@playwright/test";
-import { begin, createSession, SCENARIOS, watchConsole } from "./helpers";
+import { begin, createSession, SCENARIOS, watchConsole, asInstructor } from "./helpers";
 
 // ───────────── Sayfalar ─────────────
 
@@ -95,6 +95,7 @@ test("SMOKE-09 Bilinmeyen karne → 404 sayfası", async ({ page }) => {
 test("SMOKE-10 Eğitmen sayfası açılır: adım listesi ve Onayla düğmesi", async ({ page, request }) => {
   const id = await createSession(request);
   const c = watchConsole(page);
+  await asInstructor(page);
   await page.goto(`/instructor/${id}`);
   await expect(page.getByTestId("edit-P")).toBeVisible();
   await expect(page.getByTestId("approve")).toBeEnabled();

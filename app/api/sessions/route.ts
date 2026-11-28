@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Session } from "@/lib/types";
 import { isValidSessionId, listSessions, loadSession, newSessionId, saveSession, updateInstructor } from "@/lib/storage";
 import { getScenario } from "@/lib/scenarios";
+import { parseRole } from "@/lib/role";
 
 export async function GET(req: Request) {
   const id = new URL(req.url).searchParams.get("id");
@@ -48,6 +49,8 @@ const PatchSchema = z.object({
 export async function PATCH(req: Request) {
   const parsed = PatchSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Geçersiz istek" }, { status: 400 });
-  const updated = await updateInstructor(parsed.data.id, { ...parsed.data.instructor, at: new Date().toISOString() } as NonNullable<Session["instructor"]>);
+  const { role, name } = parseRole(req.headers.get("cookie"));
+  const by = role === "egitmen" && name ? name : undefined;
+  const updated = await updateInstructor(parsed.data.id, { ...parsed.data.instructor, at: new Date().toISOString(), ...(by ? { by } : {}) } as NonNullable<Session["instructor"]>);
   return updated ? NextResponse.json(updated) : NextResponse.json({ error: "Oturum bulunamadı" }, { status: 404 });
 }

@@ -1,6 +1,6 @@
 // E2E — mock sağlayıcılarla (playwright.config.ts webServer env). proje.md 18.2.
 import { expect, test } from "@playwright/test";
-import { begin } from "./helpers";
+import { begin, asInstructor, createSession } from "./helpers";
 
 test("E2E-1 Yazılı mod: senaryo → vaka → yazılı mod → 4 mesaj → Bitir → karne", async ({ page }) => {
   await page.goto("/");
@@ -67,11 +67,12 @@ test("E2E-5 Eğitmen: adım değiştir → Onayla → rozet", async ({ page, req
     },
   });
   const { id } = (await res.json()) as { id: string };
+  await asInstructor(page);
   await page.goto(`/instructor/${id}`);
   await page.getByTestId("edit-P").selectOption("kismen");
   await page.getByTestId("approve").click();
   await expect(page).toHaveURL(new RegExp(`/report/${id}`));
-  await expect(page.getByTestId("approved-badge")).toBeVisible();
+  await expect(page.getByTestId("approved-badge")).toHaveText("Test Hoca onayladı");
 });
 
 // İzin kartını sınamak için izinler önceden verilmez. --use-fake-ui-for-media-stream tarayıcı sorusunu otomatik onaylar.
@@ -114,4 +115,35 @@ test.describe("izin kartı (önceden verilmiş izin yok)", () => {
       await expect(page).toHaveURL(/giris=ses&kamera=1$/);
     });
   }
+});
+
+test.describe("rol girişi (rol seçilmemiş)", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("E2E-15 Rol yokken ana sayfa giriş ekranına gider; kullanıcı ve eğitmen girişi", async ({ page, request }) => {
+    await createSession(request);
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/giris$/);
+    await page.getByTestId("enter-student").click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId("role-chip")).toHaveText("Kullanıcı");
+
+    await page.goto("/giris");
+    await page.getByTestId("enter-instructor").click();
+    await expect(page.getByText("Karnede görünecek adınızı yazın.")).toBeVisible();
+    await page.getByTestId("instructor-name").fill("Ayşe Yılmaz");
+    await page.getByTestId("enter-instructor").click();
+    await expect(page).toHaveURL(/\/egitmen$/);
+    await expect(page.getByTestId("role-chip")).toHaveText("Ayşe Yılmaz · Eğitmen");
+    await expect(page.getByTestId("instructor-session").first()).toBeVisible();
+  });
+
+  test("E2E-16 Kullanıcı eğitmen sayfalarını açamaz", async ({ page, request }) => {
+    const id = await createSession(request);
+    await page.goto(`/instructor/${id}`);
+    await expect(page.getByTestId("instructor-only")).toBeVisible();
+    await expect(page.getByTestId("approve")).toHaveCount(0);
+    await page.goto("/egitmen");
+    await expect(page.getByTestId("instructor-only")).toBeVisible();
+  });
 });

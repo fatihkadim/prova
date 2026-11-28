@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ThemeToggle } from "./ThemeToggle";
+import { RoleChip } from "./RoleChip";
 
 export function TopBar({ children }: { children?: React.ReactNode }) {
   return (
@@ -14,6 +15,7 @@ export function TopBar({ children }: { children?: React.ReactNode }) {
         </Link>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {children}
+          <RoleChip />
           <ThemeToggle />
         </div>
       </header>
