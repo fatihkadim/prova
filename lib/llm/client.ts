@@ -3,10 +3,21 @@ import OpenAI from "openai";
 import { serverConfig } from "@/lib/config";
 import { mockLLM } from "./mock";
 
+export type LLMPurpose =
+  | "character" | "evaluator"
+  | "director" | "verifier" | "coach" | "trainer" | "scenario" | "learner" | "assistant" | "cv";
+
+/** Anthropic'te cevap uzunluğu sınırı (OpenAI JSON modunda sınır verilmez). */
+const MAX_TOKENS: Record<LLMPurpose, number> = {
+  character: 400, director: 400, coach: 200, learner: 300,
+  evaluator: 4096, verifier: 2048, trainer: 1500, scenario: 4096, assistant: 2048, cv: 1500,
+};
+
 export interface LLMMessage { role: "user" | "assistant"; content: string }
 
 export interface LLMRequest {
-  purpose: "character" | "evaluator";
+  /** character/evaluator: ana akış. Diğerleri yardımcı ajanlar (lib/agents). */
+  purpose: LLMPurpose;
   model: string;
   system: string;
   messages: LLMMessage[];
@@ -57,7 +68,7 @@ const anthropicProvider: LLMProvider = {
       },
       body: JSON.stringify({
         model: req.model,
-        max_tokens: req.purpose === "evaluator" ? 4096 : 400,
+        max_tokens: MAX_TOKENS[req.purpose],
         system: req.system,
         messages: req.messages.length ? req.messages : [{ role: "user", content: "Başla." }],
       }),

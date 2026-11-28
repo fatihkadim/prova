@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { loadSession } from "@/lib/storage";
+import { getViewer } from "@/lib/privacy/viewer-server";
+import { openSessionForView } from "@/lib/privacy/access";
 import { getScenario } from "@/lib/scenarios";
 import { TopBar } from "@/components/TopBar";
 import { InstructorForm } from "@/components/InstructorForm";
@@ -10,8 +11,10 @@ import { getRole } from "@/lib/role-server";
 export default async function InstructorPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
   if ((await getRole()).role !== "egitmen") return <InstructorOnly />;
-  const session = await loadSession(sessionId);
-  if (!session) notFound();
+  // Karnenin tamamı (alıntılar dahil) gösterildiği için görüntüleme erişim kaydına geçer.
+  const rec = await openSessionForView(await getViewer(), sessionId);
+  if (!rec) notFound();
+  const session = rec.session;
   const scenario = getScenario(session.scenarioId);
   return (
     <>

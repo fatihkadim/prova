@@ -15,8 +15,15 @@ export const WARMUP_TARGETS = [
   // Rol çerezi olmadan "/" girişe yönlendirir (middleware) ve ana sayfa derlenmez; çerezle gerçek sayfa açılır.
   { method: "GET", path: "/", cookie: "prova-rol=ogrenci" },
   { method: "GET", path: "/egitmen", cookie: "prova-rol=egitmen" }, // yalnız oturum listesini okur, yazmaz
+  { method: "GET", path: "/egitmen/senaryo", cookie: "prova-rol=egitmen" }, // senaryo stüdyosu: yalnız listeyi okur
   { method: "GET", path: "/karneler" }, // yalnız oturum listesini okur, yazmaz
+  { method: "GET", path: "/antrenor" }, // kişisel antrenör: yalnız okur, dil modeli çağırmaz (plan istemcide POST ile)
   { method: "GET", path: "/onay" }, // aydınlatma metni + rıza formu (yalnız okur)
+  { method: "GET", path: "/kvkk" }, // hukuki metinler: yalnız okur
+  { method: "GET", path: "/gizlilik" },
+  { method: "GET", path: "/cerezler" },
+  { method: "GET", path: "/sss" }, // sıkça sorulan sorular
+  { method: "GET", path: "/senaryo-olustur" }, // kullanıcının kendi senaryosu (yalnız okur)
   { method: "GET", path: "/case/zk-kritik-baba" },
   { method: "GET", path: "/session/zk-kritik-baba?giris=ses" },
   { method: "GET", path: "/report/isinma" }, // olmayan oturum → 404: karne sayfası + 404 sayfası derlenir
@@ -24,11 +31,21 @@ export const WARMUP_TARGETS = [
   { method: "GET", path: "/clips/isinma.mp3" }, // eksik duygu klibi 404'ü (oturumda ilk turda geliyordu)
   // API'ler: hepsi işleyiciye girmeden ya da doğrulamada döner
   { method: "GET", path: "/api/character" }, // yalnız POST → 405
+  { method: "GET", path: "/api/director" }, // yönetmen ajanı: yalnız POST → 405
+  { method: "GET", path: "/api/coach" }, // canlı koç: yalnız POST → 405
+  { method: "GET", path: "/api/instructor-assist" }, // eğitmen asistanı: yalnız POST → 405
   { method: "GET", path: "/api/tts" },
   { method: "GET", path: "/api/evaluate" },
   { method: "GET", path: "/api/transcribe" },
+  { method: "GET", path: "/api/cv" },
+  { method: "GET", path: "/api/my-scenarios" }, // çerezsiz → 403, diske yazmaz // CV okuyucu: yalnız POST → 405 (ücretli ajan çağrılmaz)
   { method: "GET", path: "/api/realtime-token" },
+  { method: "GET", path: "/api/antrenor" }, // GET: kurala dayalı plan, dil modeli çağrılmaz
+  { method: "GET", path: "/api/scenarios" }, // rol çerezi yok → 403, diske yazmaz
+  { method: "GET", path: "/api/scenarios/generate" }, // yalnız POST → 405 (ücretli ajan çağrılmaz)
+  { method: "GET", path: "/api/scenarios/dry-run" }, // yalnız POST → 405
   { method: "GET", path: "/api/consent" }, // yalnız rıza durumunu okur
+  { method: "GET", path: "/api/role" }, // yalnız giriş durumunu okur, çerez yazmaz
   { method: "GET", path: "/api/sessions?id=isinma" }, // geçersiz/olmayan kimlik → 4xx, diske yazmaz
   { method: "GET", path: "/api/sessions/isinma/transcript?format=yok" }, // geçersiz format → 400
 ];

@@ -18,9 +18,13 @@ describe("CharacterTurnSchema", () => {
     expect(r.mood).toBe(100);
     expect(r.intensity).toBe(1);
   });
-  it("text 2 cümleden uzunsa kısaltılır", () => {
-    const r = CharacterTurnSchema.parse({ emotion: "sakin", intensity: 0.2, mood: 50, clip: null, text: "Bir. İki. Üç. Dört.", end: false });
-    expect(r.text).toBe("Bir. İki.");
+  it("text 3 cümleden uzunsa kısaltılır; sondaki soru korunur", () => {
+    const parse = (text: string) => CharacterTurnSchema.parse({ emotion: "sakin", intensity: 0.2, mood: 50, clip: null, text, end: false }).text;
+    expect(parse("Bir. İki. Üç. Dört.")).toBe("Bir. İki. Üç.");
+    expect(parse("Memnun oldum Ahmet Bey. Stajınız ilginç.")).toBe("Memnun oldum Ahmet Bey. Stajınız ilginç.");
+    expect(parse("Memnun oldum. Stajınız ilginç. Ödeme sistemleri kritik. Peki bu alanı neden seçtiniz?")).toBe(
+      "Memnun oldum. Stajınız ilginç. Peki bu alanı neden seçtiniz?",
+    );
   });
   it("geçersiz duygu reddedilir, bilinmeyen klip null olur", () => {
     expect(CharacterTurnSchema.safeParse({ emotion: "mutlu", intensity: 0, mood: 0, clip: null, text: "x", end: false }).success).toBe(false);
@@ -83,11 +87,16 @@ describe("prompt üreticiler", () => {
     const p = buildInterviewerSystemPrompt(star);
     expect(star.followUps!.length).toBeGreaterThanOrEqual(3);
     star.followUps!.forEach((q, i) => expect(p).toContain(`${i + 1}. ${q}`));
-    expect(p).toContain("Takip soruları bitmeden konuşmayı kapatma");
+    expect(p).toContain("Konular bitmeden kapatma");
+    // Gerçek bir mülakatçı: adını söyler, cevaba değinir, adayın adını kullanır, soruları okumaz.
+    expect(buildInterviewerSystemPrompt(getScenario("sahne-star~kadin")!)).toContain("Zeynep Yıldız, İşe Alım Müdürü");
+    expect(p).toContain("somut bir");
+    expect(p).toContain("Hanım/Bey");
+    expect(p).toContain("kelimesi kelimesine okuma");
   });
   it("senaryo süreleri (uzatılmış)", () => {
     expect(Object.fromEntries(SCENARIOS.map((s) => [s.id, s.durationMin]))).toEqual({
-      "zk-kritik-baba": 10, "zk-ofkeli-ogul": 8, "sahne-tanit": 10, "sahne-star": 8, "satis-b2b-yazilim": 10,
+      "zk-kritik-baba": 10, "zk-ofkeli-ogul": 8, "sahne-tanit": 10, "sahne-star": 8, "sahne-cv": 12, "satis-b2b-yazilim": 10,
     });
   });
   it("satış müşterisi prompt'u: müşteri rolü, ürün gerçekleri, satışa özgü tetikleyiciler; hastane metni yok", () => {

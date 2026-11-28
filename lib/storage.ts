@@ -2,6 +2,7 @@
 // Açık sütunlar yalnızca listeleme özeti; konuşma metni, kelimeler, metrikler ve değerlendirme şifreli "payload"da.
 // Sahiplik: owner = cihaz çerezinin SHA-256 özeti. Saklama süresi dolan kayıtlar her okumada silinir.
 import { promises as fs } from "node:fs";
+import { randomBytes } from "node:crypto";
 import path from "node:path";
 import type { Session } from "@/lib/types";
 import { serverConfig } from "@/lib/config";
@@ -18,7 +19,8 @@ export function isValidSessionId(id: string): boolean {
 export function newSessionId(): string {
   const d = new Date();
   const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}${String(d.getSeconds()).padStart(2, "0")}`;
-  return `${stamp}-${Math.random().toString(36).slice(2, 8)}`;
+  // Tahmin edilemeyen son ek (kriptografik rastgele, 48 bit).
+  return `${stamp}-${randomBytes(6).toString("hex")}`;
 }
 
 /** Kayıtlı demo oturumu (DEMO_REPLAY): kurgusal, kişisel veri içermez; dosyadan okunur, herkese açıktır. */
@@ -52,16 +54,23 @@ function expiryFor(createdAt: string): string {
   return new Date(base + serverConfig.retentionDays() * 86_400_000).toISOString();
 }
 
-/** Saklama süresi dolan kayıtları ve erişim kayıtlarını siler (secure_delete açık: içerik diskten de silinir). */
+/**
+ * Saklama süresi dolan karneleri siler (secure_delete açık: içerik diskten de silinir).
+ * Erişim kayıtları karneden bağımsız saklanır (hesap verebilirlik: karne silinse de kimin ne yaptığı görünür);
+ * kendi saklama süreleri (RETENTION_DAYS) dolunca silinir. Silinen karne sayısını döner.
+ */
+/** Saklama süresi dolunca yapılan otomatik silmenin erişim kaydındaki adı. */
+export const SYSTEM_RETENTION_ACTOR = "sistem:saklama-suresi";
+
 export function purgeExpired(now = new Date()): number {
   const db = getDb();
   const iso = now.toISOString();
+  db.prepare("DELETE FROM access_log WHERE at < ?").run(new Date(now.getTime() - serverConfig.retentionDays() * 86_400_000).toISOString());
   const expired = db.prepare("SELECT id FROM sessions WHERE expires_at < ?").all(iso) as { id: string }[];
-  if (expired.length === 0) return 0;
-  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(iso);
-  const del = db.prepare("DELETE FROM access_log WHERE session_id = ?");
-  for (const e of expired) del.run(e.id);
-  return expired.length;
+  const r = db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(iso);
+  // Otomatik silme de kayda geçer (KVKK: kim, neyi, ne zaman sildi).
+  for (const { id } of expired) logAccess(id, SYSTEM_RETENTION_ACTOR, "silme");
+  return Number(r.changes);
 }
 
 let legacyImported = new Set<string>();
@@ -82,11 +91,19 @@ export async function importLegacySessions(): Promise<{ imported: number; files:
     return { imported: 0, files: [] };
   }
   let imported = 0;
-  const exists = getDb().prepare("SELECT 1 FROM sessions WHERE id = ?");
+  const db = getDb();
+  // Bir kez aktarılan kimlik bir daha aktarılmaz: silinen ya da süresi dolan karne dosyadan geri gelmez.
+  const seen = db.prepare("SELECT 1 FROM legacy_imports WHERE id = ?");
+  const exists = db.prepare("SELECT 1 FROM sessions WHERE id = ?");
+  const mark = db.prepare("INSERT OR IGNORE INTO legacy_imports (id, imported_at) VALUES (?, ?)");
   for (const f of files) {
     try {
       const s = JSON.parse(await fs.readFile(path.join(dir, f), "utf8")) as Session;
-      if (!s?.id || !isValidSessionId(s.id) || exists.get(s.id)) continue;
+      if (!s?.id || !isValidSessionId(s.id) || seen.get(s.id)) continue;
+      mark.run(s.id, new Date().toISOString());
+      if (exists.get(s.id)) continue;
+      // Saklama süresi dosyadaki oluşturma zamanından sayılır; süresi dolmuşsa hiç aktarılmaz.
+      if (Date.parse(expiryFor(s.createdAt)) < Date.now()) continue;
       writeSession(s, null, { keepExpiry: false });
       imported++;
     } catch { /* bozuk dosya: atla */ }
@@ -122,6 +139,14 @@ export async function saveSession(s: Session, owner: string | null = null): Prom
   writeSession(s, owner, { keepExpiry: true });
 }
 
+/** Yeni karneyi yalnızca bu kimlik boşsa ekler (var olan kaydın üzerine yazılmaz). Eklendiyse true. */
+export async function insertNewSession(s: Session, owner: string | null): Promise<boolean> {
+  await importLegacySessions();
+  if (s.id === DEMO_SESSION_ID || getDb().prepare("SELECT 1 FROM sessions WHERE id = ?").get(s.id)) return false;
+  writeSession(s, owner, { keepExpiry: false });
+  return true;
+}
+
 export interface SessionRecord { session: Session; owner: string | null; /** Demo için null. */ expiresAt: string | null }
 
 export async function loadSessionRecord(id: string): Promise<SessionRecord | null> {
@@ -142,21 +167,46 @@ export async function loadSession(id: string): Promise<Session | null> {
   return (await loadSessionRecord(id))?.session ?? null;
 }
 
-/** Oturum özetleri, en yenisi üstte. owner verilirse yalnızca o cihazın kayıtları (undefined = hepsi). */
+/** Listede en fazla gösterilecek karne (sayfa ve yanıt büyümesin). */
+export const LIST_LIMIT = 1000;
+
+/** Oturum özetleri, en yenisi üstte, en fazla LIST_LIMIT. owner verilirse yalnızca o cihazın kayıtları (undefined = hepsi). */
 export async function listSessions(filter: { owner?: string | null } = {}): Promise<SessionSummary[]> {
   await importLegacySessions();
   purgeExpired();
   const cols = "id, scenario_id, mode, input_mode, created_at, expires_at, approved, score, duration_sec";
   const db = getDb();
   const rows = (filter.owner === undefined
-    ? db.prepare(`SELECT ${cols} FROM sessions ORDER BY created_at DESC`).all()
+    ? db.prepare(`SELECT ${cols} FROM sessions ORDER BY created_at DESC LIMIT ?`).all(LIST_LIMIT)
     : filter.owner === null
       ? []
-      : db.prepare(`SELECT ${cols} FROM sessions WHERE owner = ? ORDER BY created_at DESC`).all(filter.owner)) as Omit<Row, "payload" | "owner">[];
+      : db.prepare(`SELECT ${cols} FROM sessions WHERE owner = ? ORDER BY created_at DESC LIMIT ?`).all(filter.owner, LIST_LIMIT)) as Omit<Row, "payload" | "owner">[];
   return rows.map(summaryFromRow);
 }
 
+/**
+ * Bir cihazın son karnelerini açar (kişisel antrenör için). Yalnızca sahibinin kendi istekleriyle çağrılır;
+ * owner null ise hiçbir şey dönmez.
+ */
+export async function loadOwnerSessions(owner: string | null, limit = 30): Promise<Session[]> {
+  if (!owner) return [];
+  await importLegacySessions();
+  purgeExpired();
+  const rows = getDb()
+    .prepare("SELECT payload FROM sessions WHERE owner = ? ORDER BY created_at DESC LIMIT ?")
+    .all(owner, Math.max(1, Math.min(200, limit))) as Pick<Row, "payload">[];
+  const out: Session[] = [];
+  for (const r of rows) {
+    try {
+      out.push(JSON.parse(decrypt(r.payload)) as Session);
+    } catch { /* çözülemeyen kayıt (anahtar değişmiş): atla */ }
+  }
+  return out;
+}
+
 export async function updateInstructor(id: string, instructor: NonNullable<Session["instructor"]>): Promise<Session | null> {
+  // Demo herkese açık ve dosyadan okunur: veritabanına yazılıp herkesin gördüğü demo değiştirilemez.
+  if (id === DEMO_SESSION_ID) return null;
   const rec = await loadSessionRecord(id);
   if (!rec) return null;
   const updated: Session = { ...rec.session, instructor };
@@ -164,11 +214,9 @@ export async function updateInstructor(id: string, instructor: NonNullable<Sessi
   return updated;
 }
 
-/** Tek karneyi ve erişim kayıtlarını kalıcı olarak siler. */
+/** Tek karneyi kalıcı olarak siler. Erişim kayıtları kalır (silme işleminin kendisi de kayda geçer); süreleri dolunca silinir. */
 export function deleteSession(id: string): boolean {
-  const db = getDb();
-  const r = db.prepare("DELETE FROM sessions WHERE id = ?").run(id);
-  db.prepare("DELETE FROM access_log WHERE session_id = ?").run(id);
+  const r = getDb().prepare("DELETE FROM sessions WHERE id = ?").run(id);
   return Number(r.changes) > 0;
 }
 
@@ -176,11 +224,14 @@ export function deleteSession(id: string): boolean {
 export function deleteSessionsOf(owner: string): number {
   const db = getDb();
   const ids = db.prepare("SELECT id FROM sessions WHERE owner = ?").all(owner) as { id: string }[];
-  for (const { id } of ids) deleteSession(id);
+  for (const { id } of ids) {
+    deleteSession(id);
+    logAccess(id, "sahibi", "silme");
+  }
   return ids.length;
 }
 
-export type AccessAction = "goruntuleme" | "indirme" | "onay" | "silme";
+export type AccessAction = "goruntuleme" | "indirme" | "onay" | "silme" | "asistan";
 export interface AccessEntry { actor: string; action: AccessAction; at: string }
 
 /** Kim, hangi karneye, ne zaman, ne yaptı (KVKK: hesap verebilirlik). */

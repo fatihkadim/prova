@@ -5,6 +5,15 @@ import { SALES_LABELS, SPIKES_LABELS } from "@/lib/types";
 import { findJargonInSentence } from "@/lib/metrics/jargon";
 import { normalizeTr, splitSentences } from "@/lib/metrics/normalize";
 import type { LLMProvider } from "./client";
+import type { DirectorHint } from "@/lib/agents/director";
+import type { VerifierHint } from "@/lib/agents/verifier";
+import type { TrainerHint } from "@/lib/agents/trainer";
+import { mockInterviewDraft, type InterviewHint, type LearnerHint, type ScenarioHint } from "@/lib/agents/scenario";
+import type { CoachHintReq } from "@/lib/agents/coach";
+import type { AssistHint } from "@/lib/agents/assistant";
+import { mockCvPlan, type CvHint } from "@/lib/cv/agent";
+import { mockAssist, mockCoach, mockDirection, mockLearnerLine, mockScenarioDraft } from "@/lib/agents/mock";
+import { deterministicPlan } from "@/lib/agents/trainer-core";
 
 export interface CharacterHint { kind: "character"; scenario: Scenario; userText: string; prevMood: number; turnIndex: number }
 export interface EvaluatorHint { kind: "evaluator"; scenario: Scenario; dialogue: DialogueLine[] }
@@ -146,9 +155,23 @@ export function mockEvaluation(h: EvaluatorHint): Evaluation {
 export const mockLLM: LLMProvider = {
   name: "mock",
   async complete(req) {
-    const hint = req.hint as CharacterHint | EvaluatorHint | undefined;
+    const hint = req.hint as CharacterHint | EvaluatorHint | DirectorHint | VerifierHint | TrainerHint | ScenarioHint | LearnerHint | CoachHintReq | AssistHint | CvHint | InterviewHint | undefined;
+    if (hint?.kind === "assistant") return JSON.stringify(mockAssist());
+    if (hint?.kind === "cv") return JSON.stringify(mockCvPlan(hint));
+    if (hint?.kind === "coach") return JSON.stringify(mockCoach(hint.scenario, hint.history));
+    if (hint?.kind === "scenario") return JSON.stringify(mockScenarioDraft(hint.input));
+    if (hint?.kind === "interview") return JSON.stringify(mockInterviewDraft(hint.input));
+    if (hint?.kind === "learner") return JSON.stringify({ text: mockLearnerLine(hint.scenario.mode, hint.turn) });
+    if (hint?.kind === "trainer") {
+      // Mock antrenör: kurala dayalı planı ajan biçiminde döner.
+      const { source: _s, ...plan } = deterministicPlan(hint.stats, hint.scenarios);
+      return JSON.stringify(plan.focus.length ? plan : { ...plan, focus: [{ title: "Düzenli prova", why: "Veri az.", drill: "Haftada iki prova yapın." }] });
+    }
     if (hint?.kind === "character") return JSON.stringify(mockCharacterTurn(hint));
     if (hint?.kind === "evaluator") return JSON.stringify(mockEvaluation(hint));
+    if (hint?.kind === "director") return JSON.stringify(mockDirection(hint.scenario, hint.history, hint.elapsedSec));
+    // Mock değerlendirici yalnızca gerçek alıntı kullandığı için mock denetçi sorun bulmaz.
+    if (hint?.kind === "verifier") return JSON.stringify({ issues: [] });
     return JSON.stringify({ emotion: "sakin", intensity: 0.3, mood: 50, clip: null, text: "Anlıyorum.", end: false });
   },
 };

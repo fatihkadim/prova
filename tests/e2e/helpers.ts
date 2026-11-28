@@ -31,14 +31,13 @@ export function watchConsole(page: Page) {
 /** Oturum API'si üzerinden hazır bir karne oluşturur; id döner. Kayıt için önce açık rıza verilir (çerez bağlamda kalır). */
 export async function createSession(request: APIRequestContext, scenarioId = "zk-kritik-baba") {
   expect((await request.post("/api/consent", { data: { processing: true, transfer: true } })).status()).toBe(201);
+  const dialogue = [{ speaker: "user", text: "Merhaba, ben Ayşe.", t: 1000 }];
+  const metrics = { measured: false, speakingTimeSec: 0, wpm: 0, longPauses: { count: 0, items: [] }, fillers: { total: 0, perMin: 0, byWord: {}, at: [] }, moodCurve: [] };
+  // Gerçek akıştaki gibi: karne /api/evaluate'ten (mock değerlendirici) gelir; kayıt sunucunun mührünü ister.
+  const ev = await request.post("/api/evaluate", { data: { scenarioId, dialogue, metrics } });
+  expect(ev.status()).toBe(200);
   const res = await request.post("/api/sessions", {
-    data: {
-      scenarioId,
-      inputMode: "text",
-      dialogue: [{ speaker: "user", text: "Merhaba, ben Ayşe.", t: 1000 }],
-      metrics: { measured: false, speakingTimeSec: 0, wpm: 0, longPauses: { count: 0, items: [] }, fillers: { total: 0, perMin: 0, byWord: {}, at: [] }, moodCurve: [] },
-      evaluation: { framework: "SPIKES", spikes: [{ key: "P", label: "Algıyı öğrenme", status: "yapilmadi", evidence: [], comment: "" }], strengths: [], suggestions: [], summary: "Kısa özet" },
-    },
+    data: { scenarioId, inputMode: "text", dialogue, metrics, evaluation: await ev.json(), seal: ev.headers()["x-prova-karne-muhru"] },
   });
   expect(res.status()).toBe(201);
   return ((await res.json()) as { id: string }).id;
@@ -78,10 +77,10 @@ export async function begin(page: Page) {
 
 /** Bu sayfanın tarayıcı bağlamını eğitmen rolüne geçirir (şifresiz rol girişi). */
 export async function asInstructor(page: Page, name = "Test Hoca") {
-  await page.context().addCookies([
-    { name: "prova-rol", value: "egitmen", domain: "localhost", path: "/" },
-    { name: "prova-ad", value: encodeURIComponent(name), domain: "localhost", path: "/" },
-  ]);
+  // Eğitmen yetkisi sunucunun imzaladığı çerezle gelir (lib/role-auth.ts); elle yazılan rol çerezi yetmez.
+  // Geliştirmede eğitmen girişi şifresizdir. page.request tarayıcı bağlamıyla aynı çerez deposunu kullanır.
+  const res = await page.request.post("/api/role", { data: { role: "egitmen", name } });
+  expect(res.status()).toBe(200);
 }
 
 /** Karnedeki "Kendini ne kadar hazır hissettin?" sorusunu cevaplar; ayrıntılar ancak bundan sonra görünür. */

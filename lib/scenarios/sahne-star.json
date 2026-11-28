@@ -7,8 +7,8 @@
   "brief": "Davranışsal mülakat sorusu. Zorlandığınız bir projeyi durum, görev, eylem ve sonuç (STAR) yapısıyla anlatın. Mülakatçı ardından sonucu, ekipteki rolünüzü ve bu deneyimden ne öğrendiğinizi soracak.",
   "learnerRole": "Bir iş ya da staj mülakatındaki adaysınız.",
   "counterparts": [
-    {"id": "kadin", "label": "Kadın", "name": "Mülakatçı", "avatar": "mulakatci-kadin", "voice": {"provider": "freya", "voiceId": "leyla", "fallbackElevenlabsVoiceId": "Xb7hH8MSUJpSbSDYk0k2", "fallbackOpenaiVoice": "coral"}},
-    {"id": "erkek", "label": "Erkek", "name": "Mülakatçı", "avatar": "mulakatci", "voice": {"provider": "elevenlabs", "voiceId": "onwK4e9ZLuTAKqWW03F9", "fallbackFreyaVoiceId": "ali", "fallbackOpenaiVoice": "onyx"}}
+    {"id": "kadin", "label": "Kadın", "name": "Zeynep Yıldız", "relation": "İşe Alım Müdürü", "avatar": "mulakatci-kadin", "voice": {"provider": "freya", "voiceId": "leyla", "fallbackElevenlabsVoiceId": "Xb7hH8MSUJpSbSDYk0k2", "fallbackOpenaiVoice": "coral"}},
+    {"id": "erkek", "label": "Erkek", "name": "Can Özkan", "relation": "İşe Alım Müdürü", "avatar": "mulakatci", "voice": {"provider": "elevenlabs", "voiceId": "onwK4e9ZLuTAKqWW03F9", "fallbackFreyaVoiceId": "ali", "fallbackOpenaiVoice": "onyx"}}
   ],
   "framework": "STAR",
   "question": "Bize zorlandığınız bir projeyi anlatır mısınız? O durumda ne yaptınız?",

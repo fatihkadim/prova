@@ -1,11 +1,13 @@
 import Link from "next/link";
 import type { Scenario } from "@/lib/types";
 import { DIFFICULTY_LABEL, characterRole } from "@/lib/labels";
+import { contextOf, userType } from "@/lib/scenarios/contexts";
 
 const DOT = { sakin: "bg-teal-400", endiseli: "bg-amber-400", ofkeli: "bg-red-500" } as const;
 
 export function ScenarioCard({ scenario }: { scenario: Scenario }) {
-  const who = scenario.character ? `${scenario.character.name}, ${scenario.character.age} · ${characterRole(scenario)}` : characterRole(scenario);
+  const iv = !scenario.character && scenario.counterparts?.length === 1 ? scenario.counterparts[0] : null;
+  const who = scenario.character ? `${scenario.character.name}, ${scenario.character.age} · ${characterRole(scenario)}` : iv ? `${iv.name} · ${iv.relation ?? "Mülakatçı"}` : characterRole(scenario);
   return (
     <Link
       href={`/case/${scenario.id}`}
@@ -19,6 +21,11 @@ export function ScenarioCard({ scenario }: { scenario: Scenario }) {
         </span>
         <span className="chip text-muted">{scenario.durationMin} dk</span>
         {(scenario.counterparts?.length ?? 0) > 1 && <span className="chip text-muted" data-testid="counterpart-chip">Kadın / Erkek</span>}
+        {scenario.custom?.owner ? (
+          <span className="chip bg-coral/15 text-fg" data-testid="mine-chip" title={userType(contextOf(scenario))?.title}>Senin senaryon</span>
+        ) : scenario.custom ? (
+          <span className="chip text-muted" data-testid="custom-chip" title={`${scenario.custom.createdBy} hazırladı`}>Eğitmen senaryosu</span>
+        ) : null}
       </div>
       <h3 className="mt-6 text-xl font-semibold text-fg">{scenario.title}</h3>
       <p className="mt-1 text-sm text-muted">{who}</p>

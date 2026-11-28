@@ -1,8 +1,10 @@
 // Karakter turu: prompt → LLM → zod doğrulama → rolden çıkma kontrolü → güvenli geri dönüş.
-import type { CharacterTurn, DialogueLine, Emotion, Scenario } from "@/lib/types";
+import type { CharacterTurn, DialogueLine, Direction, Emotion, Scenario } from "@/lib/types";
+import { gateEnd } from "@/lib/agents/director";
 import { EMOTIONS } from "@/lib/types";
 import { serverConfig, THRESHOLDS, TIMEOUTS } from "@/lib/config";
 import { buildCharacterSystemPrompt, historyToMessages, withInterruptMark } from "@/lib/prompts/character";
+import type { CvPlan } from "@/lib/cv/plan";
 import { CharacterTurnSchema, extractJson, limitMoodDelta } from "@/lib/schemas";
 import { completeWithTimeout, getLLMProvider, type LLMProvider } from "@/lib/llm/client";
 import type { CharacterHint } from "@/lib/llm/mock";
@@ -45,6 +47,12 @@ export interface CharacterTurnRequest {
   scenario: Scenario;
   history: DialogueLine[];
   userText: string;
+  /** Yönetmen ajanının son kararı (bir önceki turda arka planda üretildi). */
+  direction?: Direction | null;
+  /** Konuşmanın geçen süresi (sn): süre sınırı aşıldıysa bitişe her zaman izin verilir. */
+  elapsedSec?: number;
+  /** CV'ye dayalı mülakatta adayın CV planı (lib/cv). */
+  cv?: CvPlan | null;
 }
 
 export interface CharacterTurnResult { turn: CharacterTurn; attempts: number; fallback: boolean; reason?: string }
@@ -76,7 +84,7 @@ export async function runCharacterTurn(
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const raw = await completeWithTimeout(
-        { purpose: "character", model: serverConfig.characterModel(), system: buildCharacterSystemPrompt(scenario), messages, timeoutMs: TIMEOUTS.characterMs, hint },
+        { purpose: "character", model: serverConfig.characterModel(), system: buildCharacterSystemPrompt(scenario, req.direction, req.cv), messages, timeoutMs: TIMEOUTS.characterMs, hint },
         provider,
       );
       let json: unknown;
@@ -100,6 +108,9 @@ export async function runCharacterTurn(
       }
       let turn: CharacterTurn = limitMoodDelta(parsed.data, prev.mood, THRESHOLDS.moodMaxDeltaPerTurn);
       if (scenario.mode === "sahne") turn = { ...turn, emotion: "sakin", clip: null };
+      // Yönetmen bitişe izin vermediyse karakter konuşmayı erken kapatamaz (kullanıcı vedalaşmadıkça).
+      const end = gateEnd(turn.end, { direction: req.direction, userText, elapsedSec: req.elapsedSec, durationMin: scenario.durationMin });
+      if (end !== turn.end) turn = { ...turn, end };
       return { turn, attempts: attempt, fallback: false };
     } catch (e) {
       lastReason = e instanceof Error && e.name === "LLMTimeoutError" ? "timeout" : "error";

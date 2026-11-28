@@ -11,8 +11,9 @@ const nextConfig: NextConfig = {
       // Next'in varsayılan yok sayma kuralına (node_modules, .git, .next) eklenenler:
       // - data/sessions: "Bitir" oturumu buraya yazar; izleyici yeniden derleyince karneye yönlendirme yarıda kalıyordu.
       // - .next-*: E2E sunucusunun ayrı derleme klasörü; açık dev sunucusunu tetiklememeli.
+      // - data/scenarios-custom: eğitmen senaryosu kaydedilince sayfa yeniden derlenmesin (çalışma anında okunur).
       const base = config.watchOptions?.ignored;
-      const extra = /(^|\/)(data\/sessions|\.next-[^/]+)(\/|$)/;
+      const extra = /(^|\/)(data\/sessions|data\/scenarios-custom|\.next-[^/]+)(\/|$)/;
       config.watchOptions = {
         ...config.watchOptions,
         ignored: base instanceof RegExp ? new RegExp(`${base.source}|${extra.source}`) : extra,

@@ -27,7 +27,8 @@ describe("karşı kişi seçenekleri", () => {
     expect(getScenario("zk-kritik-baba~kadin")!.character!.name).toBe("Elif");
     expect(getScenario("zk-kritik-baba")!.character!.name).toBe("Elif"); // eski kayıtlar
     expect(getScenario("zk-kritik-baba~yok")).toBeUndefined();
-    expect(getScenario("sahne-star~kadin")!.interviewer).toMatchObject({ name: "Mülakatçı", avatar: "mulakatci-kadin" });
+    expect(getScenario("sahne-star~kadin")!.interviewer).toMatchObject({ name: "Zeynep Yıldız", title: "İşe Alım Müdürü", avatar: "mulakatci-kadin" });
+    expect(getScenario("sahne-tanit~erkek")!.interviewer).toMatchObject({ name: "Murat Kaya", title: "İnsan Kaynakları Uzmanı", avatar: "mulakatci" });
   });
 });
 
@@ -79,5 +80,16 @@ describe("resolveVoice", () => {
   it("mock seçiliyse her zaman mock", () => {
     vi.stubEnv("TTS_PROVIDER", "mock");
     expect(resolveVoice(getScenario("zk-kritik-baba~erkek")).preferred).toBe("mock");
+  });
+});
+
+describe("mülakatçının açılışı", () => {
+  it("kendini adı ve unvanıyla tanıtır, sonra ilk soruyu sorar", async () => {
+    const { interviewerOpening } = await import("@/lib/labels");
+    expect(interviewerOpening(getScenario("sahne-tanit~kadin")!)).toBe(
+      "Merhaba, hoş geldiniz. Ben İrem Aksoy, insan kaynakları uzmanı. Kendinizden kısaca bahseder misiniz?",
+    );
+    // Seçim yapılmamış eski kimlik: yalnızca soru.
+    expect(interviewerOpening(getScenario("sahne-tanit")!)).toBe("Kendinizden kısaca bahseder misiniz?");
   });
 });

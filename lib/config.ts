@@ -48,6 +48,15 @@ export const serverConfig = {
   openaiTtsModel: () => env("OPENAI_TTS_MODEL", "gpt-4o-mini-tts"),
   openaiTtsVoice: () => env("OPENAI_TTS_VOICE", "coral"),
 
+  /** Hızlı ajanlar (yönetmen, canlı koç, simüle kullanıcı): konuşma sırasında çalışır; varsayılan karakter modeli. */
+  agentFastModel: () => env("AGENT_FAST_MODEL", env("CHARACTER_MODEL")),
+  /** Ayrıntılı ajanlar (kanıt denetçisi, antrenör, senaryo üretici, eğitmen asistanı); varsayılan değerlendirici modeli. */
+  agentModel: () => env("AGENT_MODEL", env("EVALUATOR_MODEL")),
+  /** Ajanı kapatmak için: AGENT_DIRECTOR=0, AGENT_VERIFIER=0, AGENT_COACH=0 … (varsayılan açık). */
+  agentEnabled: (name: "director" | "verifier" | "coach" | "trainer" | "scenario" | "assistant") => env(`AGENT_${name.toUpperCase()}`, "1") !== "0",
+  /** Eğitmenin ürettiği senaryoların klasörü (kişisel veri içermez). */
+  customScenariosDir: () => env("CUSTOM_SCENARIOS_DIR", "data/scenarios-custom"),
+
   defaultInputMode: () => env("DEFAULT_MODE", "voice") as "voice" | "text",
   demoReplay: () => env("DEMO_REPLAY", "0") === "1",
   /** Eski JSON oturum klasörü: yalnızca veritabanına ilk aktarım için okunur. */
@@ -56,6 +65,17 @@ export const serverConfig = {
   dbPath: () => env("DB_PATH", "data/prova.db"),
   /** Karnelerin saklama süresi (gün); dolunca kayıt kendiliğinden silinir. */
   retentionDays: () => Math.max(1, Number(env("RETENTION_DAYS", "90")) || 90),
+
+  /**
+   * Eğitmen girişi şifresi. Tanımlıysa eğitmen olarak girmek için bu şifre gerekir. Tanımlı değilse:
+   * geliştirme ortamında şifresiz girilir (deneme), üretimde (NODE_ENV=production) eğitmen girişi kapalıdır.
+   */
+  instructorPassword: () => env("INSTRUCTOR_PASSWORD"),
+  /** Ücretli uç ve kayıt sınırlarını topluca ölçekler (1 = varsayılan; 2 = iki katı). lib/guard.ts */
+  paidRateScale: () => {
+    const n = Number(env("PAID_RATE_SCALE", "1"));
+    return Number.isFinite(n) && n > 0 ? n : 1;
+  },
 };
 
 /** Zaman aşımları (ms). Spesifikasyon: karakter 6 sn, TTS ilk ses 4 sn. Env yalnızca testler içindir. */

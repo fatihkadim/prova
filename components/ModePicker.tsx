@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import type { Mode, Scenario } from "@/lib/types";
+import Link from "next/link";
 import { ScenarioCard } from "@/components/ScenarioCard";
+import { USER_TYPES } from "@/lib/scenarios/contexts";
 
 const MODES: { id: Mode; title: string; desc: string; icon: React.ReactNode }[] = [
   {
     id: "zor-konusma",
     title: "Zor Konuşma",
-    desc: "Duygusal tepki veren sanal hasta yakınıyla kötü haber verme provası. SPIKES karnesi.",
+    desc: "Kötü haber, zor geri bildirim, kırgınlık: duygusal tepki veren bir karakterle prova. Sağlık, iş ve günlük hayat. SPIKES karnesi.",
     icon: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
   },
   {
@@ -25,7 +27,7 @@ const MODES: { id: Mode; title: string; desc: string; icon: React.ReactNode }[] 
   {
     id: "satis",
     title: "Satış",
-    desc: "İtiraz eden müşteriyle satış görüşmesi provası. İhtiyaç, değer, itiraz ve kapanış karnesi.",
+    desc: "Satış, ikna ve pazarlık: itiraz eden karşı tarafla görüşme provası. İhtiyaç, değer, itiraz ve kapanış karnesi.",
     icon: (
       <>
         <path d="M3 17l6-6 4 4 8-8" />
@@ -54,7 +56,7 @@ export function ModePicker({ initialMode, scenarios }: { initialMode: Mode; scen
 
   return (
     <>
-      <div className="mt-14 grid gap-5 md:grid-cols-3">
+      <div className="mt-14 grid gap-5 md:grid-cols-3" data-tour="modlar">
         {MODES.map((m, i) => {
           const active = mode === m.id;
           return (
@@ -88,12 +90,28 @@ export function ModePicker({ initialMode, scenarios }: { initialMode: Mode; scen
         <span className="text-sm text-muted">{list.length} senaryo</span>
       </div>
       {/* key={mode}: mod değişince kartlar kısa ve hızlı bir girişle yeniden gelir */}
-      <div key={mode} className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div key={mode} className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-tour="senaryolar">
         {list.map((s, i) => (
           <div key={s.id} className="swap-in" style={{ "--i": i } as React.CSSProperties}>
             <ScenarioCard scenario={s} />
           </div>
         ))}
+        {/* Bu modda kendi senaryonu oluştur: türler bu moda ait olanlarla açılır */}
+        <div className="swap-in" style={{ "--i": list.length } as React.CSSProperties}>
+          <Link
+            href={`/senaryo-olustur?tur=${USER_TYPES.find((t) => t.mode === mode)!.id}`}
+            className="card group flex h-full flex-col items-start justify-center gap-3 border-dashed p-6"
+            data-testid={`create-in-${mode}`}
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-coral text-white" aria-hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            </span>
+            <span className="text-lg font-semibold">Kendi senaryonu oluştur</span>
+            <span className="text-sm text-muted">
+              {USER_TYPES.filter((t) => t.mode === mode).map((t) => t.title).join(" · ")}
+            </span>
+          </Link>
+        </div>
       </div>
     </>
   );

@@ -8,6 +8,7 @@ import { PDFDict, PDFDocument, PDFName } from "pdf-lib";
 import { GET } from "@/app/api/sessions/[id]/transcript/route";
 import { saveSession } from "@/lib/storage";
 import type { Session } from "@/lib/types";
+import { INSTRUCTOR_COOKIE } from "./viewer";
 
 /** .docx bir zip; merkez dizinden tek bir dosyayı okur (test için yeterli, ek bağımlılık yok). */
 function readZipEntry(buf: Buffer, name: string): string | null {
@@ -37,7 +38,7 @@ const fileNameOf = (res: Response) => decodeURIComponent(/filename\*=UTF-8''(.+)
 
 const call = (id: string, format: string) =>
   // Eğitmen olarak: test kaydının sahibi yok (owner = NULL), yalnızca eğitmen görebilir.
-  GET(new Request(`http://test/api/sessions/${id}/transcript?format=${format}`, { headers: { cookie: "prova-rol=egitmen" } }), { params: Promise.resolve({ id }) });
+  GET(new Request(`http://test/api/sessions/${id}/transcript?format=${format}`, { headers: { cookie: INSTRUCTOR_COOKIE } }), { params: Promise.resolve({ id }) });
 
 const LONG_ID = "20261128-130000-uzun01";
 const LINE = (i: number) => `${i}. tur: Çağrı, şöyle düşünüyorum; ığdır, İstanbul, ölçü, güneş.`;

@@ -11,6 +11,8 @@ export async function startMicFrames(
   onFrame: (frame: Float32Array, sampleRate: number) => void,
 ): Promise<MicFrameSource> {
   const ctx = new AudioContext();
+  // Geri sayımdan sonra (kullanıcı hareketi dışında) oluşan bağlam askıda başlayabilir; askıdaki bağlam kare üretmez.
+  await ctx.resume().catch(() => undefined);
   await ctx.audioWorklet.addModule("/worklets/pcm-capture.js");
   const source = ctx.createMediaStreamSource(stream);
   const node = new AudioWorkletNode(ctx, "pcm-capture");

@@ -13,18 +13,22 @@ import { MetricTile } from "@/components/MetricTile";
 import { ReportSales, ReportSpikes, countDoneSteps } from "@/components/ReportSpikes";
 import { ReportStage } from "@/components/ReportStage";
 import { SuggestionCard } from "@/components/SuggestionCard";
+import { TurkishStyleCard } from "@/components/TurkishStyleCard";
+import { computePlaza } from "@/lib/metrics/plaza";
+import { computeAddress } from "@/lib/metrics/address";
 import { FillerTimeline } from "@/components/FillerTimeline";
 import { EmotionLine } from "@/components/EmotionLine";
 import { ReportTranscript } from "@/components/ReportTranscript";
 import { userSegments } from "@/lib/audio/segments";
 import { SelfRating } from "@/components/SelfRating";
 import { SurveyGate } from "@/components/SurveyGate";
+import { EvidenceReview } from "@/components/EvidenceReview";
 import { systemScore } from "@/lib/self-rating";
 import { getRole } from "@/lib/role-server";
 
 const NOT_MEASURED = "ölçülmedi";
 const WPM_TEXT = { yavas: "yavaş", ideal: "ideal", hizli: "hızlı" } as const;
-const ACTION_TEXT = { goruntuleme: "görüntüledi", indirme: "transkripti indirdi", onay: "onayladı", silme: "sildi" } as const;
+const ACTION_TEXT = { goruntuleme: "görüntüledi", indirme: "transkripti indirdi", onay: "onayladı", silme: "sildi", asistan: "eğitmen asistanını çalıştırdı" } as const;
 
 export default async function ReportPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
@@ -71,7 +75,6 @@ export default async function ReportPage({ params }: { params: Promise<{ session
         ) : (
           <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-800" data-testid="pending-badge">Eğitmen onayı bekliyor</span>
         )}
-        <Link href={`/case/${session.scenarioId}`} className="btn-primary">Tekrar dene</Link>
       </TopBar>
 
       <main className="mx-auto box-content max-w-page px-6 py-8">
@@ -136,6 +139,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
                 </ul>
               )}
             </div>
+            {ev.review && <EvidenceReview review={ev.review} />}
           </div>
 
           <div className="flex flex-col gap-6">
@@ -180,6 +184,14 @@ export default async function ReportPage({ params }: { params: Promise<{ session
                 </ul>
               </div>
             )}
+            {/* Eski karnelerde bu ölçüm kayıtlı değil: konuşma metninden burada hesaplanır. */}
+            <TurkishStyleCard
+              plaza={m.plaza ?? computePlaza(session.dialogue)}
+              address={m.address ?? computeAddress(session.dialogue, {
+                name: scenario?.character?.name ?? scenario?.interviewer?.name ?? "",
+                honorific: scenario?.counterpartId === "erkek" ? "Bey" : scenario?.counterpartId === "kadin" ? "Hanım" : undefined,
+              })}
+            />
             <SuggestionCard suggestions={evaluation.suggestions} />
           </div>
         </div>
@@ -188,14 +200,14 @@ export default async function ReportPage({ params }: { params: Promise<{ session
           sessionId={session.id}
           dialogue={session.dialogue}
           segments={session.inputMode === "voice" ? userSegments(session.dialogue, session.words ?? []) : []}
-          characterName={scenario?.character?.name ?? "Mülakatçı"}
+          characterName={scenario?.character?.name ?? scenario?.interviewer?.name ?? "Mülakatçı"}
         />
         </SurveyGate>
         {!isDemo && (
           <section className="card mt-8 p-5 text-sm" data-testid="privacy-panel">
             <h2 className="font-bold">Bu karnenin verileri</h2>
             <p className="mt-1 text-muted">
-              Şifreli olarak yerel veritabanında saklanıyor; {rec.expiresAt ? `${new Date(rec.expiresAt).toLocaleDateString("tr-TR", { dateStyle: "long" })} tarihinde kendiliğinden silinecek.` : null}
+              Şifreli olarak kurumun sunucusundaki veritabanında saklanıyor; {rec.expiresAt ? `${new Date(rec.expiresAt).toLocaleDateString("tr-TR", { dateStyle: "long" })} tarihinde kendiliğinden silinecek.` : null}
               Yalnızca sahibi ve eğitmen görebilir.
             </p>
             {access.length > 0 && (
@@ -215,6 +227,17 @@ export default async function ReportPage({ params }: { params: Promise<{ session
             </div>
           </section>
         )}
+        {/* Karne okunduktan sonra: aynı senaryoyu yeniden dene ya da ana sayfaya dön. */}
+        <section className="card mt-8 flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:justify-between sm:text-left" data-testid="report-next">
+          <div>
+            <h2 className="font-bold">Sırada ne var?</h2>
+            <p className="mt-1 text-sm text-muted">Önerileri uygulayarak aynı senaryoyu yeniden deneyebilir ya da başka bir senaryo seçebilirsiniz.</p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link href={`/case/${session.scenarioId}`} className="btn-primary px-5 py-2" data-testid="report-retry">Tekrar dene</Link>
+            <Link href="/" className="btn-outline px-5 py-2" data-testid="report-home">Ana sayfaya dön</Link>
+          </div>
+        </section>
         <p className="mt-6 text-center text-xs text-muted">Bu bir eğitim aracıdır; son değerlendirme eğitmene aittir.</p>
       </main>
     </>

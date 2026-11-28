@@ -48,6 +48,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={next === "light" ? "Açık temaya geç" : "Koyu temaya geç"}
       title={next === "light" ? "Açık tema" : "Koyu tema"}
+      data-testid="theme-toggle"
       className="glass group relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full text-fg transition-transform duration-300 hover:scale-105 active:scale-95"
     >
       <span className="relative h-[18px] w-[18px]">

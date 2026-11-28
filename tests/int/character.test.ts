@@ -1,10 +1,14 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { consentCookie } from "./viewer";
 import { POST } from "@/app/api/character/route";
 import { setLLMProviderForTests, type LLMProvider } from "@/lib/llm/client";
 import { TIMEOUTS } from "@/lib/config";
 import type { CharacterTurn } from "@/lib/types";
 
-const req = (body: unknown) => new Request("http://test/api/character", { method: "POST", body: JSON.stringify(body) });
+// Karakter ucu ücretli: açık rıza vermiş bir cihaz gibi istek atılır (lib/guard.ts paidGate).
+let cookie = "";
+beforeAll(async () => { cookie = await consentCookie(); });
+const req = (body: unknown) => new Request("http://test/api/character", { method: "POST", headers: { cookie }, body: JSON.stringify(body) });
 const baseBody = { scenarioId: "zk-kritik-baba", history: [], userText: "Merhaba, ben hemşire Ayşe.", prevMood: 45 };
 
 function scripted(outputs: (string | "hang")[]): LLMProvider & { calls: number } {

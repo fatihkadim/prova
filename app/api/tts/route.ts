@@ -2,17 +2,23 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getScenario } from "@/lib/scenarios";
 import { EmotionSchema } from "@/lib/schemas";
+import { jsonBody, paidGate } from "@/lib/guard";
 import { AllTTSFailedError, providerOrder, resolveVoice, synthesizeWithFallback } from "@/lib/tts";
 
 const BodySchema = z.object({
   text: z.string().min(1).max(600),
   emotion: EmotionSchema,
   intensity: z.number().min(0).max(1).default(0.5),
-  scenarioId: z.string().optional(),
+  scenarioId: z.string().max(100).optional(),
 });
 
 export async function POST(req: Request) {
-  const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+  // Ücretli ses sentezi: rıza + kullanım sınırı + küçük gövde.
+  const gate = paidGate(req, "tts");
+  if ("response" in gate) return gate.response;
+  const read = await jsonBody(req, 16_000);
+  if ("response" in read) return read.response;
+  const parsed = BodySchema.safeParse(read.body);
   if (!parsed.success) return NextResponse.json({ error: "Geçersiz istek" }, { status: 400 });
   const { text, emotion, intensity, scenarioId } = parsed.data;
   const { preferred, voiceByProvider } = resolveVoice(scenarioId ? getScenario(scenarioId) : undefined);

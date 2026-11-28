@@ -4,6 +4,7 @@ import { getScenario } from "@/lib/scenarios";
 import { getRole } from "@/lib/role-server";
 import { TopBar } from "@/components/TopBar";
 import { InstructorOnly } from "@/components/InstructorOnly";
+import { listFlags } from "@/lib/agents/assistant";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,10 @@ export default async function EgitmenPage() {
     <>
       <TopBar />
       <main className="mx-auto box-content max-w-page px-6 pb-24 pt-12">
-        <h1 className="text-shine text-4xl font-semibold tracking-tight">Merhaba {name}</h1>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h1 className="text-shine text-4xl font-semibold tracking-tight">Merhaba {name}</h1>
+          <Link href="/egitmen/senaryo" className="btn-primary" data-testid="open-studio">Senaryo üret</Link>
+        </div>
         <p className="mt-3 text-muted" data-testid="waiting-count">
           {sessions.length === 0 ? "Henüz kaydedilmiş prova yok." : `${waiting} karne onay bekliyor, toplam ${sessions.length} prova.`}
         </p>
@@ -29,6 +33,11 @@ export default async function EgitmenPage() {
                 <span>
                   <span className="block font-semibold">{getScenario(s.scenarioId)?.title ?? s.scenarioId}</span>
                   <span className="block text-sm text-muted">{new Date(s.createdAt).toLocaleString("tr-TR")}</span>
+                  {listFlags(s).length > 0 && (
+                    <span className="mt-1.5 flex flex-wrap gap-1.5" data-testid="attention-flags">
+                      {listFlags(s).map((f) => <span key={f} className="chip text-amber-600 dark:text-amber-300">{f}</span>)}
+                    </span>
+                  )}
                 </span>
                 <span className={`rounded-full px-3 py-1 text-sm font-semibold ${s.approved ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
                   {s.approved ? "Onaylı" : "Onay bekliyor"}

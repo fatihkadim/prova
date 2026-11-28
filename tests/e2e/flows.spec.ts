@@ -1,6 +1,7 @@
 // E2E — mock sağlayıcılarla (playwright.config.ts webServer env). proje.md 18.2.
 import { expect, test } from "@playwright/test";
 import { begin, asInstructor, createSession, answerSurvey } from "./helpers";
+import { e2eSeenOrigins } from "./env";
 
 test("E2E-1 Yazılı mod: senaryo → vaka → yazılı mod → 4 mesaj → Bitir → karne", async ({ page }) => {
   await page.goto("/");
@@ -60,20 +61,12 @@ test("E2E-4 Yedek: canlı STT kopar → yazılı moda otomatik geçiş bildirimi
 });
 
 test("E2E-5 Eğitmen: adım değiştir → Onayla → rozet", async ({ page, request }) => {
-  const res = await request.post("/api/sessions", {
-    data: {
-      scenarioId: "zk-kritik-baba", inputMode: "text",
-      dialogue: [{ speaker: "user", text: "Merhaba, ben Ayşe.", t: 1000 }],
-      metrics: { measured: false, speakingTimeSec: 0, wpm: 0, longPauses: { count: 0, items: [] }, fillers: { total: 0, perMin: 0, byWord: {}, at: [] }, moodCurve: [] },
-      evaluation: { framework: "SPIKES", spikes: [{ key: "P", label: "Algıyı öğrenme", status: "yapilmadi", evidence: [], comment: "" }], strengths: [], suggestions: [], summary: "" },
-    },
-  });
-  const { id } = (await res.json()) as { id: string };
+  const id = await createSession(request); // mühürlü karne (mock değerlendirici)
   await asInstructor(page);
   await page.goto(`/instructor/${id}`);
   await page.getByTestId("edit-P").selectOption("kismen");
   await page.getByTestId("approve").click();
-  await expect(page).toHaveURL(new RegExp(`/report/${id}`));
+  await expect(page).toHaveURL(new RegExp(`/report/${id}`), { timeout: 30_000 }); // geliştirmede karne sayfası ilk kez derlenir
   await expect(page.getByTestId("approved-badge")).toHaveText("Test Hoca onayladı");
 });
 
@@ -121,7 +114,7 @@ test.describe("izin kartı (önceden verilmiş izin yok)", () => {
 });
 
 test.describe("rol girişi (rol seçilmemiş)", () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: { cookies: [], origins: e2eSeenOrigins() } });
 
   test("E2E-15 Rol yokken ana sayfa giriş ekranına gider; kullanıcı ve eğitmen girişi", async ({ page, request }) => {
     await createSession(request);
@@ -136,7 +129,7 @@ test.describe("rol girişi (rol seçilmemiş)", () => {
     await expect(page.getByText("Karnede görünecek adınızı yazın.")).toBeVisible();
     await page.getByTestId("instructor-name").fill("Ayşe Yılmaz");
     await page.getByTestId("enter-instructor").click();
-    await expect(page).toHaveURL(/\/egitmen$/);
+    await expect(page).toHaveURL(/\/egitmen$/, { timeout: 30_000 }); // geliştirmede eğitmen sayfası ilk kez derlenir
     await expect(page.getByTestId("role-chip")).toHaveText("Ayşe Yılmaz · Eğitmen");
     await expect(page.getByTestId("instructor-session").first()).toBeVisible();
   });
@@ -188,11 +181,11 @@ test("E2E-17 Karne ayrıntıları anket cevaplanınca açılır; eğitmen ankets
   await expect(page.getByTestId("spikes-list")).toBeVisible();
 });
 
-test("E2E-18 Satış (yazılı): mod kartı → B2B senaryo → 4 mesaj → müşteri pilotu kabul edip kapatır → satış karnesi", async ({ page }) => {
+test("E2E-18 Satış (yazılı): mod kartı → B2B senaryo → 4 mesaj → müşteri pilotu kabul eder → Bitir → satış karnesi", async ({ page }) => {
   await page.goto("/?mod=satis");
   await expect(page.getByTestId("scenario-satis-b2b-yazilim")).toContainText("Operasyon Direktörü, Kuzey Lojistik");
   await page.getByTestId("scenario-satis-b2b-yazilim").click();
-  await expect(page.getByText("Satış · 10 dk")).toBeVisible();
+  await expect(page.getByText("Satış · 10 dk")).toBeVisible({ timeout: 30_000 }); // geliştirmede vaka sayfası ilk kez derlenir
   await page.getByTestId("start-text").click();
   await begin(page);
   const msgs = [
@@ -206,12 +199,94 @@ test("E2E-18 Satış (yazılı): mod kartı → B2B senaryo → 4 mesaj → mü�
     await page.getByTestId("text-send").click();
     await expect(page.getByTestId("line-character")).toHaveCount(i + 1, { timeout: 15_000 });
   }
-  // Somut sonraki adım (pilot + demo) önerilince müşteri kabul edip görüşmeyi kapatır; karne kendiliğinden hazırlanır.
+  // Somut sonraki adım (pilot + demo) önerilince müşteri kabul eder. Süre dolmadan karakter konuşmayı kapatmaz
+  // (yönetmen ajanı erken bitişi engeller), bu yüzden kullanıcı "Bitir"e basar.
   await expect(page.getByTestId("line-character").last()).toContainText("pilot");
+  await page.getByTestId("finish").click();
   await expect(page).toHaveURL(/\/report\//, { timeout: 30_000 });
   await answerSurvey(page);
   await expect(page.getByTestId("sales-list")).toBeVisible();
   await expect(page.getByTestId("spikes-list")).toHaveCount(0);
   await expect(page.getByTestId("sales-KAPANIS")).toHaveAttribute("data-status", "yapildi");
   await expect(page.getByTestId("tile-sales")).toContainText("/5");
+});
+
+test("E2E-19 Hiç konuşmadan Bitir: değerlendirme beklenmez, 'konuşma algılanmadı' ekranı çıkar", async ({ page }) => {
+  let evaluateCalls = 0;
+  page.on("request", (r) => { if (r.url().includes("/api/evaluate")) evaluateCalls++; });
+  await page.goto("/session/zk-kritik-baba~kadin?giris=yazi");
+  await begin(page);
+  await expect(page.getByTestId("text-input")).toBeVisible();
+  await page.getByTestId("finish").click();
+  await expect(page.getByTestId("ended-empty")).toBeVisible({ timeout: 5_000 });
+  await expect(page).toHaveURL(/\/session\//);
+  expect(evaluateCalls).toBe(0);
+  await page.getByTestId("ended-empty-text").click();
+  await expect(page).toHaveURL(/giris=yazi/);
+});
+
+test("E2E-20 Canlı koç: açılınca adım çubuğu görünür; ikinci cevaptan sonra sıradaki hamle ve örnek cümle gelir, cevap verince kaybolur", async ({ page }) => {
+  await page.goto("/session/satis-b2b-yazilim~kadin?giris=yazi");
+  await page.getByTestId("coach-toggle").click();
+  await begin(page);
+  await expect(page.getByTestId("coach-steps")).toBeVisible();
+  for (const [i, m] of ["Merhaba, ben Göktuğ, Prova yazılımdan arıyorum.", "Size kısaca ürünümüzden bahsedeyim."].entries()) {
+    await page.getByTestId("text-input").fill(m);
+    await page.getByTestId("text-send").click();
+    await expect(page.getByTestId("line-character")).toHaveCount(i + 1, { timeout: 15_000 });
+  }
+  await expect(page.getByTestId("coach-hint")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("coach-example")).toContainText("nasıl yürütüyorsunuz");
+  await expect(page.locator('[data-testid="coach-steps"] [data-state="done"]')).toHaveCount(2);
+  await expect(page.locator('[data-testid="coach-steps"] [data-state="next"]')).toHaveCount(1);
+  await page.getByTestId("text-input").fill("Şu an bu işi nasıl yürütüyorsunuz?");
+  await page.getByTestId("text-send").click();
+  await expect(page.getByTestId("coach-hint")).toHaveCount(0);
+});
+
+test("E2E-21 Kendi senaryom: ana sayfa → tarif → oluştur → önizleme → prova et (yazılı) → karakter cevap verir; listede görünür, silinir", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("home-create").click();
+  await expect(page).toHaveURL(/\/senaryo-olustur/, { timeout: 30_000 });
+  await page.getByTestId("my-kind-satis").click();
+  await page.getByTestId("my-example-0").click();
+  await page.getByTestId("my-create").click();
+  await expect(page.getByTestId("my-result")).toBeVisible({ timeout: 30_000 });
+  const title = (await page.getByTestId("my-result-title").textContent())!.trim();
+  await page.getByTestId("my-practice").click();
+  await expect(page).toHaveURL(/\/case\/kul-/, { timeout: 30_000 });
+  await expect(page.locator("h1")).toContainText(title);
+  const id = page.url().split("/case/")[1]!;
+
+  await page.goto(`/session/${id}?giris=yazi`);
+  await begin(page);
+  await page.getByTestId("text-input").fill("Merhaba, ben Göktuğ. Size kısaca nasıl yardımcı olabileceğimizi anlatmak istiyorum.");
+  await page.getByTestId("text-send").click();
+  await expect(page.getByTestId("line-character")).toHaveCount(1, { timeout: 15_000 });
+
+  await page.goto("/senaryo-olustur");
+  await expect(page.getByTestId(`my-item-${id}`)).toBeVisible();
+  await page.getByTestId(`my-delete-${id}`).click();
+  await page.getByTestId(`my-delete-${id}`).click();
+  await expect(page.getByTestId(`my-item-${id}`)).toHaveCount(0);
+});
+
+test("E2E-22 Ana sayfa Sahne modundan kendi mülakatım: tür seçili gelir → oluştur → prova → mülakatçı kendini tanıtıp ilk soruyu sorar; senaryo ana sayfada 'Senin senaryon' olarak görünür", async ({ page }) => {
+  await page.goto("/?mod=sahne");
+  await page.getByTestId("create-in-sahne").click();
+  await expect(page).toHaveURL(/\/senaryo-olustur\?tur=mulakat/, { timeout: 30_000 });
+  await expect(page.getByTestId("my-kind-mulakat")).toHaveAttribute("aria-checked", "true");
+  await page.getByTestId("my-example-0").click();
+  await page.getByTestId("my-create").click();
+  await expect(page.getByTestId("my-result")).toContainText("İlk soru", { timeout: 30_000 });
+  await page.getByTestId("my-practice").click();
+  await expect(page).toHaveURL(/\/case\/kul-/, { timeout: 30_000 });
+  const id = page.url().split("/case/")[1]!.split("~")[0]!;
+
+  await page.goto(`/session/${id}~kadin?giris=yazi`);
+  await begin(page);
+  await expect(page.getByTestId("line-character").first()).toContainText("Ben Deniz Aydın", { timeout: 15_000 });
+
+  await page.goto("/?mod=sahne");
+  await expect(page.getByTestId(`scenario-${id}`).getByTestId("mine-chip")).toBeVisible();
 });

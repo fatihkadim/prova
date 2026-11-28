@@ -14,6 +14,8 @@ export class CharacterPlayer {
   private current: HTMLAudioElement | null = null;
   private currentTurn: number | null = null;
   private cancelled = false;
+  /** dispose() sonrası hiçbir ses çalınmaz (sayfadan çıkıldı). */
+  private disposed = false;
   private baseVolume = 1;
   private fadeTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -37,6 +39,7 @@ export class CharacterPlayer {
    * Dönüş: konuşma sesi çalındı mı.
    */
   async playTurn(turn: number, emotion: Emotion, clip: ClipId | null, tts: string | null | Promise<string | null>): Promise<boolean> {
+    if (this.disposed) return false;
     this.cancelled = false;
     this.currentTurn = turn;
     this.hooks.onStart(turn, emotion);
@@ -44,7 +47,7 @@ export class CharacterPlayer {
     try {
       if (clip) await this.playUrl(this.clipUrl(clip), 0.9).catch(() => undefined);
       const url = await tts;
-      if (url && !this.cancelled) {
+      if (url && !this.cancelled && !this.disposed) {
         await this.playUrl(url, 1, () => this.hooks.onVoiceStart?.(turn));
         played = true;
       }
@@ -100,6 +103,21 @@ export class CharacterPlayer {
       a.pause();
       a.dispatchEvent(new Event("ended"));
     });
+  }
+
+  /** Sayfadan çıkıldı: çalan sesi hemen keser, yolda gelen sesler de çalınmaz. */
+  dispose() {
+    this.disposed = true;
+    this.cancelled = true;
+    if (this.fadeTimer) clearInterval(this.fadeTimer);
+    this.fadeTimer = null;
+    const a = this.current;
+    if (a) {
+      a.pause();
+      a.removeAttribute("src");
+      a.load();
+      a.dispatchEvent(new Event("ended"));
+    }
   }
 
   private playUrl(url: string, volume: number, onPlaying?: () => void): Promise<void> {

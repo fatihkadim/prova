@@ -11,8 +11,8 @@ import type { Emotion } from "@/lib/types";
 const EMOTIONS = Object.keys(EMOTION_LABEL) as Emotion[];
 
 describe("INT-CAT senaryo kataloğu", () => {
-  it("5 senaryo var; id'ler benzersiz; her mod en az bir senaryo içeriyor", () => {
-    expect(SCENARIOS).toHaveLength(5);
+  it("6 senaryo var; id'ler benzersiz; her mod en az bir senaryo içeriyor", () => {
+    expect(SCENARIOS).toHaveLength(6);
     expect(new Set(SCENARIOS.map((s) => s.id)).size).toBe(SCENARIOS.length);
     expect(scenariosByMode("zor-konusma").length).toBeGreaterThan(0);
     expect(scenariosByMode("sahne").length).toBeGreaterThan(0);

@@ -1,5 +1,6 @@
-// Şifresiz rol seçimi (deneme sürümü): öğrenci ya da eğitmen. Bu bir güvenlik önlemi DEĞİLDİR;
-// yalnızca ekranda kimin ne göreceğini düzenler. Rol ve eğitmen adı çerezde tutulur.
+// Rol çerezleri: prova-rol / prova-ad yalnızca ekranda kimin girdiğini göstermek içindir (tarayıcıda okunur).
+// Sunucu bu çerezlere tek başına güvenmez: eğitmen yetkisi imzalı, httpOnly "prova-egitmen" çerezindedir
+// (lib/role-auth.ts). Çerezleri /api/role yazar.
 
 export type Role = "ogrenci" | "egitmen";
 export const ROLE_COOKIE = "prova-rol";
@@ -20,11 +21,4 @@ export function parseRole(cookieHeader: string | null | undefined): RoleInfo {
   const r = map.get(ROLE_COOKIE);
   const role: Role | null = r === "ogrenci" || r === "egitmen" ? r : null;
   return { role, name: role === "egitmen" ? (map.get(NAME_COOKIE) ?? "").slice(0, 60) : "" };
-}
-
-/** Tarayıcıda rolü kaydeder (1 yıl). */
-export function saveRole(role: Role, name = "") {
-  const age = 60 * 60 * 24 * 365;
-  document.cookie = `${ROLE_COOKIE}=${role}; path=/; max-age=${age}; samesite=lax`;
-  document.cookie = `${NAME_COOKIE}=${encodeURIComponent(role === "egitmen" ? name.trim().slice(0, 60) : "")}; path=/; max-age=${age}; samesite=lax`;
 }

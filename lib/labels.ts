@@ -1,5 +1,5 @@
 // Arayüz metinleri ve etiketleri (Türkçe).
-import type { Emotion, Mode, Scenario, StepStatus } from "@/lib/types";
+import type { DirectorPhase, Emotion, Mode, Scenario, StepStatus } from "@/lib/types";
 
 export const EMOTION_LABEL: Record<Emotion, string> = {
   sakin: "Sakin",
@@ -71,12 +71,12 @@ export const MODE_LABEL: Record<Mode, string> = { "zor-konusma": "Zor Konuşma",
 export function characterRole(s: Scenario): string {
   const c = s.character;
   if (!c) return s.framework === "STAR" ? "Mülakat · STAR" : "Mülakat · kısa sunum";
-  return s.mode === "zor-konusma" ? `hastanın ${c.relation}` : c.relation;
+  return s.mode === "zor-konusma" && (s.context ?? "saglik") === "saglik" ? `hastanın ${c.relation}` : c.relation;
 }
 
 /** Konuşmayı kim başlatır: Sahne'de soru varsa mülakatçı, diğerlerinde kullanıcı. */
 export function firstSpeaker(s: Scenario): { who: "user" | "character"; title: string; detail: string } {
-  const name = s.character?.name ?? "Mülakatçı";
+  const name = s.character?.name ?? s.interviewer?.name ?? "Mülakatçı";
   if (s.mode === "sahne" && s.question) {
     return { who: "character", title: `Önce ${name} konuşacak`, detail: "İlk soruyu o sorar, siz dinleyip cevaplarsınız." };
   }
@@ -84,8 +84,32 @@ export function firstSpeaker(s: Scenario): { who: "user" | "character"; title: s
   return { who: "user", title: "Önce siz konuşacaksınız", detail: `${name} sizi bekliyor; ${how}.` };
 }
 
+/** Mülakatçının ilk repliği: kendini tanıtır, sonra ilk soruyu sorar ("Merhaba, hoş geldiniz. Ben İrem Aksoy, …"). */
+export function interviewerOpening(s: Scenario): string {
+  const q = s.question ?? "Kendinizden kısaca bahseder misiniz?";
+  const i = s.interviewer;
+  if (!i || i.name === "Mülakatçı") return q;
+  const title = i.title ? `, ${i.title.toLocaleLowerCase("tr-TR")}` : "";
+  // Soru zaten selamlamayla başlıyorsa ikinci kez "Merhaba" denmez.
+  const bare = q.replace(/^\s*merhaba[\s,.!]*(?:ho[şs] ?geldiniz[\s,.!]*)?/i, "").replace(/^\s*ho[şs] ?geldiniz[\s,.!]*/i, "");
+  return `Merhaba, hoş geldiniz. Ben ${i.name}${title}. ${bare ? bare[0]!.toLocaleUpperCase("tr-TR") + bare.slice(1) : q}`;
+}
+
 /** "Mülakatçı" → "mulakatci": görsel dosya adları ASCII. */
 export function avatarSlug(name: string): string {
   const map: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
   return name.toLocaleLowerCase("tr-TR").replace(/[çğıöşü]/g, (c) => map[c] ?? c).replace(/[^a-z0-9]+/g, "-");
+}
+
+/** Yönetmen ajanının sahne evreleri (lib/agents/director.ts). */
+export const PHASE_LABEL: Record<DirectorPhase, string> = {
+  acilis: "Açılış",
+  gelisme: "Gelişme",
+  doruk: "Doruk",
+  kapanis: "Kapanış",
+};
+
+/** Yönetmen yalnızca karakterli modlarda çalışır (Sahne'nin mülakatçısı kendi akışını izler). İstemcide de kullanılır. */
+export function hasDirector(s: Pick<Scenario, "character" | "mode">): boolean {
+  return Boolean(s.character) && s.mode !== "sahne";
 }

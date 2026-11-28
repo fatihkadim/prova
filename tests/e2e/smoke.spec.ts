@@ -221,8 +221,9 @@ test("SMOKE-21 API /api/sessions: kaydet, oku, listele, eğitmen onayı", async 
   expect((await request.patch("/api/sessions", { data: { id, instructor: { approved: true } } })).status()).toBe(403);
   const hoca = await playwright.request.newContext({
     baseURL: "http://localhost:3100",
-    storageState: { cookies: [{ name: "prova-rol", value: "egitmen", domain: "localhost", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" }], origins: [] },
   });
+  // Eğitmen yetkisi sunucunun imzaladığı çerezle gelir; elle yazılan rol çerezi yetmez (geliştirmede giriş şifresiz).
+  expect((await hoca.post("/api/role", { data: { role: "egitmen", name: "Test Hoca" } })).status()).toBe(200);
   const patch = await hoca.patch("/api/sessions", { data: { id, instructor: { approved: true } } });
   expect(patch.status()).toBe(200);
   expect((await patch.json()).instructor.approved).toBe(true);
@@ -289,7 +290,7 @@ test("SMOKE-26 İzin kartı: kamera daha önce izinli olsa da kendiliğinden iş
 
   // Kamera kapalıyken Başla → kamerasız oturum
   await page.getByTestId("start-voice").click();
-  await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=ses$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/session\/zk-kritik-baba(~kadin)?\?giris=ses$/, { timeout: 30_000 });
 
   // Açılırsa → kameralı oturum; sayfaya dönünce yine kapalı gelir
   await page.goto("/case/zk-kritik-baba");
@@ -297,6 +298,34 @@ test("SMOKE-26 İzin kartı: kamera daha önce izinli olsa da kendiliğinden iş
   await cam.click();
   await expect(cam).toHaveAttribute("data-state", "verildi");
   await page.getByTestId("start-voice").click();
-  await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=ses&kamera=1$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/session\/zk-kritik-baba(~kadin)?\?giris=ses&kamera=1$/, { timeout: 30_000 });
+  c.expectNoErrors();
+});
+
+test("SMOKE-27 Dinleme dairesi: otomatik dinleme kapalıyken mikrofon kapalı başlar; daireye basınca dinler, yine basınca kapanır; kadın/erkek seçimi sayfayı yeniden yüklemeden değişir", async ({ page }) => {
+  const c = watchConsole(page);
+  await page.goto("/case/zk-kritik-baba");
+  await page.evaluate(() => ((window as unknown as { __noReload: boolean }).__noReload = true));
+  await page.getByTestId("counterpart-erkek").click();
+  await expect(page).toHaveURL(/~erkek$/);
+  await expect(page.getByTestId("counterpart-erkek")).toHaveAttribute("aria-checked", "true");
+  expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true); // tam sayfa yüklenmedi
+
+  await page.goto("/session/zk-kritik-baba?giris=ses");
+  await page.evaluate(() => localStorage.setItem("prova-otomatik-dinleme", "0"));
+  await page.reload();
+  await expect(page.getByTestId("auto-listen-toggle")).toHaveAttribute("aria-checked", "false");
+  await begin(page);
+  const status = page.getByTestId("loop-status");
+  await expect(status).toHaveAttribute("data-status", "dinliyor", { timeout: 15_000 });
+  await expect(status).toHaveAttribute("data-mic", "kapali");
+  await page.getByTestId("listen-button").click();
+  await expect(status).toHaveAttribute("data-mic", "acik");
+  await page.getByTestId("listen-button").click();
+  await expect(status).toHaveAttribute("data-mic", "kapali");
+  // Ayarı açınca sıra kullanıcıdaysa hemen dinler.
+  await page.getByTestId("auto-listen-toggle").click();
+  await expect(page.getByTestId("auto-listen-toggle")).toHaveAttribute("aria-checked", "true");
+  await expect(status).toHaveAttribute("data-mic", "acik");
   c.expectNoErrors();
 });

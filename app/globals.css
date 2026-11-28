@@ -477,9 +477,322 @@ h3 {
   animation: page-enter 250ms var(--ease-apple) backwards;
 }
 
+/* Antrenör / SSS: soldan büyüyen çubuk, kendini çizen çizgi, yükleme parıltısı */
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.bar-grow {
+  transform-origin: left;
+  animation: bar-grow 1100ms var(--ease-apple) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms + 250ms);
+}
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: var(--len, 1000);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.draw-line {
+  stroke-dasharray: var(--len, 1000);
+  animation: draw-line 1600ms var(--ease-apple) 300ms backwards;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(90deg, var(--glass) 25%, var(--glass-strong) 50%, var(--glass) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+  border-radius: 0.75rem;
+}
+
+/* Canlı koç ipucu (components/CoachWhisper.tsx): yumuşak giriş, sonunda kendiliğinden söner */
+@keyframes coach-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+    filter: blur(6px);
+  }
+  6% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.coach-whisper {
+  animation: coach-in 9000ms var(--ease-apple) forwards;
+}
+
 /* components/MotionGuard.tsx: makine yetişemiyorsa kürelerin süzülmesi durur (görünüm aynı kalır) */
 [data-motion="low"] .ambient .orb {
   animation-play-state: paused;
+}
+
+/* Hukuki metinler (components/LegalDoc.tsx) */
+.legal-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 3px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--fg), var(--muted));
+  transition: transform 120ms linear;
+  pointer-events: none;
+}
+.legal-table tbody tr {
+  transition: background-color 200ms ease;
+}
+.legal-table tbody tr:hover {
+  background: var(--glass);
+}
+@supports (animation-timeline: view()) {
+  @keyframes legal-in {
+    from {
+      opacity: 0.25;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .legal-section {
+    animation: legal-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+/* Çerez bilgilendirmesi (components/CookieNotice.tsx) */
+@keyframes notice-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cookie-notice {
+  animation: notice-up 600ms var(--ease-apple) 900ms backwards;
+}
+
+/* SSS (components/FaqBrowser.tsx) */
+.faq-indicator {
+  transition:
+    transform 500ms var(--ease-apple),
+    width 500ms var(--ease-apple);
+}
+.faq-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 450ms var(--ease-apple),
+    opacity 350ms ease;
+}
+.faq-row.is-open .faq-answer {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.faq-answer > div {
+  overflow: hidden;
+}
+.faq-row {
+  transition:
+    border-color 300ms ease,
+    background-color 300ms ease;
+}
+.faq-row.is-open {
+  border-color: color-mix(in srgb, var(--fg) 28%, transparent);
+  background: var(--glass-strong);
+}
+.faq-plus {
+  transition: transform 450ms var(--ease-apple);
+}
+.faq-plus-v {
+  transform-origin: center;
+  transition: transform 450ms var(--ease-apple);
+}
+.faq-row.is-open .faq-plus {
+  transform: rotate(180deg);
+}
+.faq-row.is-open .faq-plus-v {
+  transform: scaleY(0);
+}
+
+/* Tanıtım turu (components/Tour.tsx) */
+.tour-highlight {
+  position: fixed;
+  z-index: 9998;
+  border-radius: 18px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--fg) 55%, transparent),
+    0 0 0 200vmax rgba(0, 0, 0, 0.62);
+  animation: tour-fade 400ms var(--ease-apple) both;
+}
+.tour-highlight::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid color-mix(in srgb, var(--fg) 45%, transparent);
+  animation: tour-pulse 2.2s var(--ease-apple) infinite;
+}
+.tour-highlight.is-center::after {
+  display: none;
+}
+.tour-pop {
+  position: fixed;
+  z-index: 9999;
+  top: -9999px;
+  left: -9999px;
+  width: min(22rem, calc(100vw - 24px));
+  padding: 1.1rem 1.15rem 1rem;
+  border-radius: 1.4rem;
+  background: var(--surface-2);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  color: var(--fg);
+  opacity: 0;
+}
+.tour-pop[data-ready] {
+  animation: tour-pop-in 420ms var(--ease-apple) both;
+  opacity: 1;
+}
+.tour-root[data-moving] .tour-highlight,
+.tour-root[data-moving] .tour-pop {
+  transition:
+    top 480ms var(--ease-apple),
+    left 480ms var(--ease-apple),
+    width 480ms var(--ease-apple),
+    height 480ms var(--ease-apple);
+}
+.tour-pop-inner {
+  animation: tour-swap 380ms var(--ease-apple) both;
+}
+.tour-arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--glass-border);
+  transform: rotate(45deg);
+}
+.tour-pop[data-side="center"] .tour-arrow,
+.tour-pop:not([data-side]) .tour-arrow {
+  display: none;
+}
+.tour-pop[data-side="bottom"] .tour-arrow {
+  top: -8px;
+  left: calc(var(--arrow, 50%) - 7px);
+  border-right: 0;
+  border-bottom: 0;
+}
+.tour-pop[data-side="top"] .tour-arrow {
+  bottom: -8px;
+  left: calc(var(--arrow, 50%) - 7px);
+  border-left: 0;
+  border-top: 0;
+}
+.tour-pop[data-side="right"] .tour-arrow {
+  left: -8px;
+  top: calc(var(--arrow, 50%) - 7px);
+  border-right: 0;
+  border-top: 0;
+}
+.tour-pop[data-side="left"] .tour-arrow {
+  right: -8px;
+  top: calc(var(--arrow, 50%) - 7px);
+  border-left: 0;
+  border-bottom: 0;
+}
+[data-theme="light"] .tour-pop,
+[data-theme="light"] .tour-arrow {
+  background: var(--bg);
+}
+.tour-dot {
+  height: 6px;
+  width: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 22%, transparent);
+  transition:
+    width 400ms var(--ease-apple),
+    background-color 400ms ease;
+}
+.tour-dot.is-done {
+  background: color-mix(in srgb, var(--fg) 55%, transparent);
+}
+.tour-dot.is-active {
+  width: 18px;
+  background: var(--fg);
+}
+.tour-invite {
+  animation: notice-up 600ms var(--ease-apple) 1200ms backwards;
+}
+@keyframes tour-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tour-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+@keyframes tour-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+    filter: blur(4px);
+  }
+}
+@keyframes tour-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media print {
+  header,
+  footer,
+  .legal-progress,
+  .cookie-notice,
+  .tour-root,
+  .tour-invite,
+  .ambient {
+    display: none !important;
+  }
+  .legal-section {
+    animation: none !important;
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -488,8 +801,31 @@ h3 {
   .swap-in,
   .countdown-num,
   .nav-notice,
+  .bar-grow,
+  .draw-line,
+  .shimmer,
+  .coach-whisper,
+  .legal-section,
+  .cookie-notice,
+  .tour-highlight,
+  .tour-highlight::after,
+  .tour-pop[data-ready],
+  .tour-pop-inner,
+  .tour-invite,
   .ambient .orb {
     animation: none;
+  }
+  .tour-root[data-moving] .tour-highlight,
+  .tour-root[data-moving] .tour-pop,
+  .tour-dot,
+  .faq-indicator,
+  .faq-answer,
+  .faq-plus,
+  .faq-plus-v {
+    transition: none;
+  }
+  .legal-progress {
+    transition: none;
   }
   .nav-progress {
     animation: none;

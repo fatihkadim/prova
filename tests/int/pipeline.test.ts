@@ -6,6 +6,7 @@ import { POST as characterPOST } from "@/app/api/character/route";
 import { POST as ttsPOST } from "@/app/api/tts/route";
 import { POST as transcribePOST } from "@/app/api/transcribe/route";
 import { POST as evaluatePOST } from "@/app/api/evaluate/route";
+import { SEAL_HEADER } from "@/lib/privacy/seal";
 import { GET as sessionsGET, PATCH as sessionsPATCH, POST as sessionsPOST } from "@/app/api/sessions/route";
 import { computeMetrics } from "@/lib/metrics";
 import { loadSessionOrDemo } from "@/lib/demo";
@@ -37,6 +38,7 @@ for (const scenario of SCENARIOS) {
     const timeline: TimelineEvent[] = [];
     let words: WhisperWord[] = [];
     let evaluation: Evaluation;
+    let seal = ""; // /api/evaluate'in mührü: kayıtta sunucu doğrular
     let saved: Session;
 
     it("1) /api/character her kullanıcı cümlesine geçerli bir tur döner; mood 0–100 ve ±25 sınırında", async () => {
@@ -75,7 +77,14 @@ for (const scenario of SCENARIOS) {
     it("3) /api/transcribe kaydı kelime zaman damgalarına çevirir", async () => {
       const f = new FormData();
       f.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "kayit.webm");
-      const res = await transcribePOST(new Request("http://test/api/transcribe", { method: "POST", body: f }));
+      // Tarayıcı gibi: çok parçalı gövde Content-Length ile gider (uç, boyutu bildirilmeyen sesi 411 ile reddeder).
+      const draft = new Request("http://test", { method: "POST", body: f });
+      const buf = await draft.arrayBuffer();
+      const res = await transcribePOST(new Request("http://test/api/transcribe", {
+        method: "POST",
+        headers: { cookie: me, "content-type": draft.headers.get("content-type")!, "content-length": String(buf.byteLength) },
+        body: buf,
+      }));
       expect(res.status).toBe(200);
       words = ((await res.json()) as { words: WhisperWord[] }).words;
       expect(words.length).toBeGreaterThan(0);
@@ -106,6 +115,8 @@ for (const scenario of SCENARIOS) {
       const metrics = (globalThis as Record<string, unknown>)[`metrics-${scenario.id}`];
       const res = await evaluatePOST(json("/api/evaluate", { scenarioId: scenario.id, dialogue, metrics }));
       expect(res.status).toBe(200);
+      seal = res.headers.get(SEAL_HEADER) ?? "";
+      expect(seal).not.toBe("");
       evaluation = (await res.json()) as Evaluation;
       expect(evaluation.framework).toBe(scenario.framework);
       if (scenario.framework === "SPIKES") expect(evaluation.spikes).toHaveLength(6);
@@ -117,7 +128,7 @@ for (const scenario of SCENARIOS) {
 
     it("6) /api/sessions oturumu kaydeder; geri okununca her şey aynı (göz teması dahil)", async () => {
       const metrics = (globalThis as Record<string, unknown>)[`metrics-${scenario.id}`];
-      const res = await sessionsPOST(json("/api/sessions", { scenarioId: scenario.id, inputMode: "voice", dialogue, words, timeline, metrics, evaluation }));
+      const res = await sessionsPOST(json("/api/sessions", { scenarioId: scenario.id, inputMode: "voice", dialogue, words, timeline, metrics, evaluation, seal }));
       expect(res.status).toBe(201);
       saved = (await res.json()) as Session;
       expect(saved.mode).toBe(scenario.mode);
@@ -149,8 +160,10 @@ describe("INT-PIPE yazılı mod: zamana dayalı metrikler ölçülmez, karne yin
     const metrics = computeMetrics({ mode: "zor-konusma", inputMode: "text", words: [], timeline: [], dialogue, characterTurns: [{ turn: 1, mood: turn.mood, emotion: turn.emotion, t: 1 }] });
     expect(metrics.measured).toBe(false);
     expect(metrics.gaze).toBeUndefined();
-    const evaluation = await (await evaluatePOST(json("/api/evaluate", { scenarioId: "zk-kritik-baba", dialogue, metrics }))).json();
-    const res = await sessionsPOST(json("/api/sessions", { scenarioId: "zk-kritik-baba", inputMode: "text", dialogue, metrics, evaluation }));
+    const evRes = await evaluatePOST(json("/api/evaluate", { scenarioId: "zk-kritik-baba", dialogue, metrics }));
+    const seal = evRes.headers.get(SEAL_HEADER);
+    const evaluation = await evRes.json();
+    const res = await sessionsPOST(json("/api/sessions", { scenarioId: "zk-kritik-baba", inputMode: "text", dialogue, metrics, evaluation, seal }));
     expect(res.status).toBe(201);
     expect(((await res.json()) as Session).inputMode).toBe("text");
   });
