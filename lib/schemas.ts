@@ -38,9 +38,18 @@ export const SpikesStepSchema = z.object({
   comment: z.string().default(""),
 });
 
+export const SalesStepSchema = z.object({
+  key: z.enum(["ACILIS", "IHTIYAC", "DEGER", "ITIRAZ", "KAPANIS"]),
+  label: z.string(),
+  status: StepStatusSchema,
+  evidence: z.array(EvidenceItemSchema).default([]),
+  comment: z.string().default(""),
+});
+
 export const EvaluationSchema = z.object({
-  framework: z.enum(["SPIKES", "STAR", "SUNUM"]),
+  framework: z.enum(["SPIKES", "STAR", "SUNUM", "SATIS"]),
   spikes: z.array(SpikesStepSchema).optional(),
+  sales: z.array(SalesStepSchema).optional(),
   star: z
     .array(
       z.object({

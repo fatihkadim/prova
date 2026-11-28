@@ -57,6 +57,9 @@ export function computeMetrics(input: MetricsInput): Metrics {
     metrics.interruptions = computeInterruptions(timeline);
     metrics.silenceTolerance = computeSilenceTolerance(words, timeline);
     metrics.jargon = jargon;
+  } else if (mode === "satis") {
+    // Satışta müşterinin sözünü kesmek de güveni zedeler; tıbbi jargon listesi burada geçerli değil.
+    metrics.interruptions = computeInterruptions(timeline);
   } else {
     const monotony = computeMonotony(timeline);
     if (monotony) metrics.monotony = monotony;

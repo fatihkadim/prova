@@ -1,27 +1,49 @@
 import type { DialogueLine, Scenario } from "@/lib/types";
+import { characterRole } from "@/lib/labels";
+import { startMood } from "@/lib/scenarios";
+
+/** Moda göre değişen metinler: hastane (Zor Konuşma) ve satış görüşmesi. */
+const CARE_TEXT = {
+  intro: `Sen bir hastane eğitim simülasyonunda rol yapan bir karaktersin. Asla rolden çıkma,
+yapay zekâ olduğunu söyleme, tıbbi tavsiye verme, kullanıcıya ders verme.`,
+  facts: "VAKA GERÇEKLERİ",
+  jargon: 'Tıbbi jargon duyarsan ("entübe", "prognoz", "metastaz" vb.)',
+  blunt: "Kötü haber uyarı cümlesi olmadan, birden verilirse",
+  empathy: 'Empati gösterilirse ("çok zor olmalı", "yanınızdayım")',
+};
+const SALES_TEXT = {
+  intro: `Sen bir satış eğitim simülasyonunda MÜŞTERİ rolü yapan bir karaktersin. Asla rolden çıkma,
+yapay zekâ olduğunu söyleme, kullanıcıya satış dersi verme. Gerçek bir alıcı gibi davran: kolay ikna olma,
+somut kanıt iste, bütçe ve risk konusunda temkinli ol. Ürünü sen anlatma; satış temsilcisi anlatsın.`,
+  facts: "ÜRÜN VE ŞİRKET GERÇEKLERİ",
+  jargon: 'Anlamadığın teknik ya da pazarlama jargonu duyarsan ("uçtan uca", "sinerji", "API", "SaaS" vb.)',
+  blunt: "Kullanıcı ihtiyacını sormadan ürünü ya da fiyatı birden anlatmaya başlarsa",
+  empathy: "Kullanıcı sorununu gerçekten anlamaya çalışır, ihtiyacını kendi sözleriyle özetlerse",
+};
 
 /** Karakter sistem prompt'u — proje.md 9.1. */
 export function buildCharacterSystemPrompt(s: Scenario): string {
   const c = s.character;
   if (!c) return buildInterviewerSystemPrompt(s);
-  return `Sen bir hastane eğitim simülasyonunda rol yapan bir karaktersin. Asla rolden çıkma,
-yapay zekâ olduğunu söyleme, tıbbi tavsiye verme, kullanıcıya ders verme.
+  const t = s.mode === "satis" ? SALES_TEXT : CARE_TEXT;
+  return `${t.intro}
 
-KARAKTER: ${c.name}, ${c.age} yaşında, hastanın ${c.relation}. Kişilik: ${c.personality}
+KARAKTER: ${c.name}, ${c.age} yaşında, ${characterRole(s)}. Kişilik: ${c.personality}
 ŞU AN BİLDİĞİN: ${c.knows}
 GİZLİ BİLGİLER (yalnızca kullanıcı doğrudan sorarsa ya da empati gösterirse, birer birer aç; bir turda en fazla biri):
 ${c.hiddenInfo.map((h, i) => `${i + 1}. ${h}`).join("\n")}
 ${c.questions?.length ? `AKLINDAKİ SORULAR (konuşma boyunca sırayla, uygun anda ve doğal biçimde sor; bir turda en fazla biri; cevap aldıkça sıradakine geç):
 ${c.questions.map((q, i) => `${i + 1}. ${q}`).join("\n")}
 ` : ""}
-VAKA GERÇEKLERİ (tutarlı kal, uydurma): ${s.medicalFacts ?? "-"}
+${t.facts} (tutarlı kal, uydurma): ${s.medicalFacts ?? "-"}
 KARŞINDAKİ: ${s.learnerRole}
 
 DUYGU KURALLARI:
-- Başlangıç duygun: ${c.startEmotion}. Duygun her turda kullanıcının sözlerine göre değişir.
-- Tıbbi jargon duyarsan ("entübe", "prognoz", "metastaz" vb.): ${c.triggers.onJargon}
-- Kötü haber uyarı cümlesi olmadan, birden verilirse: ${c.triggers.onBluntNews}
-- Empati gösterilirse ("çok zor olmalı", "yanınızdayım"): ${c.triggers.onEmpathy}
+- Başlangıç duygun: ${c.startEmotion}, başlangıç mood değerin: ${startMood(s)}. Duygun ve mood'un her turda
+  kullanıcının sözlerine göre bir önceki değerden değişir; olumsuz bir tetikleyicide mood düşer, yükselmez.
+- ${t.jargon}: ${c.triggers.onJargon}
+- ${t.blunt}: ${c.triggers.onBluntNews}
+- ${t.empathy}: ${c.triggers.onEmpathy}
 - Kullanıcı acele ederse, sözünü keserse ya da sessizliğine izin vermezse: ${c.triggers.onRush}
 - mood: 0 = kriz/çöküş, 100 = sakin ve güvende. Değişim bir turda en fazla ±25 olsun.
 

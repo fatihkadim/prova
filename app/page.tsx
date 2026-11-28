@@ -7,7 +7,7 @@ import { TopBar } from "@/components/TopBar";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ mod?: string }> }) {
   const { mod } = await searchParams;
-  const mode: Mode = mod === "sahne" ? "sahne" : "zor-konusma";
+  const mode: Mode = mod === "sahne" || mod === "satis" ? mod : "zor-konusma";
 
   return (
     <>
@@ -33,7 +33,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
           Gerçek bir insanın karşısına çıkmadan önce sesli olarak deneyin.
         </p>
 
-        <ModePicker initialMode={mode} scenarios={{ "zor-konusma": scenariosByMode("zor-konusma"), sahne: scenariosByMode("sahne") }} />
+        <ModePicker initialMode={mode} scenarios={{ "zor-konusma": scenariosByMode("zor-konusma"), sahne: scenariosByMode("sahne"), satis: scenariosByMode("satis") }} />
       </main>
     </>
   );

@@ -1,7 +1,7 @@
 // Deterministik mock LLM: internetsiz testler, E2E ve DEMO_REPLAY için.
 // Karakter: basit anahtar kelime kuralları. Değerlendirici: kullanıcı cümlelerinden GERÇEK alıntı yapar.
-import type { CharacterTurn, DialogueLine, Emotion, Evaluation, Scenario, SpikesKey, StepStatus } from "@/lib/types";
-import { SPIKES_LABELS } from "@/lib/types";
+import type { CharacterTurn, DialogueLine, Emotion, Evaluation, SalesKey, Scenario, SpikesKey, StepStatus } from "@/lib/types";
+import { SALES_LABELS, SPIKES_LABELS } from "@/lib/types";
 import { findJargonInSentence } from "@/lib/metrics/jargon";
 import { normalizeTr, splitSentences } from "@/lib/metrics/normalize";
 import type { LLMProvider } from "./client";
@@ -21,6 +21,7 @@ export function mockCharacterTurn(h: CharacterHint): CharacterTurn {
     const text = turnIndex === 0 ? (scenario.followUps?.[0] ?? scenario.followUp ?? "Peki sonuç ne oldu?") : "Teşekkür ederim, bu kadar yeterli.";
     return { emotion: "sakin", intensity: 0.2, mood: 70, clip: null, text, end: turnIndex >= 1 };
   }
+  if (scenario.mode === "satis") return mockSalesTurn(userText, prevMood, turnIndex);
   let emotion: Emotion = "endiseli";
   let delta = 0;
   let text = "Babamın durumu nasıl? Lütfen bana açık söyleyin.";
@@ -47,11 +48,57 @@ const SPIKES_RULES: Record<SpikesKey, string[]> = {
   S2: ["görüşecek", "sorunuz var mı", "aklınıza takılan", "şimdi şunları", "ayarlıyorum"],
 };
 
+const SALES_QUESTION = ["nasıl", "ne kadar", "neler", "hangi", "sorun", "zorlan"];
+const SALES_VALUE = ["yakıt", "tasarruf", "düşür", "kazandır", "maliyet"];
+const SALES_CLOSE = ["pilot", "demo", "deneme", "toplantı", "haftaya", "teklif"];
+
+/** Satış müşterisi (mock): soru sorulursa açılır, değer anlatılırsa ikna olur, kapanışta pilotu kabul eder. */
+function mockSalesTurn(userText: string, prevMood: number, turnIndex: number): CharacterTurn {
+  let emotion: Emotion = "endiseli";
+  let delta = 0;
+  let text = "Peki sizin farkınız ne? Piyasada bir sürü takip programı var.";
+  if (has(userText, SALES_CLOSE)) {
+    emotion = "rahatlamis"; delta = 10; text = "Küçük bir pilotla başlamak mantıklı. Kerem Bey'i de toplantıya çağırayım.";
+  } else if (has(userText, SALES_VALUE)) {
+    emotion = "sakin"; delta = 10; text = "Yakıt bizim en büyük derdimiz. Fiyat ne kadar, araç başına mı?";
+  } else if (has(userText, SALES_QUESTION)) {
+    emotion = "sakin"; delta = 10; text = "Geçen çeyrekte yakıt maliyetimiz yüzde on sekiz arttı. Asıl derdimiz bu.";
+  }
+  const mood = Math.max(0, Math.min(100, prevMood + delta));
+  return { emotion, intensity: 0.5, mood, clip: null, text, end: emotion === "rahatlamis" && turnIndex >= 3 };
+}
+
+const SALES_RULES: Record<SalesKey, string[]> = {
+  ACILIS: ["merhaba", "zaman ayırdığınız", "bugün", "gündem"],
+  IHTIYAC: SALES_QUESTION,
+  DEGER: SALES_VALUE,
+  ITIRAZ: ["anlıyorum", "haklısınız", "endişenizi", "referans"],
+  KAPANIS: SALES_CLOSE,
+};
+
 export function mockEvaluation(h: EvaluatorHint): Evaluation {
   const userSentences = h.dialogue
     .filter((d) => d.speaker === "user")
     .flatMap((d) => splitSentences(d.text));
   const quoteFor = (keys: string[]) => userSentences.find((s) => has(s, keys));
+
+  if (h.scenario.framework === "SATIS") {
+    const sales = (Object.keys(SALES_RULES) as SalesKey[]).map((key) => {
+      const q = quoteFor(SALES_RULES[key]);
+      return {
+        key, label: SALES_LABELS[key], status: (q ? "yapildi" : "yapilmadi") as StepStatus,
+        evidence: q ? [{ quote: q }] : [], comment: q ? "Bu adımı uyguladınız." : "Bu adım atlandı.",
+      };
+    });
+    const done = sales.filter((s) => s.status === "yapildi");
+    return {
+      framework: "SATIS",
+      sales,
+      strengths: done.slice(0, 3).map((s) => `${s.label} adımını uyguladınız.`),
+      suggestions: userSentences.slice(0, 1).map((s) => ({ original: s, better: `${s} Şu an filonuzu yönetirken en çok nerede zorlanıyorsunuz?`, why: "Ürünü anlatmadan önce ihtiyacı sormak güven verir." })),
+      summary: `${done.length}/5 satış adımı uygulandı. Bu karne mock değerlendirici ile üretildi.`,
+    };
+  }
 
   if (h.scenario.framework !== "SPIKES") {
     const first = userSentences[0];

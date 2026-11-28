@@ -33,3 +33,11 @@ describe("compareRatings", () => {
     expect(compareRatings(1, 4).title).toMatch(/çok daha iyi/);
   });
 });
+
+describe("satış karnesi", () => {
+  it("satış adımları puana katılır", () => {
+    const sales = (["ACILIS", "IHTIYAC", "DEGER", "ITIRAZ", "KAPANIS"] as const).map((key) => ({ key, label: key, status: "yapildi" as const, evidence: found, comment: "" }));
+    expect(systemScore({ ...base, framework: "SATIS", sales })).toBe(5);
+    expect(systemScore({ ...base, framework: "SATIS", sales: sales.map((x) => ({ ...x, status: "yapilmadi" as const, evidence: [] })) })).toBe(1);
+  });
+});

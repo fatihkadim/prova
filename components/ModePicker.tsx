@@ -22,6 +22,17 @@ const MODES: { id: Mode; title: string; desc: string; icon: React.ReactNode }[] 
       </>
     ),
   },
+  {
+    id: "satis",
+    title: "Satış",
+    desc: "İtiraz eden müşteriyle satış görüşmesi provası. İhtiyaç, değer, itiraz ve kapanış karnesi.",
+    icon: (
+      <>
+        <path d="M3 17l6-6 4 4 8-8" />
+        <path d="M14 7h7v7" />
+      </>
+    ),
+  },
 ];
 
 /**
@@ -43,7 +54,7 @@ export function ModePicker({ initialMode, scenarios }: { initialMode: Mode; scen
 
   return (
     <>
-      <div className="mt-14 grid gap-5 md:grid-cols-2">
+      <div className="mt-14 grid gap-5 md:grid-cols-3">
         {MODES.map((m, i) => {
           const active = mode === m.id;
           return (
