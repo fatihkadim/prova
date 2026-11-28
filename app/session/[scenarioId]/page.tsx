@@ -18,7 +18,7 @@ export default async function SessionPage({ params, searchParams }: {
     <SessionRunner
       scenario={s}
       initialInput={input}
-      // Kamera her senaryoda sesli modda açılır (vaka sayfası kamera iznini zorunlu ister).
+      // Kamera isteğe bağlıdır: vaka sayfasında kamera izni verildiyse ?kamera=1 gelir.
       // Göz teması metriği karnede şimdilik yalnızca Sahne'de raporlanır.
       camera={kamera === "1"}
       startMood={startMood(s)}

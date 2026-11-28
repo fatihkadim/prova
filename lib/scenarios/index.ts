@@ -19,6 +19,8 @@ const ScenarioSchema = z.object({
       name: z.string(),
       age: z.number(),
       relation: z.string(),
+      backstory: z.string().optional(),
+      quote: z.string().optional(),
       personality: z.string(),
       startEmotion: EmotionSchema,
       startMood: z.number().min(0).max(100).optional(),

@@ -6,6 +6,7 @@ import type { CharacterTurn, CharacterTurnLog, DialogueLine, Emotion, Evaluation
 import { SessionTimeline } from "@/lib/timeline";
 import { CharacterPlayer } from "@/lib/audio/player";
 import { SessionRecorder, getMicStream } from "@/lib/audio/recorder";
+import { keepSessionAudio } from "@/lib/audio/session-audio";
 import { startPitchSampler } from "@/lib/audio/pitch";
 import { GazeWindow, startGazeSampler, type GazeSampler } from "@/lib/vision/gaze";
 import { createLiveSTT, type LiveSTTClientConfig, type LiveSTTProvider } from "@/lib/stt/live";
@@ -18,6 +19,7 @@ import { mmssFromSec } from "@/lib/labels";
 import { CharacterPanel } from "./CharacterPanel";
 import { EmotionLine } from "./EmotionLine";
 import { LiveTranscript } from "./LiveTranscript";
+import { Countdown } from "./Countdown";
 import { ListeningIndicator, type LoopStatus } from "./ListeningIndicator";
 import { TextModeChat } from "./TextModeChat";
 import { TopBar } from "./TopBar";
@@ -70,6 +72,8 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   const router = useRouter();
   const [inputMode, setInputMode] = useState<"voice" | "text">(initialInput);
   const [started, setStarted] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const countdownTimers = useRef<number[]>([]);
   const [status, setStatus] = useState<LoopStatus>("hazir");
   const [dialogue, setDialogue] = useState<DialogueLine[]>([]);
   const [partial, setPartial] = useState("");
@@ -182,8 +186,10 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     let words: WhisperWord[] = [];
     let approximate = false;
     const mode = e.recorder ? "voice" : "text";
+    let recording: Blob | null = null;
     if (e.recorder) {
       const blob = await e.recorder.stop();
+      recording = blob;
       e.stream?.getTracks().forEach((t) => t.stop());
       try {
         const form = new FormData();
@@ -214,6 +220,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
         body: JSON.stringify({ scenarioId: scenario.id, inputMode: mode, dialogue: e.dialogue, words, timeline: e.timeline.events, metrics, evaluation, sttLog: e.sttLog.slice(-500) }),
       });
       const saved = (await saveRes.json()) as { id: string };
+      if (recording) keepSessionAudio(saved.id, recording);
       router.push(`/report/${saved.id}`);
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Karne üretilemedi");
@@ -286,6 +293,21 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       setCamState("hata");
       setNotice("Kamera ya da yüz takibi başlatılamadı; göz teması bu oturumda ölçülmeyecek.");
     }
+  }
+
+  // "Konuşmayı başlat" → 3, 2, 1 → konuşma başlar. Sayfadan çıkılırsa zamanlayıcılar iptal.
+  useEffect(() => () => countdownTimers.current.forEach((t) => window.clearTimeout(t)), []);
+  function beginWithCountdown() {
+    if (countdown !== null || started) return;
+    setCountdown(3);
+    countdownTimers.current = [
+      window.setTimeout(() => setCountdown(2), 1000),
+      window.setTimeout(() => setCountdown(1), 2000),
+      window.setTimeout(() => {
+        setCountdown(null);
+        void start();
+      }, 3000),
+    ];
   }
 
   async function start() {
@@ -427,6 +449,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
 
   return (
     <div className="flex h-screen flex-col">
+      {countdown !== null && <Countdown value={countdown} characterName={characterName} />}
       <TopBar>
         <span className="hidden text-muted sm:inline">{scenario.title}</span>
         <span
@@ -459,7 +482,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
               Konuşurken onun sözünü kesersen bu “araya girme” sayılır.
             </p>
           )}
-          <EmotionLine points={curve} markers={markers} height={110} />
+          <EmotionLine points={curve} markers={markers} height={110} characterName={characterName} />
         </div>
         <div className="flex min-h-0 flex-col gap-4">
           {camera && started && inputMode === "voice" && camStream && (
@@ -471,7 +494,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
               <ol className="card w-full list-inside list-decimal space-y-1 px-5 py-3 text-sm text-muted" data-testid="how-to">
                 {howTo.map((s, i) => <li key={i}>{s}</li>)}
               </ol>
-              <button className="btn-coral px-8 py-3 text-base" onClick={() => void start()} data-testid="begin">
+              <button className="btn-coral px-8 py-3 text-base" onClick={beginWithCountdown} disabled={countdown !== null} data-testid="begin">
                 {inputMode === "voice" ? "Konuşmayı başlat" : "Yazılı konuşmayı başlat"}
               </button>
             </div>

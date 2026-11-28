@@ -29,7 +29,7 @@ describe("/api/realtime-token", () => {
     expect(auth).toBe("Bearer sk-GERCEK-ANAHTAR-123");
     expect(sent!.session.type).toBe("transcription");
     expect(sent!.session.audio.input.transcription.language).toBe("tr");
-    expect(sent!.session.audio.input.turn_detection.silence_duration_ms).toBe(700);
+    expect(sent!.session.audio.input.turn_detection.silence_duration_ms).toBe(1000);
   });
 
   it("sağlayıcı hatasında anahtar sızmaz", async () => {

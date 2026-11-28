@@ -1,4 +1,4 @@
-// Enerji tabanlı VAD: RMS eşiği + 600 ms sessizlik. Sağlayıcı VAD olayı vermezse (Freya WS) kullanılır.
+// Enerji tabanlı VAD: RMS eşiği + THRESHOLDS.vad.minSilenceMs (1 sn) sessizlik. Sağlayıcı VAD olayı vermezse (Freya WS) kullanılır.
 // Saf sınıf: tarayıcıda AnalyserNode/AudioWorklet karelerini, testlerde sentetik kareleri alır.
 
 import { THRESHOLDS } from "@/lib/config";

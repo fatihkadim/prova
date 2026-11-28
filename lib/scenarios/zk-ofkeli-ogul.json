@@ -11,6 +11,8 @@
     "name": "Derya",
     "age": 45,
     "relation": "kızı",
+    "backstory": "Esnaf. Dükkânını kapatıp işten izin alarak annesi Ayşe Hanım için üçüncü kez hastaneye geldi. Ameliyatın yine ertelendiğini koridorda bir personelden duydu; kimse ona doğrudan bir açıklama yapmadı.",
+    "quote": "Üçüncü kez geliyorum! Kimse bana doğru dürüst bir açıklama yapmıyor.",
     "personality": "Esnaf, yorgun, işten izin alıp gelmiş. Sözünün kesilmesine tahammülü yok. Saygı görürse yumuşar.",
     "startEmotion": "ofkeli",
     "startMood": 20,

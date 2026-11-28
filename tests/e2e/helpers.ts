@@ -66,3 +66,10 @@ export const SCENARIOS = [
   { id: "sahne-tanit", mode: "sahne", title: "Kendinizi tanıtın", character: null },
   { id: "sahne-star", mode: "sahne", title: "Zorlandığınız bir proje", character: null },
 ] as const;
+
+/** "Konuşmayı başlat"a basar ve 3-2-1 geri sayımının bitmesini bekler (konuşma gerçekten başlamış olur). */
+export async function begin(page: Page) {
+  await page.getByTestId("begin").click();
+  await expect(page.getByTestId("countdown")).toBeVisible();
+  await expect(page.getByTestId("countdown")).toBeHidden({ timeout: 6_000 });
+}

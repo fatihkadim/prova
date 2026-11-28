@@ -3,7 +3,7 @@
 // Tek tek: npx playwright test -g "E2E-08"
 // Sahte kamera/mikrofon: playwright.config.ts (--use-fake-device-for-media-stream). Mock STT, mock LLM, mock TTS.
 import { expect, test } from "@playwright/test";
-import { createSession, speakMockTurns, watchConsole } from "./helpers";
+import { begin, createSession, speakMockTurns, watchConsole } from "./helpers";
 
 test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur → Bitir → karne (ölçülmüş metrikler + göz teması)", async ({ page }) => {
   const c = watchConsole(page);
@@ -13,7 +13,7 @@ test("E2E-08 Zor Konuşma sesli prova: ana sayfa → vaka → Başla → 2 tur �
   await page.getByTestId("start-voice").click();
   // Dev sunucusu oturum sayfasını ilk açılışta derler; yönlendirme birkaç saniye sürebilir.
   await expect(page).toHaveURL(/\/session\/zk-kritik-baba\?giris=ses&kamera=1/, { timeout: 30_000 });
-  await page.getByTestId("begin").click();
+  await begin(page);
   await expect(page.getByTestId("camera-preview")).toBeVisible({ timeout: 15_000 });
   await speakMockTurns(page, 2);
   await page.getByTestId("finish").click();
@@ -29,7 +29,7 @@ test("E2E-09 Sahne sesli prova + kamera: soru sesli sorulur → 1 tur → Bitir 
   const c = watchConsole(page);
   await page.goto("/case/sahne-star");
   await page.getByTestId("start-voice").click();
-  await page.getByTestId("begin").click();
+  await begin(page);
   // Sahne'de karakter soruyu oturum başında kendisi sorar
   await expect(page.getByTestId("line-character").first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("camera-preview")).toBeVisible({ timeout: 15_000 });
@@ -44,7 +44,7 @@ test("E2E-09 Sahne sesli prova + kamera: soru sesli sorulur → 1 tur → Bitir 
 
 test("E2E-10 Sesliden yazılıya geçiş: konuşma ortasında 'Yazılı moda geç' → yazarak devam → karne", async ({ page }) => {
   await page.goto("/session/zk-ofkeli-ogul?giris=ses&kamera=1");
-  await page.getByTestId("begin").click();
+  await begin(page);
   await speakMockTurns(page, 1);
   await page.getByTestId("switch-text").click();
   await expect(page.getByTestId("text-input")).toBeVisible();
@@ -100,11 +100,11 @@ test.describe("izin reddi (önceden verilmiş izin yok, tarayıcı reddediyor)",
     await expect(page.getByTestId("start-voice")).toBeDisabled();
     await page.getByTestId("start-text").click();
     await expect(page).toHaveURL(/giris=yazi/);
-    await page.getByTestId("begin").click();
+    await begin(page);
     await expect(page.getByTestId("text-input")).toBeVisible();
   });
 
-  test("E2E-14 Yalnız kamera reddedilir → mikrofon verilir ama Başla kapalı kalır, uyarı kamerayı söyler", async ({ page }) => {
+  test("E2E-14 Yalnız kamera reddedilir → mikrofonla kamerasız başlanır, uyarı kamerayı söyler", async ({ page }) => {
     await page.addInitScript(() => {
       const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia = (c?: MediaStreamConstraints) =>
@@ -116,6 +116,34 @@ test.describe("izin reddi (önceden verilmiş izin yok, tarayıcı reddediyor)",
     await expect(page.getByTestId("perm-mic")).toHaveAttribute("data-state", "verildi");
     await expect(page.getByTestId("perm-cam")).toHaveAttribute("data-state", "reddedildi");
     await expect(page.getByTestId("perm-denied")).toContainText("Kamera izni");
-    await expect(page.getByTestId("start-voice")).toBeDisabled();
+    await expect(page.getByTestId("start-voice")).toBeEnabled();
+    await page.getByTestId("start-voice").click();
+    await expect(page).toHaveURL(/giris=ses$/);
   });
+});
+
+test("E2E-15 Konuşma biter → karnede transkript PDF ve Word olarak indirilir; dosyalarda söylenenler var", async ({ page }) => {
+  const c = watchConsole(page);
+  await page.goto("/session/zk-kritik-baba?giris=yazi");
+  await begin(page);
+  const said = "Merhaba, ben Ayşe, babanızın hemşiresiyim. Şöyle oturalım mı?";
+  await page.getByTestId("text-input").fill(said);
+  await page.getByTestId("text-send").click();
+  await expect(page.getByTestId("line-character")).toHaveCount(1, { timeout: 15_000 });
+  await page.getByTestId("finish").click();
+  await expect(page).toHaveURL(/\/report\//, { timeout: 30_000 });
+  const sessionId = page.url().split("/report/")[1]!;
+  await expect(page.getByTestId("transcript-download")).toBeVisible();
+
+  for (const [testId, ext, magic] of [["download-pdf", "pdf", "%PDF-"], ["download-docx", "docx", "PK"]] as const) {
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId(testId).click()]);
+    // Okunur ad: senaryo + tarih/saat; oturum kimliği ya da rastgele karakter yok
+    expect(dl.suggestedFilename()).toMatch(new RegExp(String.raw`^Prova - Yoğun bakımdaki baba - \d{2}\.\d{2}\.\d{4} \d{2}\.\d{2}\.${ext}$`));
+    expect(dl.suggestedFilename()).not.toContain(sessionId);
+    const { readFile } = await import("node:fs/promises");
+    const bytes = await readFile((await dl.path())!);
+    expect(bytes.subarray(0, magic.length).toString()).toBe(magic);
+    expect(bytes.length).toBeGreaterThan(1000);
+  }
+  c.expectNoErrors();
 });

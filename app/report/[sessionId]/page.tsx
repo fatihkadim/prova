@@ -12,6 +12,10 @@ import { ReportStage } from "@/components/ReportStage";
 import { SuggestionCard } from "@/components/SuggestionCard";
 import { FillerTimeline } from "@/components/FillerTimeline";
 import { EmotionLine } from "@/components/EmotionLine";
+import { ReportTranscript } from "@/components/ReportTranscript";
+import { userSegments } from "@/lib/audio/segments";
+import { SelfRating } from "@/components/SelfRating";
+import { systemScore } from "@/lib/self-rating";
 
 const NOT_MEASURED = "ölçülmedi";
 const WPM_TEXT = { yavas: "yavaş", ideal: "ideal", hizli: "hızlı" } as const;
@@ -24,6 +28,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
   const { metrics: m, evaluation: ev } = session;
   const evaluation = { ...ev, ...(session.instructor?.edits ?? {}) };
   const measured = m.measured;
+  const sysScore = systemScore(evaluation);
   const topFiller = Object.entries(m.fillers.byWord).sort((a, b) => b[1] - a[1])[0];
   const markers = [
     ...(m.interruptions?.items.map((i) => ({ t: i.at, label: "araya girme" })) ?? []),
@@ -52,9 +57,28 @@ export default async function ReportPage({ params }: { params: Promise<{ session
       </TopBar>
 
       <main className="mx-auto box-content max-w-page px-6 py-8">
-        <h1 className="text-3xl font-extrabold tracking-tight" data-testid="report-title">Karne · {scenario?.title ?? session.scenarioId}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-3xl font-extrabold tracking-tight" data-testid="report-title">Karne · {scenario?.title ?? session.scenarioId}</h1>
+          <div className="flex items-center gap-2" data-testid="transcript-download">
+            <span className="mr-1 text-sm text-muted">Transkripti indir</span>
+            {(["pdf", "docx"] as const).map((f) => (
+              <a key={f} href={`/api/sessions/${session.id}/transcript?format=${f}`} download className="btn-outline gap-2" data-testid={`download-${f}`}>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" />
+                </svg>
+                {f === "pdf" ? "PDF" : "Word"}
+              </a>
+            ))}
+          </div>
+        </div>
         {!measured && <p className="mt-2 text-sm text-muted">Yazılı mod: zamana dayalı metrikler ölçülmedi.</p>}
         {m.approximate && <p className="mt-2 text-sm text-amber-800">Zaman metrikleri yaklaşık (tur bazında) hesaplandı.</p>}
+
+        {sysScore !== null && (
+          <div className="mt-6">
+            <SelfRating sessionId={session.id} system={sysScore} />
+          </div>
+        )}
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
           <div className="flex flex-col gap-6">
@@ -87,7 +111,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
           </div>
 
           <div className="flex flex-col gap-6">
-            {m.moodCurve.length > 0 && <EmotionLine title="Duygu eğrisi" points={m.moodCurve} markers={markers} height={150} />}
+            {m.moodCurve.length > 0 && <EmotionLine title="Duygu eğrisi" points={m.moodCurve} markers={markers} height={150} characterName={scenario?.character?.name} />}
             <div className="grid grid-cols-3 gap-4">
               <MetricTile
                 value={measured ? String(m.wpm) : "—"}
@@ -130,14 +154,12 @@ export default async function ReportPage({ params }: { params: Promise<{ session
           </div>
         </div>
 
-        <details className="card mt-6 p-5">
-          <summary className="cursor-pointer font-bold">Tam transkript</summary>
-          <ol className="mt-3 flex flex-col gap-1 text-sm">
-            {session.dialogue.map((l, i) => (
-              <li key={i}><b>{l.speaker === "user" ? "Siz" : (scenario?.character?.name ?? "Mülakatçı")}:</b> {l.text}</li>
-            ))}
-          </ol>
-        </details>
+        <ReportTranscript
+          sessionId={session.id}
+          dialogue={session.dialogue}
+          segments={session.inputMode === "voice" ? userSegments(session.dialogue, session.words ?? []) : []}
+          characterName={scenario?.character?.name ?? "Mülakatçı"}
+        />
         <p className="mt-6 text-center text-xs text-muted">Bu bir eğitim aracıdır; son değerlendirme eğitmene aittir.</p>
       </main>
     </>
