@@ -29,7 +29,7 @@ function ScoreLine({ scores }: { scores: TrainerStats["scores"] }) {
       <path d={d} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className="draw-line" style={{ "--len": Math.ceil(len) } as React.CSSProperties} />
       {pts.map(([x, y], i) => (
         <circle key={i} cx={x} cy={y} r={4} className="reveal fill-fg" style={{ "--i": i } as React.CSSProperties}>
-          <title>{new Date(scores[i]!.at).toLocaleDateString("tr-TR")}: {scores[i]!.score}/5</title>
+          <title>{`${new Date(scores[i]!.at).toLocaleDateString("tr-TR")}: ${scores[i]!.score}/5`}</title>
         </circle>
       ))}
     </svg>

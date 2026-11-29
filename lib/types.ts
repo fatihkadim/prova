@@ -143,6 +143,11 @@ export interface Metrics {
     siz: number; sen: number; honorific: number;
     issues: { kind: "sen" | "samimi" | "yalin-ad" | "soyad" | "bay-bayan"; term: string; at: number; sentence: string; tip: string }[];
   };
+  /** Türk nezaket kalıpları: söylenenler ve bağlama göre eksik kalanlar (lib/metrics/courtesy.ts). */
+  courtesy?: {
+    found: { kind: "selam" | "rica" | "tesekkur" | "ozur" | "dilek" | "kapanis"; phrase: string; at: number; sentence: string }[];
+    tips: string[];
+  };
   monotony?: { semitoneStd: number; label: "monoton" | "dengeli" | "canli" };
   gaze?: { atCameraRatio: number };
   moodCurve: { t: number; mood: number }[];

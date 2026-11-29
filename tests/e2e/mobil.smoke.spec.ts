@@ -36,6 +36,8 @@ test("SMOKE-28 Telefon: ana sayfalar yana taşmaz; Başla ve Bitir kaydırmadan 
   const transcript = (await page.getByTestId("transcript").boundingBox())!;
   expect(char.y + char.height).toBeLessThanOrEqual(transcript.y); // karakter kartı transkriptin üstünde, binmeden
 
+  // Prova ekranından doğrudan geçiş, geliştirmede karne sayfası derlenirken yarıda kalabiliyor (ERR_ABORTED): önce boş sayfa.
+  await page.goto("about:blank");
   await page.goto("/report/demo");
   await answerSurvey(page);
   expect(await noSideScroll(page)).toBe(true);

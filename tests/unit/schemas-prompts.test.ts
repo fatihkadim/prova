@@ -97,6 +97,7 @@ describe("prompt üreticiler", () => {
   it("senaryo süreleri (uzatılmış)", () => {
     expect(Object.fromEntries(SCENARIOS.map((s) => [s.id, s.durationMin]))).toEqual({
       "zk-kritik-baba": 10, "zk-ofkeli-ogul": 8, "sahne-tanit": 10, "sahne-star": 8, "sahne-cv": 12, "satis-b2b-yazilim": 10,
+      "tr-bayram-haber": 8, "tr-galeri-pazarlik": 8, "tr-kamu-dairesi": 8,
     });
   });
   it("satış müşterisi prompt'u: müşteri rolü, ürün gerçekleri, satışa özgü tetikleyiciler; hastane metni yok", () => {

@@ -29,6 +29,7 @@ import { FinishOverlay, type FinishStep } from "./FinishOverlay";
 import { ListeningIndicator, type LoopStatus } from "./ListeningIndicator";
 import { readAutoListen, readCoachPref } from "@/lib/auto-listen";
 import { interviewerOpening } from "@/lib/labels";
+import { occasionOf } from "@/lib/metrics/courtesy";
 import { readCvPlan, useCvPlan } from "@/lib/cv/store";
 import { TextModeChat } from "./TextModeChat";
 import { TopBar } from "./TopBar";
@@ -90,6 +91,8 @@ interface Engine {
 const NUDGE_LINGER_MS = 4000;
 /** Karne kaydedildikten sonra karne sayfasına geçiş bu süre içinde olmazsa tam yüklemeyle gidilir. */
 const REPORT_NAV_FALLBACK_MS = 12_000;
+/** Kaydedilen karnenin adresi (sekmede): geçiş yeniden yüklemeyle kesilirse prova ekranı buradan karneye gider. */
+const GO_REPORT_KEY = "prova-karneye-git";
 
 /** Karakter sustuktan sonra bu süre içinde gelen metin hâlâ yankı şüphelisi. */
 const ECHO_TAIL_MS = 1500;
@@ -198,7 +201,27 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
 
   // Sayfadan çıkarken kaynakları bırak. Fast Refresh/StrictMode'un efekt yeniden çalıştırmasında DEĞİL
   // (o durumda prova ortasında mikrofon duruyor ve ses hiç gitmiyordu): bkz. lib/use-real-unmount.ts
+  // Karne kaydedilmiş ama geçiş sayfa yenilenmesiyle yarıda kalmışsa: doğrudan karneye git.
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(GO_REPORT_KEY);
+      if (!raw) return;
+      window.sessionStorage.removeItem(GO_REPORT_KEY);
+      const note = JSON.parse(raw) as { url?: string; scenarioId?: string; at?: number };
+      if (note.scenarioId === scenario.id && typeof note.url === "string" && note.url.startsWith("/report/") && Date.now() - (note.at ?? 0) < 2 * 60_000) {
+        window.location.replace(note.url);
+      }
+    } catch {
+      /* okunamadıysa yok say */
+    }
+  }, [scenario.id]);
+
   useRealUnmount(() => {
+    try {
+      window.sessionStorage.removeItem(GO_REPORT_KEY);
+    } catch {
+      /* yok say */
+    }
     const e = engine.current;
     if (!e) return;
     e.finished = true; // yolda gelen karakter cevabı ne konuşulur ne yazılır
@@ -447,6 +470,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       mode: scenario.mode, inputMode: mode, words, timeline: e.timeline.events,
       dialogue: e.dialogue, characterTurns: e.turns, approximate,
       context: scenario.context,
+      occasion: occasionOf({ title: scenario.title, brief: scenario.brief }),
       counterpart: { name: characterName, honorific: scenario.counterpartId === "erkek" ? "Bey" : scenario.counterpartId === "kadin" ? "Hanım" : undefined },
     });
     step("degerlendirme");
@@ -470,6 +494,13 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       const saved = (await saveRes.json()) as { id: string };
       if (recording) keepSessionAudio(saved.id, recording);
       const reportUrl = `/report/${saved.id}`;
+      // Karneye gidileceği sekmede not edilir: geçiş sırasında sayfa yeniden yüklenirse (geliştirmede derleme sonrası
+      // "full reload") prova ekranı açılır açılmaz karneye yönlendirir. Gerçek geçişte ekran kapanırken not silinir.
+      try {
+        window.sessionStorage.setItem(GO_REPORT_KEY, JSON.stringify({ url: reportUrl, scenarioId: scenario.id, at: Date.now() }));
+      } catch {
+        /* gizli pencere vb.: yalnızca yedek zamanlayıcı kalır */
+      }
       router.push(reportUrl);
       // Güvenlik ağı: istemci tarafı geçiş yarıda kalırsa (geliştirmede derleme sırasında oluyordu) "Karne kaydediliyor"
       // ekranında sonsuza kadar beklenmesin; karne kaydedildiği için sayfa doğrudan açılır.
@@ -482,7 +513,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       e.finished = false;
       setStatus("dinliyor");
     }
-  }, [characterName, getEngine, router, scenario.context, scenario.counterpartId, scenario.id, scenario.mode, stopCamera]);
+  }, [characterName, getEngine, router, scenario.brief, scenario.context, scenario.counterpartId, scenario.id, scenario.mode, scenario.title, stopCamera]);
 
   /**
    * Kullanıcı cümlesi geldi (STT final ya da yazılı mod). Turlar sırayla işlenir.

@@ -10,6 +10,7 @@ import { computeGaze } from "./gaze";
 import { computeMoodCurve } from "./mood";
 import { computePlaza } from "./plaza";
 import { computeAddress, type Counterpart } from "./address";
+import { computeCourtesy } from "./courtesy";
 
 export interface MetricsInput {
   mode: Mode;
@@ -25,6 +26,8 @@ export interface MetricsInput {
   counterpart?: Counterpart;
   /** Senaryo bağlamı: tıbbi jargon yalnızca sağlıkta ölçülür. */
   context?: string;
+  /** Özel gün (bayram): nezaket ölçümünde bayram tebriği beklenir. */
+  occasion?: "bayram";
 }
 
 /** Bütün sayısal metrikler kodla hesaplanır, LLM'e hazır verilir (proje.md 0.5). */
@@ -35,6 +38,7 @@ export function computeMetrics(input: MetricsInput): Metrics {
   // Türkçeye özgü: plaza dili ve hitap. Konuşma metninden hesaplanır; yazılı modda da geçerli.
   const plaza = computePlaza(dialogue);
   const address = computeAddress(dialogue, input.counterpart);
+  const courtesy = computeCourtesy(dialogue, { context: input.context ?? (mode === "zor-konusma" ? "saglik" : mode === "satis" ? "satis" : "mulakat"), occasion: input.occasion });
 
   if (inputMode === "text") {
     const userText = dialogue.filter((d) => d.speaker === "user").map((d) => d.text).join(" ");
@@ -47,6 +51,7 @@ export function computeMetrics(input: MetricsInput): Metrics {
       jargon,
       plaza,
       address,
+      courtesy,
       moodCurve,
     };
   }
@@ -60,6 +65,7 @@ export function computeMetrics(input: MetricsInput): Metrics {
     fillers: countFillersInWords(words, speakingTimeSec),
     plaza,
     address,
+    courtesy,
     moodCurve,
   };
   if (input.approximate) metrics.approximate = true;

@@ -11,8 +11,8 @@ import type { Emotion } from "@/lib/types";
 const EMOTIONS = Object.keys(EMOTION_LABEL) as Emotion[];
 
 describe("INT-CAT senaryo kataloğu", () => {
-  it("6 senaryo var; id'ler benzersiz; her mod en az bir senaryo içeriyor", () => {
-    expect(SCENARIOS).toHaveLength(6);
+  it("9 senaryo var; id'ler benzersiz; her mod en az bir senaryo içeriyor", () => {
+    expect(SCENARIOS).toHaveLength(9);
     expect(new Set(SCENARIOS.map((s) => s.id)).size).toBe(SCENARIOS.length);
     expect(scenariosByMode("zor-konusma").length).toBeGreaterThan(0);
     expect(scenariosByMode("sahne").length).toBeGreaterThan(0);
@@ -41,18 +41,18 @@ describe("INT-CAT senaryo kataloğu", () => {
     });
 
     if (s.character) {
-      it(`${s.id}: ${s.character.name} için her duygunun görseli public/characters altında var`, () => {
-        const missing = EMOTIONS.filter(
-          (e) => !existsSync(path.resolve("public/characters", `${s.character!.name.toLocaleLowerCase("tr-TR")}-${e}.svg`)),
-        );
-        expect(missing).toEqual([]);
-      });
+      // Görsel kökü: senaryodaki avatar (yoksa karakterin adı). Bir görseli birden fazla karakter kullanabilir.
+      const slug = s.character.avatar ?? s.character.name.toLocaleLowerCase("tr-TR");
       it(`${s.id}: ${s.character.name} için her duygunun sentetik fotoğrafı (.webp) var`, () => {
-        const missing = EMOTIONS.filter(
-          (e) => !existsSync(path.resolve("public/characters", `${s.character!.name.toLocaleLowerCase("tr-TR")}-${e}.webp`)),
-        );
+        const missing = EMOTIONS.filter((e) => !existsSync(path.resolve("public/characters", `${slug}-${e}.webp`)));
         expect(missing).toEqual([]);
       });
+      for (const o of s.counterparts ?? []) {
+        it(`${s.id}~${o.id}: ${o.name} için her duygunun fotoğrafı var`, () => {
+          const missing = EMOTIONS.filter((e) => !existsSync(path.resolve("public/characters", `${o.avatar}-${e}.webp`)));
+          expect(missing).toEqual([]);
+        });
+      }
     }
   }
 

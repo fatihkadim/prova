@@ -118,20 +118,21 @@ test("SMOKE-11 Tema: varsayılan koyu; düğme açığa çevirir; yenileyince ka
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe("rgb(0, 0, 0)");
   await page.getByRole("button", { name: "Açık temaya geç" }).click();
   await expect(html).toHaveAttribute("data-theme", "light");
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe("rgb(255, 255, 255)");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe("rgb(251, 247, 236)"); // açık tema: krem kâğıt (#fbf7ec)
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "light");
   await page.getByRole("button", { name: "Koyu temaya geç" }).click();
   await expect(html).toHaveAttribute("data-theme", "dark");
 });
 
-test("SMOKE-12 Fontlar: metin SF Pro Text, başlıklar SF Pro Display yığını", async ({ page }) => {
+test("SMOKE-12 Fontlar: metin SF Pro Text yığını, başlıklar Newsreader (serif)", async ({ page }) => {
   await page.goto("/");
   const body = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
   const h1 = await page.evaluate(() => getComputedStyle(document.querySelector("h1")!).fontFamily);
   expect(body).toContain('"SF Pro Text"');
   expect(body).toContain("-apple-system");
-  expect(h1).toContain('"SF Pro Display"');
+  expect(h1).toContain("Newsreader");
+  expect(h1).toContain("serif");
 });
 
 test("SMOKE-13 Cam yüzeyler: kartlarda backdrop blur, arka plan katmanı görünür", async ({ page }) => {

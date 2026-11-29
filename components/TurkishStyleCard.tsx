@@ -1,6 +1,7 @@
 // Karnede "Türkçe iletişim" kartı: plaza dili (İngilizce iş kelimeleri → Türkçe karşılığı) ve hitap (siz/sen, Hanım/Bey).
 import type { Metrics } from "@/lib/types";
 import { addressVerdict } from "@/lib/metrics/address";
+import { COURTESY_LABEL, type CourtesyKind } from "@/lib/metrics/courtesy";
 
 const VERDICT: Record<ReturnType<typeof addressVerdict>, { text: string; tone: string }> = {
   "tutarli-siz": { text: "Baştan sona \"siz\" dediniz", tone: "text-emerald-800 bg-emerald-50" },
@@ -19,8 +20,8 @@ const KIND_LABEL: Record<NonNullable<Metrics["address"]>["issues"][number]["kind
 
 const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
 
-export function TurkishStyleCard({ plaza, address }: { plaza?: Metrics["plaza"]; address?: Metrics["address"] }) {
-  if (!plaza && !address) return null; // eski karneler: bu ölçüm yoktu
+export function TurkishStyleCard({ plaza, address, courtesy }: { plaza?: Metrics["plaza"]; address?: Metrics["address"]; courtesy?: Metrics["courtesy"] }) {
+  if (!plaza && !address && !courtesy) return null; // eski karneler: bu ölçüm yoktu
   // Aynı terim bir kez listelenir; kaç kez geçtiği yanında yazar.
   const byTerm = new Map<string, { alternative: string; count: number; first: { at: number; sentence: string } }>();
   for (const p of plaza ?? []) {
@@ -69,6 +70,27 @@ export function TurkishStyleCard({ plaza, address }: { plaza?: Metrics["plaza"];
                   <p className="mt-0.5 text-xs text-muted">{fmt(i.at)} · “{i.sentence}”</p>
                 </li>
               ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {courtesy && (
+        <div className="mt-4 border-t border-glass-border pt-4" data-testid="courtesy">
+          <h3 className="text-sm font-semibold">Nezaket kalıpları</h3>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {(Object.keys(COURTESY_LABEL) as CourtesyKind[]).map((k) => {
+              const hit = courtesy.found.find((f) => f.kind === k);
+              return (
+                <span key={k} className={`chip text-xs ${hit ? "" : "text-muted opacity-60"}`} data-testid={`courtesy-${k}`} data-found={!!hit} title={hit ? `“${hit.sentence}”` : undefined}>
+                  {hit ? "✓" : "–"} {COURTESY_LABEL[k]}{hit ? ` · “${hit.phrase}”` : ""}
+                </span>
+              );
+            })}
+          </div>
+          {courtesy.tips.length > 0 && (
+            <ul className="mt-3 flex flex-col gap-1.5 text-sm" data-testid="courtesy-tips">
+              {courtesy.tips.slice(0, 3).map((t, i) => <li key={i}>→ {t}</li>)}
             </ul>
           )}
         </div>

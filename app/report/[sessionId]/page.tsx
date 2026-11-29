@@ -17,6 +17,8 @@ import { TurkishStyleCard } from "@/components/TurkishStyleCard";
 import { ReportHighlights } from "@/components/ReportHighlights";
 import { computePlaza } from "@/lib/metrics/plaza";
 import { computeAddress } from "@/lib/metrics/address";
+import { computeCourtesy, occasionOf } from "@/lib/metrics/courtesy";
+import { contextOf } from "@/lib/scenarios/contexts";
 import { FillerTimeline } from "@/components/FillerTimeline";
 import { EmotionLine } from "@/components/EmotionLineLazy";
 import { ReportTranscript } from "@/components/ReportTranscript";
@@ -193,6 +195,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
                 name: scenario?.character?.name ?? scenario?.interviewer?.name ?? "",
                 honorific: scenario?.counterpartId === "erkek" ? "Bey" : scenario?.counterpartId === "kadin" ? "Hanım" : undefined,
               })}
+              courtesy={m.courtesy ?? computeCourtesy(session.dialogue, scenario ? { context: contextOf(scenario), occasion: occasionOf(scenario) } : {})}
             />
             <SuggestionCard suggestions={evaluation.suggestions} />
           </div>

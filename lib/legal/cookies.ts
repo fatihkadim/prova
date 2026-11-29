@@ -89,6 +89,12 @@ export const STORED_ITEMS: StoredItem[] = [
     duration: "Siz silene kadar",
   },
   {
+    name: "prova-karneye-git", kind: "Oturum depolaması (sessionStorage)", category: "Zorunlu", party: "Birinci taraf", personal: false,
+    purpose: "Prova bitince kaydedilen karnenin adresini birkaç saniyeliğine tutmak; sayfa o sırada yenilenirse karne yine açılsın.",
+    content: "Karne adresi ve zaman",
+    duration: "Karne açılınca silinir (en geç sekme kapanınca)",
+  },
+  {
     name: "prova-motion", kind: "Oturum depolaması (sessionStorage)", category: "İşlevsel (tercih)", party: "Birinci taraf", personal: false,
     purpose: "Bilgisayarınız animasyonlara yetişemiyorsa arka plan hareketini bu sekmede durdurmak.",
     content: "\"low\"",
