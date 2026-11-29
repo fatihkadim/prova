@@ -53,10 +53,11 @@ describe("INT-AJAN-5 üretim", () => {
     expect(allScenarios().some((x) => x.id === s.id)).toBe(false);
   });
 
-  it("satış modunda SATIS çerçevesi, kadın karakterde Freya sesi seçilir; yaşa en yakın görünüm", async () => {
+  it("satış modunda SATIS çerçevesi, kadın karakterde ElevenLabs Türkçe ses (Freya yedekli); yaşa en yakın görünüm", async () => {
     const s = await generate({ mode: "satis", gender: "kadin" });
     expect(s).toMatchObject({ mode: "satis", framework: "SATIS" });
-    expect(s.character!.voice.provider).toBe("freya");
+    expect(s.character!.voice.provider).toBe("elevenlabs");
+    expect(s.character!.voice.fallbackFreyaVoiceId).toBeTruthy();
     expect(lookFor("kadin", 30).avatar).toBe("elif");
     expect(lookFor("erkek", 55).avatar).toBe("murat");
   });

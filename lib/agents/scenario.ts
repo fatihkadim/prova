@@ -42,14 +42,14 @@ export const GenerateInputSchema = z.object({
 interface Look { avatar: string; age: number; voice: CounterpartVoice }
 const LOOKS: Record<Gender, Look[]> = {
   kadin: [
-    { avatar: "elif", age: 34, voice: { provider: "freya", voiceId: "leyla", fallbackElevenlabsVoiceId: "cgSgspJ2msm6clMCkdW9", fallbackOpenaiVoice: "coral" } },
-    { avatar: "selin", age: 42, voice: { provider: "freya", voiceId: "zeynep", fallbackElevenlabsVoiceId: "XrExE9yKIg1WjnnlVkGX", fallbackOpenaiVoice: "coral" } },
-    { avatar: "derya", age: 47, voice: { provider: "freya", voiceId: "zeynep", fallbackElevenlabsVoiceId: "pFZP5JQG7iQjIQuC4Bku", fallbackOpenaiVoice: "coral" } },
+    { avatar: "elif", age: 34, voice: { provider: "elevenlabs", voiceId: "aEJD8mYP0nuof1XHShVY", fallbackFreyaVoiceId: "leyla", fallbackOpenaiVoice: "coral" } },
+    { avatar: "selin", age: 42, voice: { provider: "elevenlabs", voiceId: "8WPhqbK1tiExOyeiOUT0", fallbackFreyaVoiceId: "zeynep", fallbackOpenaiVoice: "coral" } },
+    { avatar: "derya", age: 47, voice: { provider: "elevenlabs", voiceId: "oPC5I9GKjMReiaM29gjY", fallbackFreyaVoiceId: "zeynep", fallbackOpenaiVoice: "coral" } },
   ],
   erkek: [
-    { avatar: "emre", age: 36, voice: { provider: "elevenlabs", voiceId: "nPczCjzI2devNBz1zQrb", fallbackFreyaVoiceId: "ali", fallbackOpenaiVoice: "onyx" } },
-    { avatar: "serkan", age: 44, voice: { provider: "elevenlabs", voiceId: "cjVigY5qzO86Huf0OWal", fallbackFreyaVoiceId: "alper", fallbackOpenaiVoice: "onyx" } },
-    { avatar: "murat", age: 50, voice: { provider: "elevenlabs", voiceId: "pNInz6obpgDQGcFmaJgB", fallbackFreyaVoiceId: "mustafa", fallbackOpenaiVoice: "onyx" } },
+    { avatar: "emre", age: 36, voice: { provider: "elevenlabs", voiceId: "7VqWGAWwo2HMrylfKrcm", fallbackFreyaVoiceId: "ali", fallbackOpenaiVoice: "onyx" } },
+    { avatar: "serkan", age: 44, voice: { provider: "elevenlabs", voiceId: "DpEiQMnL9WxMsymCsjPY", fallbackFreyaVoiceId: "alper", fallbackOpenaiVoice: "onyx" } },
+    { avatar: "murat", age: 50, voice: { provider: "elevenlabs", voiceId: "J17lijyP1BHYcM7ld0Rg", fallbackFreyaVoiceId: "mustafa", fallbackOpenaiVoice: "onyx" } },
   ],
 };
 

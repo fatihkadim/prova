@@ -30,17 +30,17 @@ describe("/api/tts", () => {
     expect(res.headers.get("x-prova-tts-provider")).toBe("mock");
   });
 
-  it("Freya 500 → ElevenLabs'a düşer", async () => {
+  it("ElevenLabs (karakterin ana sesi) 500 → Freya yedeğine düşer", async () => {
     server.use(
-      http.post(FREYA_TTS, () => new HttpResponse("err", { status: 500 })),
-      http.post(ELEVEN, () => new HttpResponse(new Uint8Array([1, 2]), { headers: { "content-type": "audio/mpeg" } })),
+      http.post(ELEVEN, () => new HttpResponse("err", { status: 500 })),
+      http.post(FREYA_TTS, () => new HttpResponse(new Uint8Array([1, 2]), { headers: { "content-type": "audio/mpeg" } })),
     );
     const res = await ttsPOST(ttsReq(ttsBody));
     expect(res.status).toBe(200);
-    expect(res.headers.get("x-prova-tts-provider")).toBe("elevenlabs");
+    expect(res.headers.get("x-prova-tts-provider")).toBe("freya");
   });
 
-  it("Freya 500 → ElevenLabs 500 → OpenAI'ye düşer", async () => {
+  it("ElevenLabs 500 → Freya 500 → OpenAI'ye düşer", async () => {
     server.use(
       http.post(FREYA_TTS, () => new HttpResponse("err", { status: 500 })),
       http.post(ELEVEN, () => new HttpResponse("err", { status: 500 })),
@@ -60,7 +60,7 @@ describe("/api/tts", () => {
     expect(res.status).toBe(503);
     const body = (await res.json()) as { error: string; tried: string[] };
     expect(body.error).toContain("metin ekranda");
-    expect(body.tried).toEqual(["freya", "elevenlabs", "openai"]);
+    expect(body.tried).toEqual(["elevenlabs", "freya", "openai"]);
   });
 
   it("anahtarı olmayan sağlayıcı atlanır", async () => {

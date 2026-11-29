@@ -58,7 +58,7 @@ describe("ElevenLabs TTS", () => {
     );
     await elevenlabsTTS.synthesize({ text: "Olamaz.", emotion: "agliyor", intensity: 1 });
     expect(key).toBe("el-test-key");
-    expect(body).toMatchObject({ text: "[crying] Olamaz.", model_id: "eleven_v3" });
+    expect(body).toMatchObject({ text: "[crying] Olamaz.", model_id: "eleven_v4_turbo" });
   });
 });
 

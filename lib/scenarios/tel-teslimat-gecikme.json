@@ -18,9 +18,9 @@
       "relation": "müşteri",
       "avatar": "derya",
       "voice": {
-        "provider": "freya",
-        "voiceId": "zeynep",
-        "fallbackElevenlabsVoiceId": "pFZP5JQG7iQjIQuC4Bku",
+        "provider": "elevenlabs",
+        "voiceId": "oPC5I9GKjMReiaM29gjY",
+        "fallbackFreyaVoiceId": "zeynep",
         "fallbackOpenaiVoice": "coral"
       }
     },
@@ -33,7 +33,7 @@
       "avatar": "murat",
       "voice": {
         "provider": "elevenlabs",
-        "voiceId": "pNInz6obpgDQGcFmaJgB",
+        "voiceId": "7VqWGAWwo2HMrylfKrcm",
         "fallbackFreyaVoiceId": "mustafa",
         "fallbackOpenaiVoice": "onyx"
       },
@@ -69,9 +69,9 @@
       "onRush": "Tepkini dinlemeden seçenek sayılırsa: \"Bir dakika, daha ne olduğunu anlamadım.\" mood −10."
     },
     "voice": {
-      "provider": "freya",
-      "voiceId": "zeynep",
-      "fallbackElevenlabsVoiceId": "pFZP5JQG7iQjIQuC4Bku",
+      "provider": "elevenlabs",
+      "voiceId": "oPC5I9GKjMReiaM29gjY",
+      "fallbackFreyaVoiceId": "zeynep",
       "fallbackOpenaiVoice": "coral"
     },
     "avatar": "derya"

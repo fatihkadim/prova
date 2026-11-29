@@ -44,7 +44,7 @@ export const serverConfig = {
   elevenlabsVoiceId: () => env("ELEVENLABS_VOICE_ID"),
   /** Karakter sesini yerelde değiştirmek için: ELEVENLABS_VOICE_EMRE, _MURAT…; yoksa boş (senaryodaki ses). */
   elevenlabsVoiceOverride: (characterName?: string) => (characterName ? env(`ELEVENLABS_VOICE_${asciiUpper(characterName)}`) : ""),
-  elevenlabsModel: () => env("ELEVENLABS_MODEL", "eleven_v3"),
+  elevenlabsModel: () => env("ELEVENLABS_MODEL", "eleven_v4_turbo"), // ~100 ms gecikme, duygu etiketleri; eleven_v3 daha yavaş
   openaiTtsModel: () => env("OPENAI_TTS_MODEL", "gpt-4o-mini-tts"),
   openaiTtsVoice: () => env("OPENAI_TTS_VOICE", "coral"),
 

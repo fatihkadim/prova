@@ -18,9 +18,9 @@
       "relation": "poliklinik müdürü",
       "avatar": "selin",
       "voice": {
-        "provider": "freya",
-        "voiceId": "zeynep",
-        "fallbackElevenlabsVoiceId": "XrExE9yKIg1WjnnlVkGX",
+        "provider": "elevenlabs",
+        "voiceId": "8WPhqbK1tiExOyeiOUT0",
+        "fallbackFreyaVoiceId": "zeynep",
         "fallbackOpenaiVoice": "coral"
       }
     },
@@ -33,7 +33,7 @@
       "avatar": "serkan",
       "voice": {
         "provider": "elevenlabs",
-        "voiceId": "cjVigY5qzO86Huf0OWal",
+        "voiceId": "DpEiQMnL9WxMsymCsjPY",
         "fallbackFreyaVoiceId": "alper",
         "fallbackOpenaiVoice": "onyx"
       },
@@ -69,9 +69,9 @@
       "onRush": "Daha ihtiyacını sormadan randevu ya da satış istenirse: \"Daha ne sattığınızı anlamadım ki.\" mood −10."
     },
     "voice": {
-      "provider": "freya",
-      "voiceId": "zeynep",
-      "fallbackElevenlabsVoiceId": "XrExE9yKIg1WjnnlVkGX",
+      "provider": "elevenlabs",
+      "voiceId": "8WPhqbK1tiExOyeiOUT0",
+      "fallbackFreyaVoiceId": "zeynep",
       "fallbackOpenaiVoice": "coral"
     },
     "avatar": "selin"

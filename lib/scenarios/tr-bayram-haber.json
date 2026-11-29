@@ -17,9 +17,9 @@
       "relation": "anneniz",
       "avatar": "derya",
       "voice": {
-        "provider": "freya",
-        "voiceId": "zeynep",
-        "fallbackElevenlabsVoiceId": "pFZP5JQG7iQjIQuC4Bku",
+        "provider": "elevenlabs",
+        "voiceId": "xyqF3vGMQlPk3e7yA4DI",
+        "fallbackFreyaVoiceId": "zeynep",
         "fallbackOpenaiVoice": "coral"
       }
     },
@@ -32,7 +32,7 @@
       "avatar": "murat",
       "voice": {
         "provider": "elevenlabs",
-        "voiceId": "pNInz6obpgDQGcFmaJgB",
+        "voiceId": "mF7tIc9VLrznhGooGjaT",
         "fallbackFreyaVoiceId": "mustafa",
         "fallbackOpenaiVoice": "onyx"
       },
@@ -68,9 +68,9 @@
       "onRush": "\"Ben daha ne dediğini anlamadım, ne acelen var?\" diye kırılırsın. mood −15."
     },
     "voice": {
-      "provider": "freya",
-      "voiceId": "zeynep",
-      "fallbackElevenlabsVoiceId": "pFZP5JQG7iQjIQuC4Bku",
+      "provider": "elevenlabs",
+      "voiceId": "xyqF3vGMQlPk3e7yA4DI",
+      "fallbackFreyaVoiceId": "zeynep",
       "fallbackOpenaiVoice": "coral"
     },
     "avatar": "derya"

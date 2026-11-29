@@ -6,13 +6,14 @@ import { serverConfig } from "@/lib/config";
 afterEach(() => vi.unstubAllEnvs());
 
 describe("karşı kişi seçenekleri", () => {
-  it("her senaryoda iki seçenek: kadın Freya, erkek ElevenLabs (Freya yedekli)", () => {
+  it("her senaryoda iki seçenek; ikisi de ElevenLabs (Türkçe kütüphane sesi), Freya yedekli", () => {
     for (const s of SCENARIOS) {
       const ids = s.counterparts?.map((o) => o.id);
       expect(ids, s.id).toEqual(["kadin", "erkek"]);
       const [k, e] = s.counterparts!;
-      expect(k!.voice.provider, s.id).toBe("freya");
+      expect(k!.voice.provider, s.id).toBe("elevenlabs");
       expect(e!.voice.provider, s.id).toBe("elevenlabs");
+      expect(k!.voice.fallbackFreyaVoiceId, s.id).toBeTruthy();
       expect(e!.voice.fallbackFreyaVoiceId, s.id).toBeTruthy();
     }
   });
@@ -33,10 +34,11 @@ describe("karşı kişi seçenekleri", () => {
 });
 
 describe("resolveVoice", () => {
-  it("kadın seçenek: Freya sesi", () => {
+  it("kadın seçenek: ElevenLabs önce, Freya kadın sesi yedekte", () => {
     vi.stubEnv("TTS_PROVIDER", "freya");
     const r = resolveVoice(getScenario("zk-kritik-baba~kadin"));
-    expect(r.preferred).toBe("freya");
+    expect(r.preferred).toBe("elevenlabs");
+    expect(r.voiceByProvider.elevenlabs).toBe("aEJD8mYP0nuof1XHShVY");
     expect(r.voiceByProvider.freya).toBe("leyla");
   });
 
@@ -51,7 +53,7 @@ describe("resolveVoice", () => {
 
   it("Sahne'de mülakatçı sesi seçenekten gelir", () => {
     vi.stubEnv("TTS_PROVIDER", "freya");
-    expect(resolveVoice(getScenario("sahne-tanit~kadin")).preferred).toBe("freya");
+    expect(resolveVoice(getScenario("sahne-tanit~kadin")).voiceByProvider.elevenlabs).toBe("mBUB5zYuPwfVE6DTcEjf");
     expect(resolveVoice(getScenario("sahne-tanit~erkek")).preferred).toBe("elevenlabs");
   });
 

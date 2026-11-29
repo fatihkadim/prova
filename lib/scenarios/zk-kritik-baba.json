@@ -7,8 +7,34 @@
   "brief": "Mehmet Bey (68) iki gün önce ağır zatürreyle yattı. Bu gece durumu kötüleşti ve solunum makinesine bağlandı. Kızı Elif bekleme salonunda. Ona durumun ciddi olduğunu ve önümüzdeki 48 saatin kritik olduğunu anlatmanız gerekiyor.",
   "learnerRole": "Dahiliye yoğun bakımında hemşiresiniz. Doktor ameliyatta; aile bilgi bekliyor.",
   "counterparts": [
-    {"id": "kadin", "label": "Kadın", "name": "Elif", "relation": "kızı", "avatar": "elif", "voice": {"provider": "freya", "voiceId": "leyla", "fallbackElevenlabsVoiceId": "cgSgspJ2msm6clMCkdW9", "fallbackOpenaiVoice": "coral"}},
-    {"id": "erkek", "label": "Erkek", "name": "Emre", "age": 36, "relation": "oğlu", "avatar": "emre", "voice": {"provider": "elevenlabs", "voiceId": "nPczCjzI2devNBz1zQrb", "fallbackFreyaVoiceId": "ali", "fallbackOpenaiVoice": "onyx"}, "brief": "Mehmet Bey (68) iki gün önce ağır zatürreyle yattı. Bu gece durumu kötüleşti ve solunum makinesine bağlandı. Oğlu Emre bekleme salonunda. Ona durumun ciddi olduğunu ve önümüzdeki 48 saatin kritik olduğunu anlatmanız gerekiyor."}
+    {
+      "id": "kadin",
+      "label": "Kadın",
+      "name": "Elif",
+      "relation": "kızı",
+      "avatar": "elif",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "aEJD8mYP0nuof1XHShVY",
+        "fallbackFreyaVoiceId": "leyla",
+        "fallbackOpenaiVoice": "coral"
+      }
+    },
+    {
+      "id": "erkek",
+      "label": "Erkek",
+      "name": "Emre",
+      "age": 36,
+      "relation": "oğlu",
+      "avatar": "emre",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "7VqWGAWwo2HMrylfKrcm",
+        "fallbackFreyaVoiceId": "ali",
+        "fallbackOpenaiVoice": "onyx"
+      },
+      "brief": "Mehmet Bey (68) iki gün önce ağır zatürreyle yattı. Bu gece durumu kötüleşti ve solunum makinesine bağlandı. Oğlu Emre bekleme salonunda. Ona durumun ciddi olduğunu ve önümüzdeki 48 saatin kritik olduğunu anlatmanız gerekiyor."
+    }
   ],
   "framework": "SPIKES",
   "character": {
@@ -43,7 +69,11 @@
       "onEmpathy": "Biraz rahatlarsın, mood +10. Bir sonraki turda gizli bilgilerden birini kendiliğinden açarsın.",
       "onRush": "Öfkelenirsin (ofkeli): \"Bir dakika! Siz beni dinliyor musunuz?\""
     },
-    "voice": { "provider": "freya", "voiceId": "leyla" }
+    "voice": {
+      "provider": "elevenlabs",
+      "voiceId": "aEJD8mYP0nuof1XHShVY",
+      "fallbackFreyaVoiceId": "leyla"
+    }
   },
   "medicalFacts": "Hasta: Mehmet Bey, 68. Tanı: ağır toplum kökenli pnömoni (zatürre). İki gün önce servise yattı. Bu gece oksijen düzeyi düştü, yoğun bakıma alındı ve solunum makinesine (mekanik ventilatör) bağlandı; uyutuluyor. Antibiyotik tedavisi sürüyor. Önümüzdeki 48 saat kritik. Sorumlu doktor şu an ameliyatta, saat 17:00'de aileyle görüşecek. Ziyaret kısa süreli ve doktor onayıyla mümkün. Bilinen tip 2 diyabeti var; kan şekeri yoğun bakımda saatlik takip ediliyor. Ağrı kesici ve uyku ilacı veriliyor; acı çekmesi beklenmiyor. Makineden ne zaman ayrılacağı tedaviye yanıta bağlı; kesin süre verilemez. Aile bekleme salonunda kalabilir; gece refakat odası yok, ama yoğun bakım hemşire bankosunun telefon numarası verilebilir. Durumda değişiklik olursa aile hemen aranır."
 }

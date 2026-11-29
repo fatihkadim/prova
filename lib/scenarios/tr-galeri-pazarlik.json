@@ -17,9 +17,9 @@
       "relation": "galeri sahibi",
       "avatar": "selin",
       "voice": {
-        "provider": "freya",
-        "voiceId": "zeynep",
-        "fallbackElevenlabsVoiceId": "XrExE9yKIg1WjnnlVkGX",
+        "provider": "elevenlabs",
+        "voiceId": "xyqF3vGMQlPk3e7yA4DI",
+        "fallbackFreyaVoiceId": "zeynep",
         "fallbackOpenaiVoice": "coral"
       },
       "brief": "Sanayi sitesindeki bir galeride beğendiğiniz ikinci el bir aile arabası var. Galeri sahibi Sevgi Hanım fiyattan inmek istemiyor. Kırmadan, gerekçeyle pazarlık edin; aracın eksiklerini ortaya koyun ve iki tarafın da razı olacağı bir fiyatta anlaşın."
@@ -33,7 +33,7 @@
       "avatar": "serkan",
       "voice": {
         "provider": "elevenlabs",
-        "voiceId": "cjVigY5qzO86Huf0OWal",
+        "voiceId": "lxZLq5dcyw12UangGJgN",
         "fallbackFreyaVoiceId": "alper",
         "fallbackOpenaiVoice": "onyx"
       }
@@ -69,7 +69,7 @@
     },
     "voice": {
       "provider": "elevenlabs",
-      "voiceId": "cjVigY5qzO86Huf0OWal",
+      "voiceId": "lxZLq5dcyw12UangGJgN",
       "fallbackFreyaVoiceId": "alper",
       "fallbackOpenaiVoice": "onyx"
     },

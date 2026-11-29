@@ -7,8 +7,32 @@
   "brief": "Ankara merkezli Kuzey Lojistik, 120 araçlık filosunu Excel tabloları ve telefonla yönetiyor; geçen çeyrekte yakıt maliyetleri belirgin şekilde arttı. Operasyon Direktörü Selin Aydın'la ilk görüşmeniz. İhtiyacını keşfedin, ürününüzün değerini bu ihtiyaca bağlayın, itirazlarını karşılayın ve somut bir sonraki adım alın.",
   "learnerRole": "Rotamatik adlı filo yönetim yazılımı şirketinde satış temsilcisisiniz. Bu, Kuzey Lojistik ile ilk görüşmeniz.",
   "counterparts": [
-    {"id": "kadin", "label": "Kadın", "name": "Selin", "avatar": "selin", "voice": {"provider": "freya", "voiceId": "zeynep", "fallbackElevenlabsVoiceId": "XrExE9yKIg1WjnnlVkGX", "fallbackOpenaiVoice": "coral"}},
-    {"id": "erkek", "label": "Erkek", "name": "Serkan", "age": 44, "avatar": "serkan", "voice": {"provider": "elevenlabs", "voiceId": "cjVigY5qzO86Huf0OWal", "fallbackFreyaVoiceId": "alper", "fallbackOpenaiVoice": "onyx"}, "brief": "Ankara merkezli Kuzey Lojistik, 120 araçlık filosunu Excel tabloları ve telefonla yönetiyor; geçen çeyrekte yakıt maliyetleri belirgin şekilde arttı. Operasyon Direktörü Serkan Aydın'la ilk görüşmeniz. İhtiyacını keşfedin, ürününüzün değerini bu ihtiyaca bağlayın, itirazlarını karşılayın ve somut bir sonraki adım alın."}
+    {
+      "id": "kadin",
+      "label": "Kadın",
+      "name": "Selin",
+      "avatar": "selin",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "8WPhqbK1tiExOyeiOUT0",
+        "fallbackFreyaVoiceId": "zeynep",
+        "fallbackOpenaiVoice": "coral"
+      }
+    },
+    {
+      "id": "erkek",
+      "label": "Erkek",
+      "name": "Serkan",
+      "age": 44,
+      "avatar": "serkan",
+      "voice": {
+        "provider": "elevenlabs",
+        "voiceId": "DpEiQMnL9WxMsymCsjPY",
+        "fallbackFreyaVoiceId": "alper",
+        "fallbackOpenaiVoice": "onyx"
+      },
+      "brief": "Ankara merkezli Kuzey Lojistik, 120 araçlık filosunu Excel tabloları ve telefonla yönetiyor; geçen çeyrekte yakıt maliyetleri belirgin şekilde arttı. Operasyon Direktörü Serkan Aydın'la ilk görüşmeniz. İhtiyacını keşfedin, ürününüzün değerini bu ihtiyaca bağlayın, itirazlarını karşılayın ve somut bir sonraki adım alın."
+    }
   ],
   "framework": "SATIS",
   "character": {
@@ -43,7 +67,11 @@
       "onEmpathy": "Açılırsın (emotion: sakin), mood +10. Bir sonraki turda gizli bilgilerden birini kendiliğinden paylaşırsın.",
       "onRush": "Rahatsız olursun (emotion: ofkeli): \"Bir dakika, sözümü bitirmedim.\" Baskı hissedersen: \"Bugün karar vermem mümkün değil.\" mood −15."
     },
-    "voice": { "provider": "freya", "voiceId": "zeynep" }
+    "voice": {
+      "provider": "elevenlabs",
+      "voiceId": "8WPhqbK1tiExOyeiOUT0",
+      "fallbackFreyaVoiceId": "zeynep"
+    }
   },
   "medicalFacts": "Rotamatik: bulut tabanlı filo yönetim yazılımı. Araçlara takılan GPS cihazı ve sürücü uygulaması (büyük düğmeli, Türkçe, 10 dakikalık eğitimle kullanılır). Özellikler: canlı konum, rota planlama, yakıt tüketimi ve rölantide bekleme raporu, müşteriye teslimat bildirimi. Fiyat: araç başı aylık 450 TL (cihaz dahil, 12 ay taahhüt); 100 araç üstünde %10 indirimle 405 TL, 120 araç için aylık yaklaşık 48.600 TL. Kurulum: 120 araç için yaklaşık 3 hafta, sahada kurulum ekibiyle; ilk ay sürücü ve ofis eğitimi ücretsiz. 30 günlük, 20 araçlık ücretsiz pilot yapılabilir. Referans: Anadolu Gıda Dağıtım (200 araç) ilk 6 ayda yakıt maliyetini %12 düşürdü. Veriler Türkiye'deki veri merkezinde tutulur, KVKK uyumlu, ISO 27001 sertifikalı. Logo ve Mikro muhasebe programlarıyla hazır entegrasyon; diğerleri için API. Destek: 7/24 telefon; Ankara ve İzmir'de saha ekibi. Sürücü konumu yalnızca mesai saatlerinde kaydedilir; mola ve mesai dışı konum tutulmaz."
 }
