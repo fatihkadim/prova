@@ -295,3 +295,35 @@ test("E2E-22 Ana sayfa Sahne modundan kendi mülakatım: tür seçili gelir → 
   await page.goto("/?mod=sahne");
   await expect(page.getByTestId(`scenario-${id}`).getByTestId("mine-chip")).toBeVisible();
 });
+
+test("E2E-23 Cümleyi elle düzeltme: kullanıcı satırına basınca düzenlenir; Esc vazgeçer, Enter kaydeder; karnede ilk hâliyle görünür", async ({ page }) => {
+  await page.goto("/session/zk-kritik-baba?giris=yazi");
+  await begin(page);
+  await page.getByTestId("text-input").fill("Merhaba ben Ayşe babanızın hemşiresiyim");
+  await page.getByTestId("text-send").click();
+  await expect(page.getByTestId("line-character")).toHaveCount(1, { timeout: 20_000 });
+  await expect(page.getByTestId("edit-hint")).toBeVisible();
+
+  // Esc: değişiklik kaydedilmez.
+  await page.getByTestId("line-user").first().click();
+  await page.getByTestId("line-user-input").fill("bambaşka bir şey");
+  await page.getByTestId("line-user-input").press("Escape");
+  await expect(page.getByTestId("line-user").first()).toHaveText("Merhaba ben Ayşe babanızın hemşiresiyim");
+
+  // Enter: kaydedilir, "düzeltildi" işareti çıkar.
+  await page.getByTestId("line-user").first().click();
+  await page.getByTestId("line-user-input").fill("Merhaba, ben Ayşe; babanızın hemşiresiyim.");
+  await page.getByTestId("line-user-input").press("Enter");
+  await expect(page.getByTestId("line-user").first()).toContainText("Merhaba, ben Ayşe; babanızın hemşiresiyim.");
+  await expect(page.getByTestId("line-user-edited")).toBeVisible();
+
+  // Düzeltilmiş geçmişle konuşma sürer.
+  await page.getByTestId("text-input").fill("Babanızın durumu hakkında size ne anlatıldı?");
+  await page.getByTestId("text-send").click();
+  await expect(page.getByTestId("line-character")).toHaveCount(2, { timeout: 20_000 });
+
+  await page.getByTestId("finish").click();
+  await expect(page).toHaveURL(/\/report\//, { timeout: 30_000 });
+  await answerSurvey(page);
+  await expect(page.getByTestId("report-line-edited")).toContainText("Merhaba ben Ayşe babanızın hemşiresiyim");
+});

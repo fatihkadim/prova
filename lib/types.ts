@@ -118,7 +118,8 @@ export type TimelineEvent =
 
 export interface WhisperWord { word: string; start: number; end: number }
 export interface DialogueLine { speaker: "user" | "character"; text: string; t: number; emotion?: Emotion; /** Karakter satırında o turun mood değeri. */ mood?: number;
-  /** Karakter satırı: kullanıcı sözünü kesti, cümle sonuna kadar duyulmadı. */ interrupted?: boolean }
+  /** Karakter satırı: kullanıcı sözünü kesti, cümle sonuna kadar duyulmadı. */ interrupted?: boolean;
+  /** Kullanıcı satırı elle düzeltildiyse ses tanımanın ilk yazdığı metin (ses ölçümleri sesten gelir, değişmez). */ original?: string }
 
 /** Karakter turunun duygu çizgisi için özeti (moodCurve hesabında kullanılır). */
 export interface CharacterTurnLog { turn: number; mood: number; emotion: Emotion; t: number }

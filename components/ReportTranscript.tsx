@@ -79,7 +79,14 @@ export function ReportTranscript({ sessionId, dialogue, segments, characterName 
               {playing === i ? "■ durdur" : "▶ dinle"}
             </button>
           )}
-          <span><b>{l.speaker === "user" ? "Siz" : characterName}:</b> {l.text}</span>
+          <span>
+            <b>{l.speaker === "user" ? "Siz" : characterName}:</b> {l.text}
+            {l.original !== undefined && (
+              <span className="ml-1.5 text-xs text-muted" title={`Ses tanımanın yazdığı: “${l.original}”`} data-testid="report-line-edited">
+                (elle düzeltildi · ilk hâli: “{l.original}”)
+              </span>
+            )}
+          </span>
         </li>
       ))}
     </ol>

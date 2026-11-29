@@ -32,9 +32,11 @@ export function maskPII(text: string): string {
 }
 
 /** Nesnedeki belirli metin alanlarını maskeler (ör. diyalog satırlarının text alanı). */
-export function maskLines<T extends { text: string }>(lines: T[]): T[] {
+export function maskLines<T extends { text: string; original?: unknown }>(lines: T[]): T[] {
   return lines.map((l) => {
     const text = maskPII(l.text);
-    return text === l.text ? l : { ...l, text };
+    // Elle düzeltilmiş satırda ses tanımanın ilk metni de saklanır: o da maskelenir.
+    const original = typeof l.original === "string" ? maskPII(l.original) : l.original;
+    return text === l.text && original === l.original ? l : { ...l, text, original };
   });
 }

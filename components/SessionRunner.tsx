@@ -243,6 +243,22 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   }, [getEngine]);
 
   /**
+   * Ses tanıma yanlış anladıysa kullanıcı cümlesini klavyeyle düzeltir. Satır nesnesi yerinde güncellenir:
+   * tur işleyişi satırı kimliğiyle izliyor (geçmişin kesildiği yer, art arda cümlelerin birleşmesi).
+   * Henüz karaktere gönderilmemişse düzeltilmiş metin gider; sonraki turlar zaten düzeltilmiş geçmişi görür.
+   * Ses tanımanın ilk metni "original" olarak saklanır; konuşma hızı ve dolgu sesten ölçüldüğü için değişmez.
+   */
+  const editUserLine = useCallback((line: DialogueLine, text: string) => {
+    const e = getEngine();
+    if (e.finished || line.speaker !== "user" || !e.dialogue.includes(line)) return;
+    if (line.original === undefined) line.original = line.text;
+    line.text = text;
+    if (line.text === line.original) delete line.original; // eski hâline döndürüldü
+    e.dialogue = [...e.dialogue];
+    setDialogue(e.dialogue);
+  }, [getEngine]);
+
+  /**
    * Yönetmen ajanı: karakter konuşurken arka planda bir sonraki tur için karar üretir (gecikme eklemez).
    * Karar bir sonraki /api/character isteğiyle gönderilir. Hata olursa konuşma yönetmensiz sürer.
    */
@@ -873,7 +889,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
           {camera && started && inputMode === "voice" && camStream && (
             <CameraPreview stream={camStream} state={camState} ratio={gazeRatio} />
           )}
-          <LiveTranscript lines={voicePending ? dialogue.filter((l) => l !== voicePending) : dialogue} partial={partial} characterName={characterName} />
+          <LiveTranscript lines={voicePending ? dialogue.filter((l) => l !== voicePending) : dialogue} partial={partial} characterName={characterName} onEditUser={finishing ? undefined : editUserLine} />
           {endedEmpty ? (
             <div className="card flex flex-col items-center gap-3 p-6 text-center" data-testid="ended-empty">
               <p className="text-lg font-semibold">Sizden hiç konuşma algılanmadı</p>
