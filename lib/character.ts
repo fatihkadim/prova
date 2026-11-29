@@ -10,6 +10,7 @@ import { completeWithTimeout, getLLMProvider, type LLMProvider } from "@/lib/llm
 import type { CharacterHint } from "@/lib/llm/mock";
 import { normalizeTr } from "@/lib/metrics/normalize";
 import { startMood } from "@/lib/scenarios";
+import { maskPII } from "@/lib/privacy/mask";
 
 /** Rolden çıkma ifadeleri (normalize edilmiş metinde aranır). */
 const ROLE_BREAK = [
@@ -99,7 +100,8 @@ export async function runCharacterTurn(
       const parsed = CharacterTurnSchema.safeParse(withTurnDefaults(json, prev));
       if (!parsed.success) {
         lastReason = "invalid_json";
-        console.warn(`[character] geçersiz tur (deneme ${attempt}):`, raw.slice(0, 300));
+        // Model cevabı kullanıcının sözlerini tekrarlayabilir: sunucu günlüğüne de maskeli yazılır.
+        console.warn(`[character] geçersiz tur (deneme ${attempt}):`, maskPII(raw.slice(0, 300)));
         continue;
       }
       if (breaksRole(parsed.data.text)) {

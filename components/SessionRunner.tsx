@@ -20,7 +20,7 @@ import { computeMetrics } from "@/lib/metrics";
 import { approxWordsFromDialogue } from "@/lib/metrics/approx";
 import { hasDirector, mmssFromSec, PHASE_LABEL } from "@/lib/labels";
 import { CharacterPanel } from "./CharacterPanel";
-import { EmotionLine } from "./EmotionLine";
+import { EmotionLine } from "./EmotionLineLazy";
 import { LiveTranscript } from "./LiveTranscript";
 import { Countdown } from "./Countdown";
 import { FirstSpeaker } from "./FirstSpeaker";

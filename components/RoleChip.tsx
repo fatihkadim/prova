@@ -11,7 +11,7 @@ export function RoleChip() {
   const { role, name } = parseRole(cookie);
   if (!role) return null;
   return (
-    <Link href="/giris" className="chip text-sm" title="Rolü değiştir" data-testid="role-chip">
+    <Link href="/giris" className="btn-outline" title="Rolü değiştir" data-testid="role-chip">
       {role === "egitmen" ? `${name || "Eğitmen"} · Eğitmen` : "Kullanıcı"}
     </Link>
   );

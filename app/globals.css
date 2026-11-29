@@ -997,84 +997,72 @@ h1 { letter-spacing: -0.035em; line-height: 0.95; }
 /* Kendi senaryonu oluştur ve benzeri mercan (bg-coral) yuvarlaklar açık temada kayısı. */
 [data-theme="light"] .bg-coral.text-white { background: var(--accent); color: var(--fg); }
 
-/* ───────── Senaryo çemberi (components/ScenarioRing.tsx) ───────── */
+/* ───────── Senaryo çemberi (components/ScenarioRing.tsx) ─────────
+ * Ana sayfa başlığının sağında. Çember (--orbit) döner; karolar aynı açıyla ters döner, hep dik kalır.
+ * İkisi aynı süre ve eğriyle geçtiği için karo dönüş boyunca da dik görünür. */
+.hero-ring-orbit {
+  transform: rotate(var(--orbit, 0deg));
+  transition: transform 1100ms var(--ease-apple);
+}
 .ring-tile {
-  width: clamp(76px, 13%, 104px);
+  width: clamp(64px, 15%, 84px);
   aspect-ratio: 1;
+  padding: 0;
+  cursor: pointer;
   border-radius: 30%;
   overflow: hidden;
   border: 2px solid color-mix(in srgb, var(--fg) 85%, transparent);
   background: var(--surface);
-  transform: translate(-50%, -50%) rotate(var(--tilt)) scale(var(--scale));
-  transition: transform 450ms var(--ease-spring), opacity 300ms, filter 300ms;
+  opacity: 0.72;
+  transform: translate(-50%, -50%) rotate(calc(var(--orbit, 0deg) * -1 + var(--tilt))) scale(0.92);
+  transition: transform 1100ms var(--ease-apple), opacity 400ms, outline-color 400ms;
+  outline: 3px solid transparent;
+  outline-offset: 3px;
   animation: ring-in 600ms var(--ease-spring) backwards;
   animation-delay: var(--d);
 }
-.ring-tile[data-active="false"] {
-  opacity: 0.38;
-  filter: grayscale(0.7);
-}
 .ring-tile:hover,
-.ring-tile:focus-visible {
+.ring-tile:focus-visible { opacity: 1; }
+.ring-tile[data-selected="true"] {
   opacity: 1;
-  filter: none;
-  z-index: 2;
-  transform: translate(-50%, -50%) rotate(0deg) scale(1.12);
+  z-index: 3;
+  outline-color: var(--fg);
+  transform: translate(-50%, -50%) rotate(calc(var(--orbit, 0deg) * -1)) scale(1.18);
 }
 @keyframes ring-in {
   from { opacity: 0; transform: translate(-50%, -50%) rotate(var(--tilt)) scale(0.4); }
 }
-.ring-center {
-  width: clamp(130px, 24%, 160px);
-  aspect-ratio: 1;
-  border-radius: 28%;
-  border: 2px solid color-mix(in srgb, var(--fg) 85%, transparent);
-  background: var(--glass);
-  transition: transform 350ms var(--ease-spring), background-color 200ms;
+.hero-ring-card { width: min(56%, 290px); }
+.hero-ring-card-inner {
+  border-radius: 1.75rem;
+  animation: ring-card-in 550ms var(--ease-apple) both;
 }
-.ring-center:hover { transform: translate(-50%, -50%) scale(1.04); background: var(--glass-strong); }
-@media (prefers-reduced-motion: reduce) {
-  .ring-tile { animation: none; }
+@keyframes ring-card-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
 }
-
-/* Senaryo çemberi: bir yüze basınca çember sola kayar, sağda bilgi paneli açılır. */
-.ring-stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 0fr;
-  align-items: start;
-  transition: grid-template-columns 550ms var(--ease-apple), gap 550ms var(--ease-apple);
-}
-.ring-stage.is-open {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
-  gap: 1.5rem;
-}
-.ring-panel {
-  min-width: 0;
+/* Sıradaki senaryoya kalan süre */
+.hero-ring-bar {
+  position: relative;
+  width: 72px;
+  height: 3px;
   overflow: hidden;
-  align-self: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 15%, transparent);
 }
-.ring-panel-inner {
-  max-height: 620px;
-  animation: ring-panel-in 500ms var(--ease-apple) both;
+.hero-ring-bar > span {
+  position: absolute;
+  inset: 0;
+  background: var(--fg);
+  transform-origin: left;
+  animation: ring-bar linear both;
 }
-@keyframes ring-panel-in {
-  from { opacity: 0; transform: translateX(40px); }
-}
-.ring-tile {
-  padding: 0;
-  cursor: pointer;
-}
-.ring-tile[data-selected="true"] {
-  opacity: 1;
-  filter: none;
-  z-index: 3;
-  outline: 3px solid var(--fg);
-  outline-offset: 3px;
-  transform: translate(-50%, -50%) rotate(0deg) scale(1.15);
+@keyframes ring-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ring-stage { transition: none; }
-  .ring-panel-inner { animation: none; }
+  .hero-ring-orbit, .ring-tile { transition: none; }
+  .ring-tile, .hero-ring-card-inner { animation: none; }
 }
 
 /* Mercan (koyu temada beyaz) yuvarlaklardaki "+" simgesi zeminle aynı renkte kalmasın. */

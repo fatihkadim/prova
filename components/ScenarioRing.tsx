@@ -1,9 +1,11 @@
 "use client";
-// Senaryo çemberi: her yüz bir kez (aynı görseli kullanan senaryolar tek karoda toplanır) ortadaki
-// "Kendi senaryonu oluştur"un etrafında dizilir. Seçili modun yüzleri öne çıkar. Bir yüzün üzerine gelince ya da basınca çember sola kayar,
-// sağda o yüzün senaryoları açılır (üzerine gelince; basınca sabitlenir). Telefonda gösterilmez (kart listesi var).
+// Ana sayfa başlığının sağındaki senaryo çemberi: her yüz bir kez (aynı görseli kullanan senaryolar tek karoda toplanır).
+// Çember kendiliğinden döner: sıradaki yüz en üste gelir ve onun senaryosunun kutucuğu çemberin ortasında açılır.
+// Bir yüzün birden çok senaryosu varsa yüz üstte kalırken senaryoları sırayla gösterilir.
+// Üzerine gelince ya da klavyeyle içine girince durur; yüze basınca o yüze atlar; düğmeyle durdurulup sürdürülebilir.
+// "Hareketi azalt" açıksa kendiliğinden dönmez. Geniş ekran dışında gösterilmez (aşağıda kart listesi var).
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Emotion, Mode, Scenario } from "@/lib/types";
 import { MODE_LABEL } from "@/lib/labels";
 import { scenarioIdFor } from "@/lib/scenarios/ids";
@@ -33,6 +35,8 @@ export interface Face {
 
 /** Çemberde en fazla bu kadar yüz. */
 const MAX = 14;
+/** Her senaryo kutucuğunun açık kaldığı süre. */
+export const STEP_MS = 4500;
 
 /** Senaryoları yüzlere göre gruplar: aynı görseli kullanan kişiler (ör. bütün mülakatçılar) tek yüzde toplanır. */
 export function facesOf(scenarios: Scenario[]): Face[] {
@@ -56,112 +60,135 @@ export function facesOf(scenarios: Scenario[]): Face[] {
   return [...faces.values()].slice(0, MAX);
 }
 
-export function ScenarioRing({ scenarios, mode, createHref }: { scenarios: Scenario[]; mode: Mode; createHref: string }) {
-  const faces = facesOf(scenarios);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
-  // Panel açılınca çember sola kayar; o sırada imlecin altından geçen yüzler paneli değiştirmesin.
-  const lockUntil = useRef(0);
-  const hover = (key: string, now: number) => {
-    if (now < lockUntil.current) return;
-    if (!hovered && !selected) lockUntil.current = now + 650;
-    setHovered(key);
-  };
-  // Üzerine gelinen yüz önce; yoksa tıklanıp sabitlenen yüz.
-  const shown = hovered ?? selected;
-  const face = faces.find((f) => f.key === shown) ?? null;
+/** Yüz değişince çemberin dönüşü (yüz adımı cinsinden): ileri gidişte hep ileri, atlamada en kısa yönden. */
+export function nextPos(pos: number, fromFace: number, toFace: number, n: number, shortest: boolean): number {
+  let delta = (((toFace - fromFace) % n) + n) % n;
+  if (shortest && delta > n / 2) delta -= n;
+  return pos + delta;
+}
+
+const REDUCE = "(prefers-reduced-motion: reduce)";
+function subscribeReducedMotion(cb: () => void) {
+  const mq = window.matchMedia(REDUCE);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+export function ScenarioRing({ scenarios }: { scenarios: Scenario[] }) {
+  const faces = useMemo(() => facesOf(scenarios), [scenarios]);
+  const steps = useMemo(() => faces.flatMap((f, fi) => f.entries.map((e) => ({ fi, e }))), [faces]);
+  const [{ step, pos }, setView] = useState({ step: 0, pos: 0 });
+  const [hovering, setHovering] = useState(false);
+  // null: kullanıcı henüz seçmedi → "hareketi azalt" açıksa durur, değilse döner.
+  const [userChoice, setUserChoice] = useState<boolean | null>(null);
+  const reduceMotion = useSyncExternalStore(subscribeReducedMotion, () => window.matchMedia(REDUCE).matches, () => false);
+  const userPaused = userChoice ?? reduceMotion;
+  const setUserPaused = (v: boolean) => setUserChoice(v);
+  const [hidden, setHidden] = useState(false);
+  // Durdurulup sürdürülünce ilerleme çubuğu baştan başlasın (zamanlayıcıyla aynı anda).
+  const [run, setRun] = useState(0);
+
+  useEffect(() => {
+    const onVis = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
   const n = faces.length;
-  if (n === 0) return null;
-  // Seçili modun senaryoları önce.
-  const entries = face ? [...face.entries].sort((a, b) => Number(b.mode === mode) - Number(a.mode === mode)) : [];
+  const paused = hovering || userPaused || hidden;
+  const go = (to: number, shortest: boolean) =>
+    setView((v) => {
+      const target = ((to % steps.length) + steps.length) % steps.length;
+      return { step: target, pos: nextPos(v.pos, steps[v.step]!.fi, steps[target]!.fi, n, shortest) };
+    });
+
+  useEffect(() => {
+    if (paused || steps.length < 2) return;
+    const t = window.setTimeout(() => go(step + 1, false), STEP_MS);
+    return () => window.clearTimeout(t);
+    // go her çizimde yeni; adım, duraklama ve yeniden başlatma değişince kurulması yeterli
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, paused, run, steps.length]);
+
+  if (n === 0 || steps.length === 0) return null;
+  const current = steps[Math.min(step, steps.length - 1)]!;
+  const e = current.e;
+  const orbit = `${(-pos * 360) / n}deg`;
+
+  const resume = () => {
+    setUserPaused(false);
+    setRun((r) => r + 1);
+  };
 
   return (
-    <div className="hidden md:block" data-testid="scenario-ring">
-      <div className={`ring-stage ${face ? "is-open" : ""}`} onMouseLeave={() => setHovered(null)}>
-        <div className="ring-wrap">
-          <div className="relative mx-auto aspect-square w-full max-w-[620px]">
-            {faces.map((f, i) => {
-              const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
-              const active = f.entries.some((e) => e.mode === mode);
-              const tilt = i % 2 === 0 ? -6 : 5;
-              const isSel = f.key === shown;
-              return (
-                <button
-                  key={f.key}
-                  type="button"
-                  onClick={() => setSelected(selected === f.key ? null : f.key)} // basınca sabitlenir; yeniden basınca bırakılır
-                  onMouseEnter={(ev) => hover(f.key, ev.timeStamp)}
-                  onFocus={() => setHovered(f.key)}
-                  aria-pressed={isSel}
-                  aria-label={`${f.name} · ${f.entries.length} senaryo`}
-                  data-testid={`ring-${f.key}`}
-                  data-active={active}
-                  data-selected={isSel}
-                  data-no-progress
-                  className="ring-tile absolute"
-                  style={{
-                    // Yuvarlanır: sunucu ve tarayıcı aynı sayıyı yazsın (yoksa hidrasyon uyuşmazlığı).
-                    left: `${(50 + 40 * Math.cos(angle)).toFixed(2)}%`,
-                    top: `${(50 + 40 * Math.sin(angle)).toFixed(2)}%`,
-                    "--tilt": `${tilt}deg`,
-                    "--scale": active ? "1" : "0.82",
-                    "--d": `${i * 35}ms`,
-                  } as React.CSSProperties}
-                >
-                  <CharacterAvatar name={f.name} avatar={f.avatar} emotion={f.emotion} alt="" className="!h-full !w-full !rounded-[inherit]" />
-                  {f.entries.length > 1 && (
-                    <span className="absolute bottom-1 right-1 rounded-full bg-fg px-1.5 text-[10px] font-bold text-bg">{f.entries.length}</span>
-                  )}
-                  {f.entries.some((e) => e.mine) && <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border-2 border-bg bg-fg" title="Senin senaryon" />}
-                </button>
-              );
-            })}
-
-            {/* Orta: kendi senaryonu oluştur */}
-            <Link
-              href={createHref}
-              className="ring-center absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center gap-2 text-center"
-              data-testid="ring-create"
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-fg/80" aria-hidden>
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-              </span>
-              <span className="text-sm font-semibold">Kendi senaryonu oluştur</span>
-            </Link>
-          </div>
-          {!face && <p className="mt-2 text-center text-sm text-muted">Bir yüzün üzerine gelin; o kişiyle hangi konuşmaları prova edebileceğinizi görün.</p>}
+    <div
+      className="hero-ring hidden lg:block"
+      data-testid="scenario-ring"
+      data-paused={paused}
+      onMouseEnter={() => setHovering(true)}
+      onMouseLeave={() => { setHovering(false); setRun((r) => r + 1); }}
+      onFocus={() => setHovering(true)}
+      onBlur={(ev) => { if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) { setHovering(false); setRun((r) => r + 1); } }}
+    >
+      <div className="relative mx-auto aspect-square w-full max-w-[540px]">
+        <div className="hero-ring-orbit absolute inset-0" style={{ "--orbit": orbit } as React.CSSProperties}>
+          {faces.map((f, i) => {
+            const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
+            const isSel = i === current.fi;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => go(steps.findIndex((s) => s.fi === i), true)}
+                aria-pressed={isSel}
+                aria-label={`${f.name} · ${f.entries.length} senaryo`}
+                data-testid={`ring-${f.key}`}
+                data-selected={isSel}
+                data-no-progress
+                className="ring-tile absolute"
+                style={{
+                  // Yuvarlanır: sunucu ve tarayıcı aynı sayıyı yazsın (yoksa hidrasyon uyuşmazlığı).
+                  left: `${(50 + 41 * Math.cos(angle)).toFixed(2)}%`,
+                  top: `${(50 + 41 * Math.sin(angle)).toFixed(2)}%`,
+                  "--tilt": `${i % 2 === 0 ? -6 : 5}deg`,
+                  "--d": `${i * 35}ms`,
+                } as React.CSSProperties}
+              >
+                <CharacterAvatar name={f.name} avatar={f.avatar} emotion={f.emotion} alt="" className="!h-full !w-full !rounded-[inherit]" />
+                {f.entries.length > 1 && (
+                  <span className="absolute bottom-1 right-1 rounded-full bg-fg px-1.5 text-[10px] font-bold text-bg">{f.entries.length}</span>
+                )}
+                {f.entries.some((x) => x.mine) && <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border-2 border-bg bg-fg" title="Senin senaryon" />}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Yana kayan bilgi paneli */}
-        <aside className="ring-panel" aria-hidden={!face} data-testid="ring-panel">
-          {face && (
-            <div key={face.key} className="ring-panel-inner card flex h-full flex-col p-6">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-4">
-                  <CharacterAvatar name={face.name} avatar={face.avatar} emotion={face.emotion} alt="" className="h-16 w-16 shrink-0 !rounded-2xl ring-1 ring-glass-border" />
-                  <div>
-                    <p className="text-lg font-semibold">{[...new Set(face.entries.map((e) => e.name))].join(" · ")}</p>
-                    <p className="text-sm text-muted">{face.entries.length} senaryo</p>
-                  </div>
-                </div>
-                <button type="button" onClick={() => { setSelected(null); setHovered(null); }} className="rounded-full px-2 text-xl leading-none text-muted hover:text-fg" aria-label="Kapat" data-testid="ring-panel-close">×</button>
-              </div>
-              <ul className="mt-5 flex flex-col gap-3 overflow-y-auto">
-                {entries.map((e) => (
-                  <li key={e.key}>
-                    <Link href={e.href} className="block rounded-2xl border border-glass-border p-4 transition-colors hover:bg-glass-strong" data-testid={`ring-entry-${e.key}`}>
-                      <p className="text-xs text-muted">{MODE_LABEL[e.mode]} · {e.durationMin} dk{e.mine ? " · Senin senaryon" : ""}</p>
-                      <p className="mt-1 font-semibold">{e.title}</p>
-                      <p className="text-sm text-muted">{e.name}, {e.role}</p>
-                      {e.line && <p className="mt-2 line-clamp-2 text-sm italic">“{e.line}”</p>}
-                      <span className="mt-2 inline-block text-sm font-semibold">Provaya başla →</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </aside>
+        {/* Orta: sıradaki senaryonun kutucuğu */}
+        <div className="hero-ring-card absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+          <Link key={e.key} href={e.href} className="hero-ring-card-inner card block p-5" data-testid="ring-card">
+            <p className="text-xs text-muted">{MODE_LABEL[e.mode]} · {e.durationMin} dk{e.mine ? " · Senin senaryon" : ""}</p>
+            <p className="mt-1 font-semibold leading-snug">{e.title}</p>
+            <p className="text-sm text-muted">{e.name}, {e.role}</p>
+            {e.line && <p className="mt-2 line-clamp-3 text-sm italic">“{e.line}”</p>}
+            <span className="mt-3 inline-block text-sm font-semibold">Provaya başla →</span>
+          </Link>
+          <div className="mt-3 flex items-center justify-center gap-3">
+            <span className="hero-ring-bar" aria-hidden>
+              {!paused && steps.length > 1 && <span key={`${step}-${run}`} style={{ animationDuration: `${STEP_MS}ms` }} />}
+            </span>
+            <span className="text-xs tabular-nums text-muted" aria-hidden>{step + 1}/{steps.length}</span>
+            <button
+              type="button"
+              onClick={() => (userPaused ? resume() : setUserPaused(true))}
+              className="rounded-full px-1 text-xs font-semibold text-muted hover:text-fg"
+              aria-label={userPaused ? "Çemberi döndür" : "Çemberi durdur"}
+              data-testid="ring-toggle"
+            >
+              {userPaused ? "▶" : "❚❚"}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

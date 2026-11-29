@@ -2,7 +2,8 @@
 // CV planı yalnızca bu sekmede (sessionStorage) tutulur: sekme kapanınca silinir, sunucuda saklanmaz.
 // Anahtar temel senaryoya bağlıdır: kadın/erkek mülakatçı değişse de aynı CV kullanılır.
 import { useMemo, useSyncExternalStore } from "react";
-import { CvPlanSchema, type CvPlan } from "./plan";
+import type { CvPlan } from "./plan";
+import { parseCvPlan } from "./guard";
 
 const key = (baseId: string) => `prova-cv:${baseId}`;
 
@@ -10,8 +11,7 @@ export function readCvPlan(baseId: string): CvPlan | null {
   try {
     const raw = window.sessionStorage.getItem(key(baseId));
     if (!raw) return null;
-    const parsed = CvPlanSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
+    return parseCvPlan(JSON.parse(raw));
   } catch {
     return null;
   }
@@ -57,8 +57,7 @@ export function useCvPlan(baseId: string): CvPlan | null {
   return useMemo(() => {
     if (!raw) return null;
     try {
-      const parsed = CvPlanSchema.safeParse(JSON.parse(raw));
-      return parsed.success ? parsed.data : null;
+      return parseCvPlan(JSON.parse(raw));
     } catch {
       return null;
     }

@@ -18,7 +18,7 @@ import { ReportHighlights } from "@/components/ReportHighlights";
 import { computePlaza } from "@/lib/metrics/plaza";
 import { computeAddress } from "@/lib/metrics/address";
 import { FillerTimeline } from "@/components/FillerTimeline";
-import { EmotionLine } from "@/components/EmotionLine";
+import { EmotionLine } from "@/components/EmotionLineLazy";
 import { ReportTranscript } from "@/components/ReportTranscript";
 import { userSegments } from "@/lib/audio/segments";
 import { SelfRating } from "@/components/SelfRating";
