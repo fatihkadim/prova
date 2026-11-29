@@ -1067,3 +1067,8 @@ h1 { letter-spacing: -0.035em; line-height: 0.95; }
 
 /* Mercan (koyu temada beyaz) yuvarlaklardaki "+" simgesi zeminle aynı renkte kalmasın. */
 [data-theme="dark"] .bg-coral.text-white { color: var(--bg); }
+
+/* Telefonda "Başla" çubuğu ekrana sabit: kartın cam bulanıklığı (backdrop-filter) sabit öğeyi kartın içine hapsediyordu. */
+@media (max-width: 767px) {
+  [data-testid="permission-gate"] { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

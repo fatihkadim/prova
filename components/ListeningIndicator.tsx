@@ -49,9 +49,9 @@ export function ListeningIndicator({ status, characterName, firstTurn = false, m
         className={`relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full transition-transform ${tone} ${listening ? "ring-8 ring-coral/20" : ""} ${label && onPress ? "cursor-pointer hover:scale-105 active:scale-95" : "cursor-default"}`}
       >
         {listening && <span className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-coral/30" />}
-        {listening && <span aria-hidden className="relative h-4 w-4 rounded-sm bg-white" />}
+        {listening && <span aria-hidden className="relative h-4 w-4 rounded-sm bg-bg" />}
         {waitingPress && (
-          <svg aria-hidden viewBox="0 0 24 24" className="relative h-6 w-6 fill-white">
+          <svg aria-hidden viewBox="0 0 24 24" className="relative h-6 w-6 fill-current text-bg">
             <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" />
           </svg>
         )}

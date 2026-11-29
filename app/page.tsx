@@ -31,7 +31,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
     <>
       <TopBar>
         {serverConfig.demoReplay() && (
-          <Link href="/report/demo" className="btn-outline">Kayıtlı demo karnesi</Link>
+          <Link href="/report/demo" className="btn-outline hidden sm:inline-flex">Kayıtlı demo karnesi</Link>
         )}
       </TopBar>
       <main className="mx-auto box-content max-w-page px-6 pb-24 pt-16 md:pt-24">
