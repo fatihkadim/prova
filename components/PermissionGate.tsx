@@ -130,7 +130,8 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
       )}
 
       {/* Başlat düğmeleri: kart görünür oldukça ekranın altına yapışık durur (kaydırmadan başlanabilsin). */}
-      <div className="sticky-start sticky bottom-3 z-10 -mx-2 flex flex-col gap-2 rounded-2xl bg-bg/85 p-2 backdrop-blur-md">
+      {/* Telefonda ekranın altına sabit (uzun vaka metnini kaydırmadan başlanabilsin); geniş ekranda kartın içinde yapışık. */}
+      <div className="sticky-start fixed inset-x-3 bottom-3 z-30 flex flex-col gap-2 rounded-2xl border border-glass-border bg-bg/90 p-2 backdrop-blur-md md:sticky md:inset-x-auto md:z-10 md:-mx-2 md:border-0 md:bg-bg/85">
       <button
         className="btn-primary"
         data-testid="start-voice"

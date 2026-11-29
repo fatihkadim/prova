@@ -797,10 +797,10 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
           ⏱ {mmssFromSec(elapsed)} / {mmssFromSec(targetSec)}
         </span>
         {inputMode === "voice" && started && (
-          <button className="btn-outline" onClick={() => void switchToText()} data-testid="switch-text">Yazılı moda geç</button>
+          <button className="btn-outline" onClick={() => void switchToText()} data-testid="switch-text"><span className="sm:hidden">Yazılı</span><span className="hidden sm:inline">Yazılı moda geç</span></button>
         )}
         <button className="btn-primary" onClick={() => void finish()} disabled={!started || status === "bitiyor"} data-testid="finish">
-          Bitir · karneyi al
+          Bitir<span className="hidden sm:inline"> · karneyi al</span>
         </button>
       </TopBar>
 
@@ -817,23 +817,28 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       )}
 
       {/* Sol: kim konuşuyor ve duygusu nasıl değişiyor. Sağ: kamera, transkript, kontroller. Her şey kaydırmadan görünür. */}
-      <main className="grid min-h-0 flex-1 gap-6 overflow-y-auto px-6 py-6 md:grid-cols-[minmax(300px,1fr)_2.2fr] md:overflow-hidden md:px-12">
-        <div className="flex min-h-0 flex-col gap-4" data-tour="sol-panel">
+      {/* Telefonda tek sütun: karakter → transkript ve dinleme düğmesi → koç → duygu çizgisi (sol panel "contents" olur). */}
+      <main className="grid min-h-0 flex-1 auto-rows-max grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto px-4 py-4 md:auto-rows-auto md:grid-cols-[minmax(300px,1fr)_2.2fr] md:gap-6 md:overflow-hidden md:px-12 md:py-6">
+        <div className="contents md:flex md:min-h-0 md:flex-col md:gap-4" data-tour="sol-panel">
+          <div className="order-1 md:order-none">
           <CharacterPanel name={characterName} avatar={scenario.character?.avatar ?? scenario.interviewer?.avatar} emotion={emotion} intensity={intensity} speaking={status === "konusuyor"} hasAvatar />
+          </div>
           {scenario.mode !== "sahne" && (
-            <p className="rounded-xl border-l-4 border-petrol bg-surface px-4 py-2 text-sm text-muted">
+            <p className="order-4 rounded-xl md:order-none border-l-4 border-petrol bg-surface px-4 py-2 text-sm text-muted">
               Konuşurken onun sözünü kesersen bu “araya girme” sayılır.
             </p>
           )}
-          <EmotionLine points={curve} markers={markers} height={110} characterName={characterName} />
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <div className="order-4 md:order-none">
+            <EmotionLine points={curve} markers={markers} height={110} characterName={characterName} />
+          </div>
+          <div className="order-4 flex flex-wrap items-center gap-2 text-xs text-muted md:order-none">
             {directed && phase && (
               <span className="chip" data-testid="director-phase" title="Yönetmen ajanı konuşmanın akışını izliyor">Konuşma evresi · {PHASE_LABEL[phase]}</span>
             )}
           </div>
-          {coachOn && started && <CoachPanel framework={scenario.framework} hint={coachHint} progress={coachProgress} nudge={nudge} />}
+          {coachOn && started && <div className="order-3 md:order-none"><CoachPanel framework={scenario.framework} hint={coachHint} progress={coachProgress} nudge={nudge} /></div>}
         </div>
-        <div className="flex min-h-0 flex-col gap-4" data-tour="sag-panel">
+        <div className="order-2 flex min-h-0 flex-col gap-4 md:order-none" data-tour="sag-panel">
           {camera && started && inputMode === "voice" && camStream && (
             <CameraPreview stream={camStream} state={camState} ratio={gazeRatio} />
           )}

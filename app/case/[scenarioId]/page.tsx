@@ -46,7 +46,7 @@ export default async function CasePage({ params }: { params: Promise<{ scenarioI
 function CaseBody({ s, base, defaultInputMode }: { s: Scenario; base: Scenario; defaultInputMode: ReturnType<typeof serverConfig.defaultInputMode> }) {
   const c = s.character;
   return (
-      <main className="mx-auto box-content grid max-w-page gap-6 px-6 pb-24 pt-12 md:grid-cols-[1fr_320px]">
+      <main className="mx-auto box-content grid max-w-page gap-6 px-6 pb-40 pt-12 md:grid-cols-[1fr_320px] md:pb-24">
         <section className="card reveal p-8" style={{ "--i": 0 } as React.CSSProperties} data-tour="vaka-ozet">
           <span className="chip text-muted"><span className="h-1.5 w-1.5 rounded-full bg-fg" />{MODE_LABEL[s.mode]} · {s.durationMin} dk</span>
           <h1 className="text-shine mt-5 text-4xl font-semibold leading-tight tracking-tight">{s.title}</h1>

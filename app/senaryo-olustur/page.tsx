@@ -15,7 +15,7 @@ export default async function SenaryoOlustur({ searchParams }: { searchParams: P
     <>
       <TopBar />
       <main className="mx-auto box-content max-w-page px-6 pb-24 pt-12">
-        <Link href="/" className="text-sm text-muted hover:text-fg">← Senaryolar</Link>
+        <Link href="/" className="block w-fit text-sm text-muted hover:text-fg">← Senaryolar</Link>
         <span className="reveal chip mt-5 text-muted" style={{ "--i": 0 } as React.CSSProperties}>
           <span className="h-1.5 w-1.5 rounded-full bg-fg" />
           Kendi senaryonuz
