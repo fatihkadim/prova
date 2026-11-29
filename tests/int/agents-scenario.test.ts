@@ -148,7 +148,7 @@ describe("INT-AJAN-5 kaydet / sil / katalog", () => {
 
     expect(getScenario(saved.id)?.title).toBe(draft.title);
     expect(scenariosByMode("zor-konusma").map((s) => s.id)).toContain(saved.id);
-    expect(allScenarios().slice(0, 9).map((s) => s.id)).toEqual(["zk-kritik-baba", "zk-ofkeli-ogul", "tr-bayram-haber", "sahne-tanit", "sahne-star", "sahne-cv", "satis-b2b-yazilim", "tr-galeri-pazarlik", "tr-kamu-dairesi"]);
+    expect(allScenarios().slice(0, 10).map((s) => s.id)).toEqual(["zk-kritik-baba", "zk-ofkeli-ogul", "tr-bayram-haber", "sahne-tanit", "sahne-star", "sahne-cv", "satis-b2b-yazilim", "tr-galeri-pazarlik", "tel-teslimat-gecikme", "tel-klinik-arama"]);
     const list = (await (await scenariosGET(req("/api/scenarios", "GET"))).json()) as { scenarios: Scenario[] };
     expect(list.scenarios.map((s) => s.id)).toEqual([saved.id]);
     expect((await scenariosGET(req("/api/scenarios", "GET", undefined, ""))).status).toBe(403);
@@ -200,6 +200,6 @@ describe("INT-AJAN-5 kaydet / sil / katalog", () => {
     writeFileSync(path.join(dir, "egt-baska-ad.json"), JSON.stringify(d));
     writeFileSync(path.join(dir, "egt-bozuk.json"), "{ bozuk");
     writeFileSync(path.join(dir, `${d.id}.json`), JSON.stringify({ ...d, mode: "sahne" }));
-    expect(allScenarios()).toHaveLength(9);
+    expect(allScenarios()).toHaveLength(10);
   });
 });

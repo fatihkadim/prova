@@ -91,6 +91,8 @@ export interface Scenario {
   framework: Framework;
   /** CV'ye dayalı mülakat: başlamadan önce CV yüklenir, mülakatçı sorularını CV'den çıkarır (lib/cv). */
   needsCv?: boolean;
+  /** Telefon görüşmesi olarak yazılmış senaryo (telefon botunda yalnızca bunlar listelenir). */
+  channel?: "telefon";
   /** Hayat alanı (lib/scenarios/contexts.ts): sağlık, iş, gündelik, satış, pazarlık, mülakat. Yoksa moddan çıkarılır. */
   context?: import("@/lib/scenarios/contexts").ScenarioContext;
   /** Karakterin tutarlı kalması gereken gerçekler: Zor Konuşma'da vaka, Satış'ta ürün ve müşteri şirket bilgisi. */

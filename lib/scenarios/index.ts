@@ -12,10 +12,11 @@ import sahneCv from "./sahne-cv.json";
 import satisB2bYazilim from "./satis-b2b-yazilim.json";
 import trBayramHaber from "./tr-bayram-haber.json";
 import trGaleriPazarlik from "./tr-galeri-pazarlik.json";
-import trKamuDairesi from "./tr-kamu-dairesi.json";
+import telKlinikArama from "./tel-klinik-arama.json";
+import telTeslimatGecikme from "./tel-teslimat-gecikme.json";
 
 // Senaryolar modül yüklenirken doğrulanır: bozuk JSON uygulamayı hemen düşürür.
-export const SCENARIOS: Scenario[] = [zkKritikBaba, zkOfkeliOgul, trBayramHaber, sahneTanit, sahneStar, sahneCv, satisB2bYazilim, trGaleriPazarlik, trKamuDairesi].map(
+export const SCENARIOS: Scenario[] = [zkKritikBaba, zkOfkeliOgul, trBayramHaber, sahneTanit, sahneStar, sahneCv, satisB2bYazilim, trGaleriPazarlik, telTeslimatGecikme, telKlinikArama].map(
   (s) => ScenarioSchema.parse(s) as Scenario,
 );
 

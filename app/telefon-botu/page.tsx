@@ -22,9 +22,10 @@ export default async function TelefonBotuPage() {
   // Bot, karakter/ses/karne uçlarını bu cihaz adına çağırır: cihazın rızası gerekir.
   if (!activeConsent(viewer.owner)) redirect(`/onay?next=${encodeURIComponent("/telefon-botu")}`);
 
-  // CV gerektiren ve kullanıcıya özel senaryolar telefonda yok; karşı kişi seçenekleri ayrı satır olur.
+  // Yalnızca telefon görüşmesi olarak yazılmış senaryolar (yüz yüze geçenler telefonda anlamsız: hastane koridoru, galeri…);
+  // kullanıcıya özel olanlar yok. Karşı kişi seçenekleri ayrı satır olur.
   const options: PhoneScenarioOption[] = allScenarios()
-    .filter((s) => !s.needsCv && !s.custom?.owner)
+    .filter((s) => s.channel === "telefon" && !s.needsCv && !s.custom?.owner)
     .flatMap((base): Scenario[] => (base.counterparts?.length ? base.counterparts.map((o) => applyCounterpart(base, o)) : [base]))
     .map((s) => ({ scenario: s, characterName: characterName(s), startMood: startMood(s) }));
 

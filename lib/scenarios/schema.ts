@@ -57,6 +57,8 @@ export const ScenarioSchema = z.object({
   framework: z.enum(["SPIKES", "STAR", "SUNUM", "SATIS"]),
   medicalFacts: z.string().optional(),
   needsCv: z.boolean().optional(),
+  /** Telefon görüşmesi olarak yazılmış senaryo: telefon botunda yalnızca bunlar listelenir. */
+  channel: z.enum(["telefon"]).optional(),
   context: z.enum(["saglik", "is", "gundelik", "satis", "pazarlik", "mulakat"]).optional(),
 });
 
