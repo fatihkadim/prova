@@ -3,7 +3,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { startNavProgress } from "@/lib/nav-progress";
 import { Opening } from "./Opening";
-import { useAutoListen, useCoachPref, writeAutoListen, writeCoachPref } from "@/lib/auto-listen";
+import { useAutoListen, useCoachPref, useConfirmSend, writeAutoListen, writeCoachPref, writeConfirmSend } from "@/lib/auto-listen";
 
 type PermState = "bekliyor" | "verildi" | "reddedildi";
 type Kind = "audio" | "video";
@@ -73,6 +73,7 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
 
   const coach = useCoachPref();
   const autoListen = useAutoListen();
+  const confirmSend = useConfirmSend();
   const ready = mic === "verildi";
   const pending = (["audio", "video"] as Kind[]).filter((k) => (k === "audio" ? mic : cam) !== "verildi");
   const denied = mic === "reddedildi" || cam === "reddedildi";
@@ -107,6 +108,13 @@ export function PermissionGate({ scenarioId, defaultInputMode }: { scenarioId: s
           detail={autoListen ? "Açık · karakter susunca mikrofon kendiliğinden dinler" : "Kapalı · konuşmak için dinleme dairesine basarsınız"}
           on={autoListen}
           onChange={writeAutoListen}
+        />
+        <SwitchRow
+          testId="confirm-send-toggle"
+          label="Göndermeden önce onayla"
+          detail={confirmSend ? "Açık · söyledikleriniz ekranda bekler; düzeltip \"Gönder\"e basınca karaktere gider" : "Kapalı · cümleniz bitince karaktere hemen gider"}
+          on={confirmSend}
+          onChange={writeConfirmSend}
         />
       </div>
 

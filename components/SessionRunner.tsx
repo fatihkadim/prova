@@ -22,12 +22,13 @@ import { hasDirector, mmssFromSec, PHASE_LABEL } from "@/lib/labels";
 import { CharacterPanel } from "./CharacterPanel";
 import { EmotionLine } from "./EmotionLineLazy";
 import { LiveTranscript } from "./LiveTranscript";
+import { VoiceDraft } from "./VoiceDraft";
 import { Countdown } from "./Countdown";
 import { FirstSpeaker } from "./FirstSpeaker";
 import { firstSpeaker } from "@/lib/labels";
 import { FinishOverlay, type FinishStep } from "./FinishOverlay";
 import { ListeningIndicator, type LoopStatus } from "./ListeningIndicator";
-import { readAutoListen, readCoachPref } from "@/lib/auto-listen";
+import { readAutoListen, readCoachPref, readConfirmSend } from "@/lib/auto-listen";
 import { interviewerOpening } from "@/lib/labels";
 import { occasionOf } from "@/lib/metrics/courtesy";
 import { readCvPlan, useCvPlan } from "@/lib/cv/store";
@@ -74,6 +75,10 @@ interface Engine {
   inflight: { ctrl: AbortController; line: DialogueLine } | null;
   /** Kullanıcının son susma anı (ms) — gecikme ölçümü. */
   userDoneAt: number | null;
+  /** "Göndermeden önce onayla" açık mı (prova başında okunur). */
+  confirmSend: boolean;
+  /** Onay bekleyen sesli metin: karaktere henüz gitmedi. */
+  draft: string;
   /** Her tur: kullanıcı sustu → karakter sesi duyuldu (ms). */
   turnLatencyMs: number[];
   /** Yönetmen ajanının son kararı: bir sonraki karakter isteğiyle sunucuya geri gönderilir. */
@@ -128,6 +133,8 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   const countdownTimers = useRef<number[]>([]);
   const [status, setStatus] = useState<LoopStatus>("hazir");
   const [dialogue, setDialogue] = useState<DialogueLine[]>([]);
+  /** Onay bekleyen sesli metin (null: bekleyen yok). */
+  const [draft, setDraft] = useState<string | null>(null);
   const [partial, setPartial] = useState("");
   const [emotion, setEmotion] = useState<Emotion>(scenario.character?.startEmotion ?? "sakin");
   const [intensity, setIntensity] = useState(0.4);
@@ -185,7 +192,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
         dialogue: [], turns: [], mood: startMood, emotion: scenario.character?.startEmotion ?? "sakin",
         queue: Promise.resolve(), finished: false,
         sttLog: [], lastCharEndAt: -Infinity, segmentDuringPlayback: false, pendingBarge: null, inflight: null,
-        userDoneAt: null, turnLatencyMs: [], direction: null, directorCtrl: null, coachOn: false, coachCtrl: null, coachPrev: [],
+        userDoneAt: null, confirmSend: false, draft: "", turnLatencyMs: [], direction: null, directorCtrl: null, coachOn: false, coachCtrl: null, coachPrev: [],
       };
     }
     return engine.current;
@@ -435,6 +442,13 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     const e = getEngine();
     if (e.finished) return;
     e.finished = true;
+    // Gönderilmemiş sesli metin de söylenmiş sayılır: karaktere gitmez ama transkripte ve karneye girer.
+    if (e.draft.trim()) {
+      e.dialogue = [...e.dialogue, { speaker: "user", text: e.draft.trim(), t: e.timeline.now() }];
+      setDialogue(e.dialogue);
+    }
+    e.draft = "";
+    setDraft(null);
     // Süre ve konuşma hemen durur: sayaç donar, karakter susar, mikrofon dinlemeyi bırakır.
     setElapsed(Math.round(e.timeline.now() / 1000));
     const steps: FinishStep[] = e.recorder ? ["durdu", "yazi", "degerlendirme", "kayit"] : ["durdu", "degerlendirme", "kayit"];
@@ -587,6 +601,30 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     });
   }, [characterName, finish, getEngine, pushLine, scenario.id, scenario.baseId, scenario.needsCv, speakCharacter]);
 
+  /** Onay bekleyen sesli metni karaktere gönderir (kullanıcı düzeltmiş olabilir). Gecikme ölçümü gönderme anından başlar. */
+  const sendDraft = useCallback(() => {
+    const e = getEngine();
+    const text = e.draft.replace(/\s+/g, " ").trim();
+    e.draft = "";
+    setDraft(null);
+    if (!text || e.finished) return;
+    e.userDoneAt = e.timeline.now();
+    handleUserText(text);
+  }, [getEngine, handleUserText]);
+
+  /** Onay bekleyen sesli metni atar ("tekrar söyleyeceğim"). */
+  const discardDraft = useCallback(() => {
+    const e = getEngine();
+    e.draft = "";
+    setDraft(null);
+    if (!e.finished && e.stt && !readAutoListen()) setMic(e, true); // elle dinlemede yeniden söylemek için mikrofon açılır
+  }, [getEngine, setMic]);
+
+  const changeDraft = useCallback((text: string) => {
+    getEngine().draft = text;
+    setDraft(text);
+  }, [getEngine]);
+
   const switchToText = useCallback(async (reason?: string) => {
     const e = getEngine();
     await e.stt?.stop().catch(() => undefined);
@@ -646,6 +684,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
     const e = getEngine();
     setStarted(true);
     toggleCoach(readCoachPref()); // Prova ayarları (vaka sayfası)
+    getEngine().confirmSend = readConfirmSend();
     if (inputMode === "voice") {
       try {
         e.stream = await getMicStream();
@@ -754,6 +793,15 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
             return;
           }
           confirmBarge();
+          if (e.confirmSend) {
+            // Karaktere hemen gitmez: ekranda bekler; kullanıcı düzeltip "Gönder"e basar. Konuşmaya devam ederse eklenir.
+            e.draft = e.draft ? `${e.draft} ${text.trim()}` : text.trim();
+            setDraft(e.draft);
+            setPartial("");
+            setStatus("dinliyor");
+            if (readAutoListen()) setMic(e, true);
+            return;
+          }
           handleUserText(text);
         });
         stt.on("error", () => void switchToText("Canlı ses bağlantısı koptu; yazılı moda geçildi. Karakter ve karne aynı şekilde çalışır."));
@@ -890,6 +938,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
             <CameraPreview stream={camStream} state={camState} ratio={gazeRatio} />
           )}
           <LiveTranscript lines={voicePending ? dialogue.filter((l) => l !== voicePending) : dialogue} partial={partial} characterName={characterName} onEditUser={finishing ? undefined : editUserLine} />
+          {draft !== null && !finishing && <VoiceDraft text={draft} onChange={changeDraft} onSend={sendDraft} onDiscard={discardDraft} />}
           {endedEmpty ? (
             <div className="card flex flex-col items-center gap-3 p-6 text-center" data-testid="ended-empty">
               <p className="text-lg font-semibold">Sizden hiç konuşma algılanmadı</p>

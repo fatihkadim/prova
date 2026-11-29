@@ -71,6 +71,12 @@ export const STORED_ITEMS: StoredItem[] = [
     duration: "Siz silene kadar",
   },
   {
+    name: "prova-onayla-gonder", kind: "Yerel depolama (localStorage)", category: "İşlevsel (tercih)", party: "Birinci taraf", personal: false,
+    purpose: "\"Göndermeden önce onayla\" tercihinizi hatırlamak (açıkken sesli cümleniz karaktere gitmeden önce ekranda bekler).",
+    content: "\"1\" ya da \"0\"",
+    duration: "Siz silene kadar",
+  },
+  {
     name: "prova-cv:<senaryo>", kind: "Oturum depolaması (sessionStorage)", category: "Zorunlu", party: "Birinci taraf", personal: true,
     purpose: "CV'ye dayalı mülakatta, yüklediğiniz CV'den çıkarılan soru planını prova bitene kadar bu sekmede tutmak. CV dosyanız ve metni sunucuda saklanmaz.",
     content: "Kısa profil, öne çıkan maddeler ve mülakat soruları",

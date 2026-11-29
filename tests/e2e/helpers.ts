@@ -72,7 +72,7 @@ export const SCENARIOS = [
 export async function begin(page: Page) {
   await page.getByTestId("begin").click();
   await expect(page.getByTestId("countdown")).toBeVisible();
-  await expect(page.getByTestId("countdown")).toBeHidden({ timeout: 6_000 });
+  await expect(page.getByTestId("countdown")).toBeHidden({ timeout: 15_000 }); // 3 sn sayım; yük altında ilk derleme gecikebiliyor
 }
 
 /** Bu sayfanın tarayıcı bağlamını eğitmen rolüne geçirir (şifresiz rol girişi). */

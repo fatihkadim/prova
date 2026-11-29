@@ -2,10 +2,11 @@
 // Prova tercihleri (vaka sayfasındaki "Prova ayarları"): tarayıcıda hatırlanır, prova ekranı başlarken okur.
 // - Otomatik dinleme: açıkken karakter susunca mikrofon kendiliğinden dinler; kapalıyken yalnızca dinleme dairesine basınca.
 // - Canlı koç: açıkken prova sırasında adımlar, sıradaki hamle ve anlık uyarılar görünür.
+// - Göndermeden önce onayla: açıkken sesli cümle karaktere hemen gitmez; ekranda bekler, düzeltilip "Gönder"le gider.
 import { useSyncExternalStore } from "react";
 
-type PrefKey = "prova-otomatik-dinleme" | "prova-canli-koc";
-const DEFAULTS: Record<PrefKey, boolean> = { "prova-otomatik-dinleme": true, "prova-canli-koc": false };
+type PrefKey = "prova-otomatik-dinleme" | "prova-canli-koc" | "prova-onayla-gonder";
+const DEFAULTS: Record<PrefKey, boolean> = { "prova-otomatik-dinleme": true, "prova-canli-koc": false, "prova-onayla-gonder": true };
 
 const listeners = new Set<() => void>();
 const memo = new Map<PrefKey, boolean>();
@@ -50,3 +51,7 @@ export const useAutoListen = () => usePref("prova-otomatik-dinleme");
 export const readCoachPref = () => readPref("prova-canli-koc");
 export const writeCoachPref = (on: boolean) => writePref("prova-canli-koc", on);
 export const useCoachPref = () => usePref("prova-canli-koc");
+
+export const readConfirmSend = () => readPref("prova-onayla-gonder");
+export const writeConfirmSend = (on: boolean) => writePref("prova-onayla-gonder", on);
+export const useConfirmSend = () => usePref("prova-onayla-gonder");

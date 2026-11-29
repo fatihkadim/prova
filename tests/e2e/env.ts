@@ -12,5 +12,5 @@ export const E2E_DEVICE_ID = "e2e-test-cihazi-0000000001";
 
 /** Test tarayıcısında çerez bilgilendirmesi ve tur daveti "görüldü" sayılır; ekranın altına binip tıklamaları engellemesinler. */
 export function e2eSeenOrigins(baseURL = "http://localhost:3100") {
-  return [{ origin: baseURL, localStorage: [{ name: COOKIE_NOTICE_KEY, value: COOKIE_NOTICE_VERSION }, ...TOUR_IDS.map((id) => ({ name: tourKey(id), value: "1" }))] }];
+  return [{ origin: baseURL, localStorage: [{ name: COOKIE_NOTICE_KEY, value: COOKIE_NOTICE_VERSION }, { name: "prova-onayla-gonder", value: "0" }, ...TOUR_IDS.map((id) => ({ name: tourKey(id), value: "1" }))] }];
 }

@@ -209,3 +209,42 @@ test("E2E-16 Bitir: süre hemen durur, karakter susar, tam ekran adım adım 'Ka
   await expect(page).toHaveURL(/\/report\//, { timeout: 30_000 });
   c.expectNoErrors();
 });
+
+test("E2E-24 Göndermeden önce onayla: sesli cümle karaktere gitmez, kutuda bekler; düzeltilip Gönder'le gider; Sil atar; bitirince bekleyen metin kayda girer", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("prova-onayla-gonder", "1"));
+  await page.goto("/case/zk-kritik-baba");
+  await expect(page.getByTestId("confirm-send-toggle")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("start-voice")).toBeEnabled({ timeout: 30_000 });
+  await page.getByTestId("start-voice").click();
+  await expect(page).toHaveURL(/\/session\//, { timeout: 30_000 });
+  await begin(page);
+
+  // Söylenen cümle karaktere gitmez: kutuda bekler, karakter cevap vermez.
+  await page.getByTestId("mock-say").click();
+  await expect(page.getByTestId("voice-draft")).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId("line-user")).toHaveCount(0);
+  await expect(page.getByTestId("line-character")).toHaveCount(0);
+
+  // Sil: atılır.
+  await page.getByTestId("voice-draft-discard").click();
+  await expect(page.getByTestId("voice-draft")).toBeHidden();
+
+  // Düzeltip gönder: düzeltilmiş metin gider, karakter cevap verir.
+  await page.getByTestId("mock-say").click();
+  await expect(page.getByTestId("voice-draft")).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("voice-draft-input").fill("Merhaba, ben Ayşe; babanızın hemşiresiyim.");
+  await page.getByTestId("voice-draft-send").click();
+  await expect(page.getByTestId("voice-draft")).toBeHidden();
+  await expect(page.getByTestId("line-user").first()).toContainText("Merhaba, ben Ayşe; babanızın hemşiresiyim.");
+  await expect(page.getByTestId("line-character")).toHaveCount(1, { timeout: 20_000 });
+
+  // Gönderilmeden bırakılan metin bitirince kayda girer.
+  await page.getByTestId("mock-say").click();
+  await expect(page.getByTestId("voice-draft")).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("voice-draft-input").fill("Son söylediğim cümle.");
+  await page.getByTestId("finish").click();
+  await expect(page).toHaveURL(/\/report\//, { timeout: 60_000 });
+  await answerSurvey(page);
+  await expect(page.getByTestId("report-transcript")).toContainText("Son söylediğim cümle.");
+});
