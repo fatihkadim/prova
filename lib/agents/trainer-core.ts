@@ -83,7 +83,7 @@ export function computeStats(sessions: Session[]): TrainerStats {
     byScenario[base] = (byScenario[base] ?? 0) + 1;
     const ev = effectiveEvaluation(s);
     if (ev) {
-      const score = systemScore(ev);
+      const score = systemScore(ev, s.metrics);
       if (score !== null) scores.push({ at: s.createdAt, score });
       // Kanıtı doğrulanamayan adım yapılmamış sayılır (karnedeki puanla aynı kural).
       ev.spikes?.forEach((st) => add("SPIKES", st.key, SPIKES_LABELS[st.key] ?? st.label, isUnsupported(st) ? "yapilmadi" : st.status));

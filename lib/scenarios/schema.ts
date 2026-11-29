@@ -60,6 +60,7 @@ export const ScenarioSchema = z.object({
   /** Telefon görüşmesi olarak yazılmış senaryo: telefon botunda yalnızca bunlar listelenir. */
   channel: z.enum(["telefon"]).optional(),
   context: z.enum(["saglik", "is", "gundelik", "satis", "pazarlik", "mulakat"]).optional(),
+  gazeImportance: z.enum(["yok", "dusuk", "normal", "yuksek"]).optional(),
 });
 
 // Eğitmen senaryosu: metinler karakter prompt'una girer. Uzunluklar sınırlanır, satır sonu dışındaki kontrol

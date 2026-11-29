@@ -1,3 +1,4 @@
+import type { GazeImportance } from "@/lib/scenarios/gaze-importance";
 import type { CharacterTurnLog, DialogueLine, Metrics, Mode, TimelineEvent, WhisperWord } from "@/lib/types";
 import { computeWpm } from "./wpm";
 import { computeLongPauses } from "./pauses";
@@ -26,6 +27,8 @@ export interface MetricsInput {
   counterpart?: Counterpart;
   /** Senaryo bağlamı: tıbbi jargon yalnızca sağlıkta ölçülür. */
   context?: string;
+  /** Kameraya bakışın bu senaryodaki önemi; göz teması ölçüsüyle birlikte saklanır. */
+  gazeImportance?: GazeImportance;
   /** Özel gün (bayram): nezaket ölçümünde bayram tebriği beklenir. */
   occasion?: "bayram";
 }
@@ -71,7 +74,7 @@ export function computeMetrics(input: MetricsInput): Metrics {
   if (input.approximate) metrics.approximate = true;
   // Göz teması her senaryoda ölçülür (kamera açıksa); örnek yoksa alan hiç eklenmez.
   const gaze = computeGaze(timeline);
-  if (gaze) metrics.gaze = gaze;
+  if (gaze) metrics.gaze = input.gazeImportance ? { ...gaze, importance: input.gazeImportance } : gaze;
   if (mode === "zor-konusma") {
     metrics.interruptions = computeInterruptions(timeline);
     metrics.silenceTolerance = computeSilenceTolerance(words, timeline);

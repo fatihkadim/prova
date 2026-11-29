@@ -95,6 +95,8 @@ export interface Scenario {
   channel?: "telefon";
   /** Hayat alanı (lib/scenarios/contexts.ts): sağlık, iş, gündelik, satış, pazarlık, mülakat. Yoksa moddan çıkarılır. */
   context?: import("@/lib/scenarios/contexts").ScenarioContext;
+  /** Kameraya bakışın bu senaryodaki önemi; yoksa kanal ve bağlamdan çıkarılır (lib/scenarios/gaze-importance.ts). */
+  gazeImportance?: import("@/lib/scenarios/gaze-importance").GazeImportance;
   /** Karakterin tutarlı kalması gereken gerçekler: Zor Konuşma'da vaka, Satış'ta ürün ve müşteri şirket bilgisi. */
   medicalFacts?: string;
 }
@@ -152,7 +154,8 @@ export interface Metrics {
     tips: string[];
   };
   monotony?: { semitoneStd: number; label: "monoton" | "dengeli" | "canli" };
-  gaze?: { atCameraRatio: number };
+  /** importance: senaryonun göz temasına verdiği önem (konuşma sırasında kaydedilir; eski karnelerde yok → "normal"). */
+  gaze?: { atCameraRatio: number; importance?: import("@/lib/scenarios/gaze-importance").GazeImportance };
   moodCurve: { t: number; mood: number }[];
 }
 

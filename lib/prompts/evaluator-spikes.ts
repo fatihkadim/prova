@@ -1,5 +1,5 @@
 import type { DialogueLine, Metrics, Scenario } from "@/lib/types";
-import { formatDialogue } from "./format";
+import { formatDialogue, gazeRule } from "./format";
 import { contextOf } from "@/lib/scenarios/contexts";
 
 /** SPIKES değerlendirici — proje.md 9.2. */
@@ -13,7 +13,7 @@ export function buildSpikesEvaluatorPrompt(s: Scenario, metrics: Metrics, dialog
 ne bildiğini/nasıl gördüğünü öğrenme, konuya girmek için izin/hazırlık, zor bilgiyi açık ve sade verme, duyguya yanıt,
 özet ve birlikte sonraki adım.)`}
 Sayısal metrikler (hız, duraklama, araya girme, dolgu) sana HAZIR verilmiştir; bunları yeniden
-hesaplama, yalnızca yorumunda kullan.${metrics.measured ? "" : " (Yazılı modda zamana dayalı metrikler ölçülmedi; onlara değinme.)"}
+hesaplama, yalnızca yorumunda kullan.${metrics.measured ? "" : " (Yazılı modda zamana dayalı metrikler ölçülmedi; onlara değinme.)"}${gazeRule(metrics)}
 
 KURALLAR:
 1. Her SPIKES adımı için status: "yapildi" | "kismen" | "yapilmadi".

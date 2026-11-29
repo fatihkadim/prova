@@ -50,6 +50,7 @@ export const WARMUP_TARGETS = [
   { method: "GET", path: "/api/role" }, // yalnız giriş durumunu okur, çerez yazmaz
   { method: "GET", path: "/api/sessions?id=isinma" }, // geçersiz/olmayan kimlik → 4xx, diske yazmaz
   { method: "GET", path: "/api/sessions/isinma/transcript?format=yok" }, // geçersiz format → 400
+  { method: "GET", path: "/api/sessions/isinma/report" }, // olmayan oturum → 404
 ];
 
 export async function warmup(baseUrl, log = console.log) {

@@ -116,6 +116,8 @@ export const THRESHOLDS = {
   silence: { rushedBelowSec: 2, goodMaxSec: 6, longAboveSec: 8 },
   monotony: { monotoneBelow: 2.0, livelyAbove: 4.5, minSamples: 10 },
   gazeWarnBelow: 0.5,
+  /** Bu orandan itibaren göz teması iyi sayılır (puanda tam puan, özette güçlü yön). */
+  gazeGoodFrom: 0.7,
   // minSilenceMs: bu kadar sessizlik olunca kullanıcının turu bitmiş sayılır (düşünürken verilen kısa duraklamalar turu bölmesin).
   vad: { rmsThreshold: 0.02, minSilenceMs: 1000 },
   evidenceSimilarity: 0.85,

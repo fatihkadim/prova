@@ -1,6 +1,6 @@
 import type { DialogueLine, Metrics, Scenario } from "@/lib/types";
 import { SALES_LABELS } from "@/lib/types";
-import { formatDialogue } from "./format";
+import { formatDialogue, gazeRule } from "./format";
 import { contextOf } from "@/lib/scenarios/contexts";
 
 /** Satış görüşmesi değerlendirici: beş adım (açılış, ihtiyaç, değer, itiraz, kapanış). */
@@ -12,7 +12,7 @@ export function buildSalesEvaluatorPrompt(s: Scenario, metrics: Metrics, dialogu
 kullanıcının talebini ya da teklifini düşün. DEGER: talebin karşı tarafa ne kazandıracağını gerekçelendirme; ITIRAZ: karşı
 tarafın kısıtını anlayıp alternatif sunma; KAPANIS: somut bir anlaşma ya da sonraki adım.)` : ""}
 Sayısal metrikler (hız, duraklama, araya girme, dolgu) sana HAZIR verilmiştir; bunları yeniden
-hesaplama, yalnızca yorumunda kullan.${metrics.measured ? "" : " (Yazılı modda zamana dayalı metrikler ölçülmedi; onlara değinme.)"}
+hesaplama, yalnızca yorumunda kullan.${metrics.measured ? "" : " (Yazılı modda zamana dayalı metrikler ölçülmedi; onlara değinme.)"}${gazeRule(metrics)}
 
 ADIMLAR (anahtar "etiket"): ${steps}
 - ACILIS: kendini ve şirketini tanıtma, müşterinin zamanına saygı, görüşmenin amacını ve gündemini netleştirme.

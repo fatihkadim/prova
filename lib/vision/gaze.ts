@@ -73,6 +73,26 @@ const WASM_URL = process.env.NEXT_PUBLIC_MEDIAPIPE_WASM_URL || "https://cdn.jsde
 const MODEL_URL = process.env.NEXT_PUBLIC_FACE_MODEL_URL
   || "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 
+/**
+ * Konuşma sırasında hatırlatma: kullanıcı konuşurken son `size` örneğin (~3 sn) çoğunda kameraya bakmıyorsa
+ * true döner. Art arda uyarı yağmasın diye iki uyarı arasında en az `cooldownMs` geçer. Susarken alınan örnekler sayılmaz.
+ */
+export class GazeNudger {
+  private samples: boolean[] = [];
+  private last = -Infinity;
+  constructor(private readonly size = 30, private readonly below = 0.3, private readonly cooldownMs = 20_000) {}
+  push(atCamera: boolean, speaking: boolean, now: number): boolean {
+    if (!speaking) return false;
+    this.samples.push(atCamera);
+    if (this.samples.length > this.size) this.samples.shift();
+    if (this.samples.length < this.size || now - this.last < this.cooldownMs) return false;
+    if (this.samples.filter(Boolean).length / this.size >= this.below) return false;
+    this.last = now;
+    this.samples = [];
+    return true;
+  }
+}
+
 export interface GazeSampler { stop(): void }
 
 type Landmarker = import("@mediapipe/tasks-vision").FaceLandmarker;

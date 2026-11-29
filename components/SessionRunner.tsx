@@ -11,7 +11,8 @@ import { micProblemMessage, watchMic, type MicProblem, type MicWatch } from "@/l
 import { useRealUnmount } from "@/lib/use-real-unmount";
 import { keepSessionAudio } from "@/lib/audio/session-audio";
 import { startPitchSampler } from "@/lib/audio/pitch";
-import { GazeWindow, disposePreloadedFaceLandmarker, preloadFaceLandmarker, startGazeSampler, type GazeSampler } from "@/lib/vision/gaze";
+import { gazeImportanceOf } from "@/lib/scenarios/gaze-importance";
+import { GazeNudger, GazeWindow, disposePreloadedFaceLandmarker, preloadFaceLandmarker, startGazeSampler, type GazeSampler } from "@/lib/vision/gaze";
 import { createLiveSTT, type LiveSTTClientConfig, type LiveSTTProvider } from "@/lib/stt/live";
 import { MockLiveSTT } from "@/lib/stt/live/mock";
 import { dropReason, isCharacterEcho, isPromptEcho } from "@/lib/stt/live/guard";
@@ -155,6 +156,9 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
   const [camStream, setCamStream] = useState<MediaStream | null>(null);
   const [camState, setCamState] = useState<CameraState>("yukleniyor");
   const [gazeRatio, setGazeRatio] = useState<number | null>(null);
+  // Konuşurken birkaç saniye kameraya bakılmadıysa kısa süreli hatırlatma
+  const [gazeNudge, setGazeNudge] = useState(false);
+  const gazeNudgeTimer = useRef<number | null>(null);
   // Yönetmen ajanının sahne evresi (yalnızca karakterli modlarda)
   const [phase, setPhase] = useState<DirectorPhase | null>(null);
   const [coachOn, setCoachOn] = useState(false);
@@ -500,6 +504,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       mode: scenario.mode, inputMode: mode, words, timeline: e.timeline.events,
       dialogue: e.dialogue, characterTurns: e.turns, approximate,
       context: scenario.context,
+      gazeImportance: gazeImportanceOf({ mode: scenario.mode, context: scenario.context, channel: scenario.channel, gazeImportance: scenario.gazeImportance }),
       occasion: occasionOf({ title: scenario.title, brief: scenario.brief }),
       counterpart: { name: characterName, honorific: scenario.counterpartId === "erkek" ? "Bey" : scenario.counterpartId === "kadin" ? "Hanım" : undefined },
     });
@@ -543,7 +548,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       e.finished = false;
       setStatus("dinliyor");
     }
-  }, [characterName, getEngine, router, scenario.brief, scenario.context, scenario.counterpartId, scenario.id, scenario.mode, scenario.title, stopCamera]);
+  }, [characterName, getEngine, router, scenario.brief, scenario.channel, scenario.context, scenario.counterpartId, scenario.gazeImportance, scenario.id, scenario.mode, scenario.title, stopCamera]);
 
   /**
    * Kullanıcı cümlesi geldi (STT final ya da yazılı mod). Turlar sırayla işlenir.
@@ -651,10 +656,18 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
       video.srcObject = e.camStream;
       await video.play();
       const win = new GazeWindow(10);
+      // Hatırlatma senaryoya göre: mülakatta daha erken uyarır; sofra, pazarlık ve telefonda hiç uyarmaz.
+      const importance = gazeImportanceOf(scenario);
+      const nudger = importance === "yuksek" ? new GazeNudger(30, 0.5) : importance === "normal" ? new GazeNudger() : null;
       const sampler = await startGazeSampler(video, (atCamera) => {
         e.timeline.push({ t: e.timeline.now(), type: "gaze", atCamera });
         win.push(atCamera);
         setGazeRatio(win.ratio);
+        if (nudger?.push(atCamera, e.userSpeaking, Date.now())) {
+          setGazeNudge(true);
+          if (gazeNudgeTimer.current) window.clearTimeout(gazeNudgeTimer.current);
+          gazeNudgeTimer.current = window.setTimeout(() => setGazeNudge(false), 4000);
+        }
       });
       if (e.finished) { sampler.stop(); return; }
       e.gaze = sampler;
@@ -935,7 +948,7 @@ export function SessionRunner({ scenario, initialInput, camera = false, live, st
         </div>
         <div className="order-2 flex min-h-0 flex-col gap-4 md:order-none" data-tour="sag-panel">
           {camera && started && inputMode === "voice" && camStream && (
-            <CameraPreview stream={camStream} state={camState} ratio={gazeRatio} />
+            <CameraPreview stream={camStream} state={camState} ratio={gazeRatio} nudge={gazeNudge} importance={gazeImportanceOf(scenario)} />
           )}
           <LiveTranscript lines={voicePending ? dialogue.filter((l) => l !== voicePending) : dialogue} partial={partial} characterName={characterName} onEditUser={finishing ? undefined : editUserLine} />
           {draft !== null && !finishing && <VoiceDraft text={draft} onChange={changeDraft} onSend={sendDraft} onDiscard={discardDraft} />}

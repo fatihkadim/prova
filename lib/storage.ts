@@ -119,7 +119,7 @@ export function resetLegacyImportForTests() {
 function writeSession(s: Session, owner: string | null, opts: { keepExpiry: boolean }) {
   const db = getDb();
   const last = s.dialogue?.[s.dialogue.length - 1];
-  const score = s.evaluation ? systemScore({ ...s.evaluation, ...(s.instructor?.edits ?? {}) }) : null;
+  const score = s.evaluation ? systemScore({ ...s.evaluation, ...(s.instructor?.edits ?? {}) }, s.metrics) : null;
   const prev = opts.keepExpiry ? (db.prepare("SELECT expires_at FROM sessions WHERE id = ?").get(s.id) as { expires_at: string } | undefined) : undefined;
   db.prepare(`
     INSERT INTO sessions (id, owner, scenario_id, mode, input_mode, created_at, expires_at, approved, score, duration_sec, payload)

@@ -105,11 +105,11 @@ export async function transcriptDocx(doc: TranscriptDoc): Promise<Buffer> {
 
 // ---------- PDF ----------
 
-const A4 = { w: 595.28, h: 841.89 };
-const M = 56; // kenar boşluğu
+export const A4 = { w: 595.28, h: 841.89 };
+export const M = 56; // kenar boşluğu
 
 let fontCache: Promise<[Buffer, Buffer]> | null = null;
-function loadFonts() {
+export function loadFonts() {
   fontCache ??= Promise.all([
     fs.readFile(path.resolve(process.cwd(), "assets/fonts/NotoSans-Regular.ttf")),
     fs.readFile(path.resolve(process.cwd(), "assets/fonts/NotoSans-Bold.ttf")),
@@ -149,7 +149,7 @@ export function wrapText(text: string, width: number, measure: (s: string) => nu
 }
 
 // Renkler (0–1 RGB). Ekrandaki tasarımla uyumlu, baskıda da okunur.
-const C = {
+export const C = {
   ink: rgb(0.07, 0.07, 0.09),
   muted: rgb(0.45, 0.46, 0.5),
   line: rgb(0.88, 0.88, 0.9),
@@ -160,7 +160,7 @@ const C = {
   me: rgb(0.89, 0.93, 0.99),
   accent: rgb(0.16, 0.36, 0.75),
 };
-type Color = ReturnType<typeof rgb>;
+export type Color = ReturnType<typeof rgb>;
 
 const EMOTION_RGB: Record<Emotion, Color> = {
   sakin: rgb(0.16, 0.6, 0.55),
@@ -173,7 +173,7 @@ const EMOTION_RGB: Record<Emotion, Color> = {
 };
 
 /** Köşeleri yuvarlatılmış dikdörtgen; (x, top) sol üst köşe. */
-function roundRect(page: PDFPage, x: number, top: number, w: number, h: number, r: number, color: Color) {
+export function roundRect(page: PDFPage, x: number, top: number, w: number, h: number, r: number, color: Color) {
   const rr = Math.min(r, w / 2, h / 2);
   const d = `M ${rr} 0 H ${w - rr} Q ${w} 0 ${w} ${rr} V ${h - rr} Q ${w} ${h} ${w - rr} ${h} H ${rr} Q 0 ${h} 0 ${h - rr} V ${rr} Q 0 0 ${rr} 0 Z`;
   page.drawSvgPath(d, { x, y: top, color, borderWidth: 0 });

@@ -28,6 +28,8 @@ import { SurveyGate } from "@/components/SurveyGate";
 import { EvidenceReview } from "@/components/EvidenceReview";
 import { systemScore } from "@/lib/self-rating";
 import { getRole } from "@/lib/role-server";
+import { ReportPdfButton } from "@/components/ReportPdfButton";
+import { GAZE_IMPORTANCE_LABEL, GAZE_WEIGHT } from "@/lib/scenarios/gaze-importance";
 
 const NOT_MEASURED = "ölçülmedi";
 const WPM_TEXT = { yavas: "yavaş", ideal: "ideal", hizli: "hızlı" } as const;
@@ -47,7 +49,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
   const { metrics: m, evaluation: ev } = session;
   const evaluation = { ...ev, ...(session.instructor?.edits ?? {}) };
   const measured = m.measured;
-  const sysScore = systemScore(evaluation);
+  const sysScore = systemScore(evaluation, m);
   const { role } = await getRole();
   const askSurvey = sysScore !== null && role !== "egitmen";
   const topFiller = Object.entries(m.fillers.byWord).sort((a, b) => b[1] - a[1])[0];
@@ -56,11 +58,14 @@ export default async function ReportPage({ params }: { params: Promise<{ session
     ...(m.longPauses.items.map((p) => ({ t: p.at, label: "uzun duraklama" })) ?? []).slice(0, 2),
   ];
 
+  // Göz temasının önemi senaryoya göre: telefonda sayılmaz, sofra/pazarlıkta uyarı rengi verilmez.
+  const gazeImp = m.gaze?.importance ?? "normal";
+  const gazeLow = !!m.gaze && GAZE_WEIGHT[gazeImp] >= 1 && m.gaze.atCameraRatio < THRESHOLDS.gazeWarnBelow;
   const gazeTile = (
     <MetricTile
-      value={m.gaze ? `%${Math.round(m.gaze.atCameraRatio * 100)}` : "—"}
-      label={!m.gaze ? `göz teması · ${NOT_MEASURED}` : m.gaze.atCameraRatio < THRESHOLDS.gazeWarnBelow ? "göz teması · konuşurken kameraya daha sık bakın" : "göz teması"}
-      tone={m.gaze && m.gaze.atCameraRatio < THRESHOLDS.gazeWarnBelow ? "coral" : "petrol"}
+      value={m.gaze && gazeImp !== "yok" ? `%${Math.round(m.gaze.atCameraRatio * 100)}` : "—"}
+      label={!m.gaze ? `göz teması · ${NOT_MEASURED}` : `göz teması · ${gazeLow ? "konuşurken kameraya daha sık bakın" : GAZE_IMPORTANCE_LABEL[gazeImp]}`}
+      tone={gazeLow ? "coral" : "petrol"}
       testId="tile-gaze"
     />
   );
@@ -83,6 +88,9 @@ export default async function ReportPage({ params }: { params: Promise<{ session
       <main className="mx-auto box-content max-w-page px-6 py-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-3xl font-extrabold tracking-tight" data-testid="report-title">Karne · {scenario?.title ?? session.scenarioId}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+          <ReportPdfButton sessionId={session.id} gated={askSurvey} />
+          <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden />
           <div className="flex flex-wrap items-center gap-2" data-testid="transcript-download">
             <span className="mr-1 text-sm text-muted">Transkripti indir</span>
             {(["pdf", "docx", "txt"] as const).map((f) => (
@@ -93,6 +101,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
                 {f === "pdf" ? "PDF" : f === "docx" ? "Word" : "Metin"}
               </a>
             ))}
+          </div>
           </div>
         </div>
         {!measured && <p className="mt-2 text-sm text-muted">Yazılı mod: zamana dayalı metrikler ölçülmedi.</p>}
@@ -106,7 +115,7 @@ export default async function ReportPage({ params }: { params: Promise<{ session
 
         {/* Kullanıcı önce kendi hissini verir, karnenin ayrıntıları sonra açılır. Eğitmen beklemeden görür. */}
         <SurveyGate sessionId={session.id} enabled={askSurvey}>
-        <ReportHighlights evaluation={evaluation} scenarioId={session.scenarioId} />
+        <ReportHighlights evaluation={evaluation} scenarioId={session.scenarioId} metrics={m} />
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
           <div className="flex flex-col gap-6">
             {evaluation.spikes ? (
@@ -236,9 +245,10 @@ export default async function ReportPage({ params }: { params: Promise<{ session
         <section className="card mt-8 flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:justify-between sm:text-left" data-testid="report-next">
           <div>
             <h2 className="font-bold">Sırada ne var?</h2>
-            <p className="mt-1 text-sm text-muted">Önerileri uygulayarak aynı senaryoyu yeniden deneyebilir ya da başka bir senaryo seçebilirsiniz.</p>
+            <p className="mt-1 text-sm text-muted">Karneyi PDF olarak saklayabilir, önerileri uygulayarak aynı senaryoyu yeniden deneyebilir ya da başka bir senaryo seçebilirsiniz.</p>
           </div>
           <div className="flex flex-wrap justify-center gap-2">
+            <ReportPdfButton sessionId={session.id} gated={askSurvey} variant="outline" />
             <Link href={`/case/${session.scenarioId}`} className="btn-primary px-5 py-2" data-testid="report-retry">Tekrar dene</Link>
             <Link href="/" className="btn-outline px-5 py-2" data-testid="report-home">Ana sayfaya dön</Link>
           </div>

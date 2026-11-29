@@ -81,3 +81,14 @@ npm run db:migrate -- --delete-json
 ```
 
 **Henüz yok:** Eğitmen girişi hâlâ şifresiz rol seçimi (herkes eğitmen olabilir); gerçek giriş sonraki adım.
+
+## Katkı
+
+1. Ayrı bir dalda çalışın.
+2. Commit öncesi `npm run check` yeşil olmalı (typecheck + lint + unit/contract/int).
+3. Anahtar, `.env`, gerçek kişi verisi ve `tests/fixtures/audio/` ses seti repoya girmez.
+4. Pull request açıp kısa bir açıklama yazın.
+
+## Lisans
+
+Kod [MIT lisansı](LICENSE) ile açıktır. Üçüncü taraf ses klipleri kendi lisanslarıyla gelir: [public/clips/LICENSES.md](public/clips/LICENSES.md). Kullanılan sağlayıcıların (OpenAI, ElevenLabs, Freya) kullanım koşulları ayrıca geçerlidir.

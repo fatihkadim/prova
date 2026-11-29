@@ -1,11 +1,11 @@
 // Karnenin en üstü: üç madde — iyi yaptığınız, en önemli eksik, bir sonraki provada deneyeceğiniz tek cümle —
 // ve aynı senaryoyu hemen yeniden deneme düğmesi. Ayrıntılar (adımlar, ölçümler, transkript) bunun altında kalır.
 import Link from "next/link";
-import type { Evaluation } from "@/lib/types";
+import type { Evaluation, Metrics } from "@/lib/types";
 import { highlightsOf } from "@/lib/report-highlights";
 
-export function ReportHighlights({ evaluation, scenarioId }: { evaluation: Evaluation; scenarioId: string }) {
-  const h = highlightsOf(evaluation);
+export function ReportHighlights({ evaluation, scenarioId, metrics }: { evaluation: Evaluation; scenarioId: string; metrics?: Pick<Metrics, "gaze"> }) {
+  const h = highlightsOf(evaluation, metrics);
   if (!h.good && !h.gap && !h.tryLine) return null;
   return (
     <section className="card mt-6 p-6" data-testid="report-highlights">

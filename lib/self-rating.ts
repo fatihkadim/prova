@@ -1,13 +1,18 @@
-import type { Evaluation, StepStatus } from "@/lib/types";
+import type { Evaluation, Metrics, StepStatus } from "@/lib/types";
+import { gazeLevel } from "@/lib/metrics/gaze";
+import { GAZE_WEIGHT } from "@/lib/scenarios/gaze-importance";
 import { isUnsupported } from "@/lib/evidence";
 
 const POINTS: Record<StepStatus, number> = { yapildi: 1, kismen: 0.5, yapilmadi: 0 };
+const GAZE_POINTS = { iyi: 1, orta: 0.5, zayif: 0 } as const;
 
 /**
  * Karnenin yapı adımlarından (SPIKES / satış / STAR / sunum yapısı) 1–5 arası sistem puanı.
- * Kanıtsız adımlar yapılmamış sayılır. Puanlanacak adım yoksa null döner.
+ * Kanıtsız adımlar yapılmamış sayılır. Kamera açıksa göz teması da sayılır (iyi 1, orta 0,5, zayıf 0);
+ * ağırlığı senaryoya göre değişir: mülakatta 2 adım, sağlık/iş/satışta 1, sofra/pazarlıkta yarım, telefonda hiç.
+ * Puanlanacak adım yoksa null döner.
  */
-export function systemScore(ev: Evaluation): number | null {
+export function systemScore(ev: Evaluation, metrics?: Pick<Metrics, "gaze">): number | null {
   const pts: number[] = [];
   ev.spikes?.forEach((s) => pts.push(isUnsupported(s) ? 0 : POINTS[s.status]));
   ev.sales?.forEach((s) => pts.push(isUnsupported(s) ? 0 : POINTS[s.status]));
@@ -17,7 +22,15 @@ export function systemScore(ev: Evaluation): number | null {
     pts.push(POINTS[st.intro], POINTS[st.body], POINTS[st.conclusion], st.answeredQuestion ? 1 : 0);
   }
   if (pts.length === 0) return null;
-  const frac = pts.reduce((a, b) => a + b, 0) / pts.length;
+  let sum = pts.reduce((a, b) => a + b, 0);
+  let weight = pts.length;
+  // Göz teması tek başına puan üretmez; yalnızca adımları olan karnede, senaryodaki önemi kadar eklenir.
+  if (metrics?.gaze) {
+    const w = GAZE_WEIGHT[metrics.gaze.importance ?? "normal"];
+    sum += w * GAZE_POINTS[gazeLevel(metrics.gaze.atCameraRatio)];
+    weight += w;
+  }
+  const frac = sum / weight;
   return 1 + Math.round(frac * 4);
 }
 
