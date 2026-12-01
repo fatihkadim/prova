@@ -1,0 +1,3 @@
+# Bilinen sahte test değeri (tests/int/security.test.ts: sk-GERCEK-ANAHTAR-123); gerçek anahtar değil.
+6059671d5e33ca3ad76d13c86db6ce74c041f3c1:tests/int/security.test.ts:generic-api-key:14
+6059671d5e33ca3ad76d13c86db6ce74c041f3c1:tests/int/security.test.ts:generic-api-key:36

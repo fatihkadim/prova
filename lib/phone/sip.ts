@@ -1,4 +1,4 @@
-// Santral hattı: tarayıcı, WebRTC açık dahili olarak (ör. 1099) santrale WSS üzerinden kaydolur;
+// Santral hattı: tarayıcı, WebRTC açık dahili olarak (ör. 1000) santrale WSS üzerinden kaydolur;
 // gelen çağrıyı açar ya da ("Beni ara") santralin giden çağrı kuralıyla bir telefon numarasını kendisi arar.
 // Aynı anda tek görüşme: ikinci çağrı "meşgul" (486) ile reddedilir.
 import type { EndEvent, IncomingDTMFEvent, OutgoingDTMFEvent, RTCSession } from "jssip/lib/RTCSession";

@@ -74,7 +74,7 @@ export const serverConfig = {
 
   // ── Santral (NCVAV) telefon botu ── Değerler yalnızca .env'de; tarayıcıya yalnızca eğitmenin bot sayfasına gider.
   santralExtension: () => env("SANTRAL_SIP_EXTENSION"),
-  /** SIP kullanıcı adı (panelde "1099-SOLVEDEMO" gibi); boşsa dahili numarası. */
+  /** SIP kullanıcı adı (panelde "DAHILI-HESAPADI" biçiminde); boşsa dahili numarası. */
   santralSipUsername: () => env("SANTRAL_SIP_USERNAME", env("SANTRAL_SIP_EXTENSION")),
   santralSipPassword: () => env("SANTRAL_SIP_PASSWORD"),
   santralSipDomain: () => env("SANTRAL_SIP_DOMAIN", "cls.ncvav.com"),

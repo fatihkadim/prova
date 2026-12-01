@@ -4,8 +4,17 @@ node_modules/
 coverage/
 playwright-report/
 test-results/
-.env
-.env.local
+# Ortam dosyaları: yalnızca örnek dosya repoya girer
+.env*
+!.env.example
+
+# Anahtar, sertifika ve servis hesabı dosyaları
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*credentials*.json
 data/sessions/*
 # Yerel veritabanı (şifreli karneler) ve WAL dosyaları — asla pushlanmaz
 data/*.db

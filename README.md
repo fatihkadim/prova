@@ -4,6 +4,16 @@ IZUVERSE Hackathon projesi. Kullanıcı sesli ya da yazılı olarak bir karakter
 
 Tam şartname: [docs/proje.md](docs/proje.md). Hackathon öncesi durum: [docs/hazirlik-durumu.md](docs/hazirlik-durumu.md).
 
+## Ekran görüntüleri
+
+| Senaryo seçimi | Canlı konuşma |
+|---|---|
+| ![Senaryo seçimi](docs/images/01-senaryo-secimi.png) | ![Canlı konuşma](docs/images/03-canli-konusma.png) |
+| **Karne** | **Eğitmen onayı** |
+| ![Karne](docs/images/04-karne.png) | ![Eğitmen onayı](docs/images/06-egitmen-onayi.png) |
+
+Diğerleri: [vaka özeti](docs/images/02-vaka-ozeti.png), [sahne modu](docs/images/05-sahne-modu.png), [oturum akışı](docs/images/07-oturum-akisi.png), [mimari](docs/images/08-mimari.png).
+
 ## Kurulum
 
 ```powershell
@@ -80,7 +90,7 @@ API anahtarları yalnız sunucuda. Gerçek hasta verisi kullanılmaz. Ham `.webm
 npm run db:migrate -- --delete-json
 ```
 
-**Henüz yok:** Eğitmen girişi hâlâ şifresiz rol seçimi (herkes eğitmen olabilir); gerçek giriş sonraki adım.
+**Eğitmen girişi:** `.env` içinde `INSTRUCTOR_PASSWORD` tanımlıysa şifre istenir ve sunucu imzalı, httpOnly bir çerez verir. Tanımlı değilse yalnız geliştirme ortamında şifresiz girilir; üretimde (`NODE_ENV=production`) eğitmen girişi kapalıdır.
 
 ## Katkı
 
@@ -91,4 +101,4 @@ npm run db:migrate -- --delete-json
 
 ## Lisans
 
-Kod [MIT lisansı](LICENSE) ile açıktır. Üçüncü taraf ses klipleri kendi lisanslarıyla gelir: [public/clips/LICENSES.md](public/clips/LICENSES.md). Kullanılan sağlayıcıların (OpenAI, ElevenLabs, Freya) kullanım koşulları ayrıca geçerlidir.
+Kod [MIT lisansı](LICENSE) ile açıktır. Duygu kliplerinin ve karakter görsellerinin nasıl üretildiği: [public/clips/LICENSES.md](public/clips/LICENSES.md), [public/characters/KAYNAK.md](public/characters/KAYNAK.md). Fontlar SIL Open Font License ile gelir ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)). Kullanılan sağlayıcıların (OpenAI, ElevenLabs, Freya) kullanım koşulları ayrıca geçerlidir.
