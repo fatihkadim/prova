@@ -71,10 +71,19 @@ export async function warmup(baseUrl, log = console.log) {
   return results;
 }
 
+/**
+ * Geliştirme sunucusu varsayılan olarak yalnızca bu bilgisayardan erişilebilir (127.0.0.1).
+ * Geliştirme modunda eğitmen girişi şifresizdir ve dev:mock herkesin bildiği sabit bir şifreleme anahtarı kullanır;
+ * ağdaki başka cihazlar bu sunucuya ulaşamasın. Telefondan denemek için bilerek: npm run dev -- -H 0.0.0.0
+ */
+export function withLocalHost(args) {
+  return args.some((a) => a === "-H" || a === "--hostname" || a.startsWith("--hostname=")) ? args : [...args, "-H", "127.0.0.1"];
+}
+
 /** `next dev`i başlatır; "Local: http://..." satırı görülünce ısınmayı arka planda çalıştırır. */
 export function runNextDev(env = process.env, args = process.argv.slice(2)) {
   // Windows'ta npx için kabuk gerekir; argümanları tek komut satırı olarak ver (Node DEP0190 uyarısı çıkmasın)
-  const cmd = ["npx", "next", "dev", ...args].map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(" ");
+  const cmd = ["npx", "next", "dev", ...withLocalHost(args)].map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(" ");
   const child = spawn(cmd, { env, stdio: ["inherit", "pipe", "inherit"], shell: true });
   let started = false;
   child.stdout.on("data", (buf) => {

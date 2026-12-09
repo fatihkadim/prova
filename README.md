@@ -7,7 +7,7 @@
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-blue.svg)](LICENSE)
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
-![Testler](https://img.shields.io/badge/testler-568%20birim%2Fentegrasyon%20%2B%20Playwright-brightgreen)
+![Testler](https://img.shields.io/badge/testler-573%20birim%2Fentegrasyon%20%2B%20Playwright-brightgreen)
 
 <img src="docs/screenshots/anasayfa.webp" alt="Prova ana sayfası: senaryo karakterlerinden oluşan çember" width="900">
 
@@ -143,6 +143,19 @@ npm run dev
 | `INSTRUCTOR_PASSWORD` | Eğitmen girişi. Boşsa geliştirmede şifresiz, üretimde kapalıdır |
 
 Diğer bütün ayarlar açıklamalarıyla birlikte [.env.example](.env.example) dosyasında.
+
+Geliştirme sunucusu (`npm run dev`, `npm run dev:mock`) varsayılan olarak yalnızca bu bilgisayardan açılır (`127.0.0.1`). Telefondan denemek için ağa bilerek açın: `npm run dev -- -H 0.0.0.0`.
+
+### Yayına alma
+
+> [!WARNING]
+> İnternete açık bir sunucuda **yalnızca** `npm run build` ve ardından `npm start` kullanın; `npm run dev` ya da `npm run dev:mock` kullanmayın. Geliştirme modunda eğitmen girişi şifresizdir, `dev:mock` ise herkesin bildiği sabit bir şifreleme anahtarı kullanır.
+
+Yayında ayrıca:
+- `DATA_ENCRYPTION_KEY` (`npm run data-key`) ve güçlü bir `INSTRUCTOR_PASSWORD` tanımlayın. Şifreyi değiştirmek, daha önce açılmış bütün eğitmen oturumlarını kapatır.
+- Uygulamayı HTTPS arkasında çalıştırın; vekil sunucu (nginx, Caddy vb.) `X-Forwarded-For` başlığını kendisi yazmalıdır.
+- Kullanım sınırları bellekte tutulur; tek sunucu için tasarlanmıştır.
+- `server/ws-proxy.ts` (Freya canlı ses tanıma) yalnızca `127.0.0.1`'i dinler; internete açmayın.
 
 ## Komutlar
 

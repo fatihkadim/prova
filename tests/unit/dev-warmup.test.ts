@@ -2,7 +2,7 @@ import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error — düz .mjs betiği, tip bildirimi yok
-import { WARMUP_TARGETS } from "../../scripts/dev-warmup.mjs";
+import { WARMUP_TARGETS, withLocalHost } from "../../scripts/dev-warmup.mjs";
 
 /** app/ altındaki her sayfa ve API rotasını adres kalıbına çevirir: app/case/[scenarioId]/page.tsx → /case/[^/]+ */
 function appRoutes(dir = path.resolve("app"), base = ""): RegExp[] {
@@ -30,5 +30,17 @@ describe("dev ısınma listesi", () => {
     for (const t of WARMUP_TARGETS as { method: string; path: string }[]) {
       expect(t.method, t.path).toBe("GET");
     }
+  });
+});
+
+describe("withLocalHost", () => {
+  it("adres verilmemişse yalnızca 127.0.0.1'i dinler", () => {
+    expect(withLocalHost(["-p", "3000"])).toEqual(["-p", "3000", "-H", "127.0.0.1"]);
+    expect(withLocalHost([])).toEqual(["-H", "127.0.0.1"]);
+  });
+  it("bilerek verilen adrese dokunmaz", () => {
+    expect(withLocalHost(["-H", "0.0.0.0"])).toEqual(["-H", "0.0.0.0"]);
+    expect(withLocalHost(["--hostname", "0.0.0.0"])).toEqual(["--hostname", "0.0.0.0"]);
+    expect(withLocalHost(["--hostname=0.0.0.0"])).toEqual(["--hostname=0.0.0.0"]);
   });
 });

@@ -10,8 +10,13 @@ export const INSTRUCTOR_COOKIE = "prova-egitmen";
 /** Eğitmen oturumu süresi: 30 gün; sonra yeniden giriş istenir. */
 export const INSTRUCTOR_MAX_AGE_SEC = 60 * 60 * 24 * 30;
 
+/**
+ * İmza, eğitmen şifresinin özetini de kapsar: şifre değişince daha önce verilmiş bütün eğitmen çerezleri
+ * geçersiz olur (çalınmış ya da eski bir çerez 30 gün boyunca geçerli kalmaz).
+ */
 function mac(name: string, exp: number): string {
-  return createHmac("sha256", deriveKey("egitmen-rolu")).update(`egitmen\n${exp}\n${name}`).digest("base64url");
+  const pw = createHash("sha256").update(serverConfig.instructorPassword(), "utf8").digest("hex");
+  return createHmac("sha256", deriveKey("egitmen-rolu")).update(`egitmen\n${exp}\n${name}\n${pw}`).digest("base64url");
 }
 
 /** İmzalı eğitmen çerezi değeri: base64url(ad).bitiş.imza */
